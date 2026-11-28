@@ -184,7 +184,8 @@ LINE_CLI_READ_ONLY=1 line messages CHAT_ID --json
 ```
 
 Read-only mode refuses sends, read receipts, reactions, unsend, invitation
-changes, login, logout, migration, and update installs before contacting LINE.
+changes, contact blocking, login, logout, migration, and update installs before
+contacting LINE.
 See [read-only mode](docs/CLI.md#read-only-mode).
 
 ## Letter Sealing encryption and session security
