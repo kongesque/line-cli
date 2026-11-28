@@ -30,7 +30,9 @@ The extension's `ZP` maps content types to encrypted storage IDs:
 `FP` recognizes these four downloadable types. `QO`/`WO` construct the OBS path:
 
 - Plain: `/r/talk/m/{messageID}`. When `MEDIA_CONTENT_INFO.category` is
-  `original`, append `/original` for the download, but not for object-info.
+  `original`, append `/original` for the download, but not for object-info. If
+  `/original` returns HTTP 404, fall back once to `/r/talk/m/{messageID}` while
+  keeping the same `MaxBytes` bound.
 - Encrypted: `/r/talk/{SID}/{OID}` using message metadata.
 - Preserve `OBS_POP` as the encoded `p` query parameter on both requests.
 - Preview paths are distinct (`/preview` or `__ud-preview`); a download does
@@ -79,10 +81,18 @@ the type mapping when SID is absent), and rejects inconsistent metadata.
 Any encryption indication prevents plaintext fallback. Keys, URLs, encrypted
 chunks, and raw server bodies are not printed.
 
-Messages with an explicit `DOWNLOAD_URL` use a separate public-resource path
-in Chrome. Arbitrary remote URL downloads are outside this implementation;
-the CLI reports that variant as unsupported instead of silently fetching the
-message-ID object or forwarding credentials to another host.
+Messages with an explicit `DOWNLOAD_URL` use a separate unauthenticated
+public-resource path in Chrome. For non-encrypted messages, the CLI supports
+both relative OBS paths (`/...` via `OBSBaseURL`) and absolute `http(s)://`
+URLs through an SSRF-hardened `publicMediaTransport` (adapted from
+`beeper/line#286`): it blocks loopback, private, link-local, CGNAT,
+documentation, reserved, and NAT64-mapped private IPv4/IPv6 addresses, pins
+validated resolved IPs with TLS SNI `ServerName`, rejects non-standard ports,
+userinfo, and URL fragments, caps redirects at 3, enforces the 20 MiB response
+limit, strips LINE authentication/session headers, and runs outside
+`Manager.DoContext` so external errors can never trigger LINE token refresh or
+session invalidation. Encrypted messages carrying a `DOWNLOAD_URL` are rejected
+with `unsupported_content` rather than downgraded.
 
 Downloads use shared selected-chat lookup bounded to 10 pages, at most 1000
 returned records, and 30 seconds; see [history](history.md). Plaintext downloads

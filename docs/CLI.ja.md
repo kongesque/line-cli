@@ -142,6 +142,7 @@ stdoutはリダイレクトできます。進行状況、QRコード、PIN、警
 | --- | --- |
 | `download` | `2m` |
 | `doctor` | `30s` |
+| `logout` | `15s` |
 | `whoami`、`contacts`、`chats`、`members`、`invites`、`messages`、`send`、`read`、`react`、`unsend` | `0`（コマンド全体の制限なし） |
 
 例：`line send "Alice" --text "Hello" --timeout 30s`。オプション解析後から計測し、入力待ち、stdin、
@@ -198,7 +199,10 @@ line contacts
 line contacts --search "Alice"
 ```
 
-`chats` はトークを、`contacts` は友だちを表示します。通常の表示では、どちらも初期値は20件です。
+`chats` はトーク一覧を（旧形式の複数人トーク `r...` も対象で、名前のないルームはメンバーから表示名を自動生成します）、
+`contacts` は友だち一覧を表示します。LINEの通常の連絡先検索で公式・ビジネスアカウントが返されない場合、
+`chats`、`contacts`、`messages --details --resolve-names`、`watch` は `BuddyService/getBuddyProfile` に
+フォールバックして表示名を取得します。通常の表示では、どちらも初期値は20件です。
 JSONでは `--limit` を指定しない限り、すべての一致結果を表示します。
 通常の表示で全件を出すには `--limit 0` を使います。`chats --all` は非アクティブなトークも含みます。
 
@@ -214,12 +218,17 @@ JSONでは `--limit` を指定しない限り、すべての一致結果を表�
 ではエラーになり、似た名前を最大5件、完全なIDとともに表示します。部分一致や似た名前は、
 自分で選ばない限り送信などの変更には使われません。名前は変わることがあるため、スクリプトではIDを使うほうが確実です。
 
-友だち一覧にないユーザーを調べるには、そのユーザーの完全なMID（LINEのユーザー識別子）を使います。
-例えば、`line messages CHAT_ID --json` のグループメッセージにある `from` は、送信者のMIDです。
+友だち一覧にないユーザーを調べるには、完全なユーザーMID、公開LINE ID（`--userid`）、
+または国際形式の電話番号（`--phone`）を使います。
 
 ```sh
 line contacts --mid USER_MID
 line contacts --mid FIRST_USER_MID --mid SECOND_USER_MID --json
+line contacts --userid @alice --json
+line contacts --phone "+81 9012345678" --json
+line contacts --blocked --show-ids
+line contacts block USER_MID
+line contacts unblock USER_MID --json
 ```
 
 ユーザーごとに `--mid` を指定します。指定されたIDだけを調べ、入力順を保ち、完全に同じIDの重複を除き、
@@ -227,10 +236,21 @@ line contacts --mid FIRST_USER_MID --mid SECOND_USER_MID --json
 完全なユーザーMIDを使ってください。従来の `u` ＋小文字の16進数32文字と、
 現在の `u`／`U` ＋base64urlの43文字に対応しています。
 
+`--userid` は先頭に `@` があれば取り除き、小文字に揃えてから `findContactByUserid` で検索します。
+`--phone` は `+` で始まる国際形式の電話番号（`+819012345678` や `"+81 9012345678"` など）を受け付け、
+`findContactsByPhone` 用に整形して検索します。どちらも相手を友だちに追加しません。
+一致するユーザーが見つからない場合、コマンドは終了コード1（`--error-format=json` では `not_found`）で終了します。
+
+`--blocked` はブロック済みの友だちやおすすめユーザーを、取得できた表示名付きで一覧表示します。
+`--read-only` モードでも使えます。`contacts block USER_MID` と `contacts unblock USER_MID` には
+完全なユーザーMIDが必要です（自分自身のアカウントやグループ／ルームIDは指定できません）。
+どちらも保存済みのリクエスト連番を確保して1回だけ実行され、`--read-only` では拒否されます。
+
 通常の表示では、各MIDと名前を並べます。自分で設定した連絡先名がプロフィール名より優先されます。
 `(unavailable)` はLINEがプロフィールを返さなかった場合、`(name unavailable)` は
 プロフィールは返したものの、有効な名前がない場合です。どちらもアカウント削除の判断には使えません。
-`--mid` と `--search`／`--limit` は併用できません。スクリプトでの扱いは
+`--mid`、`--userid`、`--phone`、`--blocked` は互いに併用できず、`--search` や `--limit` とも
+組み合わせられません。スクリプトでの扱いは
 [JSONのユーザー検索結果](#json-lookup-results)を参照してください。
 
 <a id="read-messages"></a>
@@ -246,6 +266,9 @@ line messages CHAT_ID --json
 
 `messages` は既定で直近20件を取得します。`--limit` は1〜100件を指定できます。
 通常の表示は古い順、通常の `--json` はサーバーの順序です。
+ノートとアルバム（コンテンツ種別16および平文の `POSTNOTIFICATION` ラッパー）は、
+`messages` と通常表示の `watch` の両方で `[Note: <1行目>]`（2行目以降と許可リスト内のLINEリンク付き）
+または `[Album: <タイトル>]`（リンク付き）として表示されます。
 `--show-ids` で返信、リアクション、ダウンロード、送信取消に必要なIDを表示します。
 閲覧しても既読通知は送信せず、本文をローカルに保存することもありません。既読にするには
 [`line read`](#mark-a-chat-as-read) を使います。
@@ -312,7 +335,8 @@ line send "Family group" --text '@All hello' --mentions '[{"start":0,"end":4,"al
 
 `USER_MID` は `members` が返す完全なユーザー MID に置き換えてください。
 `members` はグループ ID または一意に一致する名前、`--timeout`、グローバルな
-JSON エラー形式に対応します。個別トークと旧形式の複数人トークには未対応です。
+JSON エラー形式に対応します。個別トークには未対応です。旧形式の複数人トーク（`r...`）は
+`getRoomsV2` 経由で対応しており、`invitees: []` および `invitees_complete: true` を返します。
 暗号鍵の取得・登録や既読通知は行いません。
 
 JSON は `schema_version:1`、`chat`、`members`、`invitees`、
@@ -426,6 +450,7 @@ line send CHAT_ID --image ./screenshot.png --json
 ```sh
 line download "Alice" --message MESSAGE_ID --output ./received.pdf
 line download "Alice" --message IMAGE_MESSAGE_ID --output ./photo.jpg
+line download "Weekend Trip" --message ALBUM_MESSAGE_ID --preview 2 --output ./thumb-2.jpg
 line react "Alice" --message MESSAGE_ID --reaction love
 line react "Alice" --message MESSAGE_ID --remove
 line unsend "Alice" --message MY_MESSAGE_ID
@@ -445,9 +470,34 @@ line unsend "Alice" --message MY_MESSAGE_ID
 古いメッセージを探すにはIDを直接指定してください。ダウンロードは保存前に暗号化データを検証し、既存ファイルを上書きしません。
 リモートのメタデータが保存先を決めることもありません。
 
-`download` は画像・動画・音声・一般ファイルのメッセージに対応し、上限は20 MiB、
-コマンド全体の期限は既定で2分です（`--timeout` で変更可能）。メディアの全バイトをそのまま保存するため、拡張子を変えても形式は変換されません。
-外部の `DOWNLOAD_URL` を持つメッセージは非対応です。閲覧やダウンロードでグループ鍵は登録しません。
+`download` は画像・動画・音声・一般ファイルに加え、同じトーク内のアルバムのプレビューサムネイルにも対応しています。
+上限は20 MiB、コマンド全体の期限は既定で2分です（`--timeout` で変更可能）。
+プレビューサムネイル付きのアルバム投稿では、`--preview N` で1始まりのサムネイル番号を指定できます（省略時は `1`）。
+対話式の `line download` では複数プレビューのあるアルバムに `(N previews)` と表示され、番号の入力を求めます。
+ノート、別トークから共有されたアルバム、ダウンロード可能なプレビューのないアルバムは `unsupported_content` で拒否され、
+アルバム以外の添付ファイルに `--preview` を指定すると `invalid_arguments` で失敗します。
+メディアやサムネイルの全バイトをそのまま保存するため、拡張子を変えても形式は変換されません。
+非暗号化メッセージに `DOWNLOAD_URL` が含まれる場合（公式アカウントや外部CDNのメディアなど）は、
+SSRF対策済みの公開メディア転送経路でダウンロードします。ループバック、プライベート、リンクローカル、
+CGNAT、ドキュメント用、予約済み、およびNAT64にマップされたプライベートIPアドレスを遮断し、
+非標準ポート、ユーザー情報（userinfo）、URLフラグメントを拒否します。リダイレクトは最大3回、
+サイズ上限は20 MiBとし、外部ホストへLINEの認証ヘッダーは一切送信しません。
+`DOWNLOAD_URL` を持つ暗号化メッセージはダウングレードせず拒否します。閲覧やダウンロードでグループ鍵は登録しません。
+
+スクリプトやエージェントからダウンロード可能なアルバムのプレビューを見つけるには、
+`messages --details --json` の出力で `content.post.preview_count > 0` を確認します
+（ネイティブ種別 `16` と平文の種別 `0` ラッパーの両方を対象とします）。
+
+```sh
+line --error-format=json messages CHAT_ID --details --json --limit 100 |
+  jq -c '.messages[] | select(.content.post.type == "album" and .content.post.preview_count > 0) |
+         {chat_id, message_id: .id, title: .content.post.title, preview_count: .content.post.preview_count}'
+
+line --error-format=json download CHAT_ID --message ALBUM_MESSAGE_ID \
+  --preview 1 --output ./thumb-1.jpg --json
+```
+
+なお、`messages --page` は `download` の検索上限（10ページ、1,000件、または30秒）より古い履歴までさかのぼれます。
 
 添付ファイルのデータを別のコマンドに渡す場合は、トークとメッセージのIDを明示します。
 
@@ -613,6 +663,9 @@ JSONはstdout、診断情報はstderrに出力します。成功とヘルプは�
 | `whoami` | プロフィールとアカウントID。 |
 | `contacts` | 友だちの名前とID。 |
 | `contacts --mid MID` | 重複を除いた要求MIDごとに1件。検索状態を含みます。 |
+| `contacts --userid HANDLE`、`contacts --phone +CCNUMBER` | 解決された連絡先検索オブジェクト1件（一致しなければ終了コード1で `not_found`）。 |
+| `contacts --blocked` | ブロック済みの友だちとおすすめユーザーの配列。 |
+| `contacts block`、`contacts unblock` | 操作（`block_contact` または `unblock_contact`）、`chat_id`、`request_sequence`。 |
 | `chats` | ID、種類、未読数、任意の活動時刻。 |
 | `messages` | ID、送信者、時刻、内容、暗号化情報、状態。 |
 | `send` | メッセージID、トークID、暗号化情報、グループ鍵登録、連番。 |
@@ -654,11 +707,11 @@ line --read-only --error-format=json send CHAT_ID --text "hi"   # 拒否され�
 ```
 
 読み取り専用モードでは `send`、`read`、`react`、`unsend`、`invites accept`、`invites reject`、
-`login`、`logout`、`auth migrate`、`update`（インストール）を拒否します。拒否は、プロンプト、
-標準入力、添付ファイル、セッションのロック、認証情報の保存先、ネットワーク、リクエスト連番の
-いずれよりも前に行われます。閲覧系のコマンド、`watch`（再開位置はローカルのカーソル）、
-`download`、`auth status`、`doctor`、`update --check`、`help`、`version` は使えます。
-閲覧時のアクセストークン更新も行われます。
+`contacts block`、`contacts unblock`、`login`、`logout`、`auth migrate`、`update`（インストール）を拒否します。
+拒否は、プロンプト、標準入力、添付ファイル、セッションのロック、認証情報の保存先、ネットワーク、リクエスト連番の
+いずれよりも前に行われます。閲覧系のコマンド（`contacts --blocked`、`--userid`、`--phone` を含む）、
+`watch`（再開位置はローカルのカーソル）、`download`、`auth status`、`doctor`、`update --check`、
+`help`、`version` は使えます。閲覧時のアクセストークン更新も行われます。
 
 `LINE_CLI_READ_ONLY` は `1`/`true`（有効）と、`0`/`false` または未設定（無効）を受け付けます。
 それ以外の値ではすべてのコマンドが `invalid_arguments` で失敗するため、入力ミスでガードが
@@ -721,13 +774,19 @@ macOS KeychainとLinux Secret Serviceでは `interactive_check_required` にな�
 完全な書き込み確認は対話式ログイン中に行います。ヘッドレス環境の再起動後のアクセスは、
 実際のホストでテストするまで `expected_not_verified` のままです。
 
-ローカルセッションを削除するには：
+この端末からログアウトし、LINEサーバー上のセッションを失効させるには：
 
 ```sh
 line logout
+line logout --local-only
 ```
 
-ログアウトしても、LINEサーバー上のセッションは失効しません。
+既定では、`line logout` は `AuthService/logoutV2` を呼び出して（`--timeout` 指定可、既定は `15s`）から、
+ローカルに保存した認証情報を削除します。ここからログアウトしてもスマートフォンや他の端末はログアウトされず、
+LINEアカウント自体はそのまま維持されます。LINE側でセッションがすでにログアウト済みと確認された場合も、
+ローカルの認証情報は問題なく削除されます。オフラインなどでリモートでの失効に失敗した場合はローカルの認証情報を
+そのまま保持するため、オンラインに戻ってから再実行するか、LINEへ接続せずローカルだけ削除したい場合は
+`--local-only` を指定してください。
 
 <a id="token-refresh"></a>
 

@@ -38,8 +38,14 @@ are runtime dependencies, even though some functions are invoked indirectly.
 ### Sending and reading
 
 `internal/messaging/client.go` and `keys.go` negotiate peer keys, restore historical
-keys, and register group keys only during an explicit send with complete membership.
-Missing keys, network errors, and ambiguous membership stop the send.
+keys, and register group keys only during an explicit send using LINE's
+authoritative `TalkService/getLastE2EEPublicKeys(chatMid)` member key snapshot.
+Missing keys, missing caller key, network errors, non-200/400 gateway failures,
+and ambiguous membership stop the send. When a group key cannot be unwrapped
+because of a missing own key (`MissingOwnKeyError`), the CLI registers a fresh
+group key only if the missing key ID is strictly older than the current local
+key (`missing < myRawKeyID`); if the local session is stale (`missing >= myRawKeyID`),
+it fails with `invalid_session` rather than destructively rotating the group key.
 The [send policy](#send-policy-and-attachment-changes) below defines automatic
 non-E2EE delivery, strict mode, and separate file/image capability checks.
 
@@ -118,6 +124,18 @@ limitations are recorded below.
 Authenticated LINE requests now reject redirects at dispatch, even when a caller
 supplies an HTTP client with a permissive redirect callback. A redirect leaves a
 mutation outcome unknown and never causes a replay.
+
+Unauthenticated external `DOWNLOAD_URL` downloads (for non-encrypted messages
+such as official-account or CDN media) use a dedicated SSRF-hardened
+`publicMediaTransport`: it blocks loopback, private, link-local, CGNAT,
+documentation, reserved, and NAT64-mapped private IPv4/IPv6 ranges (failing
+closed if any resolved IP is non-public), pins validated public IPs with TLS
+SNI `ServerName`, rejects non-standard ports, userinfo, and URL fragments, caps
+redirects at 3, enforces the 20 MiB download budget, and strips all LINE
+authentication/cookie headers. External downloads execute outside
+`Manager.DoContext` and return dedicated `PublicMediaStatusError` values so
+third-party HTTP 401/403 or spoofed transport errors can never trigger LINE
+token refresh or session invalidation.
 
 Network response budgets apply after transport decompression: RPC/login/page
 metadata 16 MiB (QR retains its stricter 1 MiB), OBS metadata/upload replies
