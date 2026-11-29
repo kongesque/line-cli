@@ -138,6 +138,7 @@ line send
 | --- | --- |
 | `download` | `2m` |
 | `doctor` | `30s` |
+| `logout` | `15s` |
 | `whoami`、`contacts`、`chats`、`members`、`invites`、`messages`、`send`、`read`、`react`、`unsend` | `0`（不設指令期限） |
 
 例如：`line send "Alice" --text "Hello" --timeout 30s`。期限從參數解析後開始，
@@ -193,7 +194,10 @@ line contacts
 line contacts --search "Alice"
 ```
 
-`chats` 列出聊天室，`contacts` 列出好友。一般文字輸出預設都顯示 20 筆；
+`chats` 列出聊天室（包含以 `r...` 開頭的舊式多人聊天室；未命名時會依成員名稱組合顯示名稱），
+`contacts` 列出好友。若 LINE 的一般聯絡人查詢未回傳官方或企業帳號，`chats`、`contacts`、
+`messages --details --resolve-names` 與 `watch` 會改用 `BuddyService/getBuddyProfile`
+取得其顯示名稱。`chats` 與 `contacts` 的一般文字輸出預設都顯示 20 筆；
 JSON 輸出則顯示所有符合項目，除非指定 `--limit`。一般輸出可用 `--limit 0` 顯示全部。
 `chats --all` 也會列出非活躍聊天室。
 
@@ -208,12 +212,16 @@ JSON 輸出則顯示所有符合項目，除非指定 `--limit`。一般輸出�
 五個相似名稱及完整 ID。部分或相似的名稱除非由您親自選擇，否則不會用於傳送或其他變更。
 名稱可能改變，指令稿使用 ID 比較可靠。
 
-查詢不在好友名單中的使用者，請使用完整的使用者 MID（LINE 的使用者識別碼）。
-例如，`line messages CHAT_ID --json` 中群組訊息的 `from` 欄位就是傳送者的 MID。
+查詢不在好友名單中的使用者，請使用完整的使用者 MID、公開 LINE ID（`--userid`）或國際格式電話號碼（`--phone`）：
 
 ```sh
 line contacts --mid USER_MID
 line contacts --mid FIRST_USER_MID --mid SECOND_USER_MID --json
+line contacts --userid @alice --json
+line contacts --phone "+81 9012345678" --json
+line contacts --blocked --show-ids
+line contacts block USER_MID
+line contacts unblock USER_MID --json
 ```
 
 每個人各指定一次 `--mid`。指令只查詢這些 ID，保留輸入順序、移除完全相同的重複項目，
@@ -221,11 +229,21 @@ line contacts --mid FIRST_USER_MID --mid SECOND_USER_MID --json
 不要使用群組／多人聊天室 ID、顯示名稱或公開的 LINE ID。
 CLI 接受舊格式的 `u` 加 32 個小寫十六進位字元，以及現行格式的 `u`／`U` 加 43 個 base64url 字元。
 
+`--userid` 會自動移除開頭的 `@`（若有）並轉為小寫，再呼叫 `findContactByUserid` 查詢。
+`--phone` 接受以 `+` 開頭的國際格式電話號碼（例如 `+819012345678` 或 `"+81 9012345678"`），
+並轉成 `findContactsByPhone` 所需格式。這兩個選項都不會將對方加為好友；若 LINE 查無符合的使用者，
+指令會以 1 結束（搭配 `--error-format=json` 時為 `not_found`）。
+
+`--blocked` 會列出已封鎖的聯絡人與推薦對象，並在可取得時附上解析後的名稱；此選項可在 `--read-only`
+模式下使用。`contacts block USER_MID` 與 `contacts unblock USER_MID` 需要完整的使用者 MID
+（不可為自己的帳號，也不可為群組或多人聊天室 ID），會保留一個已儲存的請求序號、只執行一次，
+且在 `--read-only` 模式下會被拒絕。
+
 一般輸出會列出每個 MID 與名稱。你設定的自訂聯絡人名稱優先於個人檔案名稱。
 `(unavailable)` 表示 LINE 未回傳該個人檔案；`(name unavailable)` 表示有回傳檔案，
 但沒有可用的名稱。兩者都不能用來判斷帳號是否已刪除。
-`--mid` 不能與 `--search` 或 `--limit` 同時使用。指令稿處理方式請見
-[JSON 查詢結果](#json-lookup-results)。
+`--mid`、`--userid`、`--phone` 與 `--blocked` 彼此互斥，且皆不能與 `--search` 或 `--limit` 同時使用。
+指令稿處理方式請見[JSON 查詢結果](#json-lookup-results)。
 
 <a id="read-messages"></a>
 
@@ -240,6 +258,8 @@ line messages CHAT_ID --json
 
 `messages` 預設取得最近 20 則訊息，`--limit` 可指定 1–100 則。
 一般文字輸出由舊到新排列；一般 `--json` 保留伺服器順序。
+在 `messages` 與易讀模式的 `watch` 中，記事本與相簿（內容類型 16 及明文 `POSTNOTIFICATION` 封裝訊息）
+會顯示為 `[Note: <第一行>]`（附上其餘行數與白名單內的 LINE 連結）或 `[Album: <標題>]`（附上連結）。
 `--show-ids` 會顯示回覆、表情回應、下載與收回所需的 ID。
 讀取不會傳送已讀回條，也不會在本機儲存文字；要標為已讀請用 [`line read`](#mark-a-chat-as-read)。若 LINE 不再提供原裝置金鑰，部分較舊的加密訊息可能無法讀取。
 
@@ -304,7 +324,8 @@ line send "Family group" --text '@All hello' --mentions '[{"start":0,"end":4,"al
 
 請將 `USER_MID` 換成 `members` 回傳的完整使用者 MID。`members` 支援群組 ID
 或唯一的完整群組名稱，以及 `--timeout` 和全域 JSON 錯誤格式；不支援一對一
-聊天室或舊式多人聊天室。查詢不會協商或註冊加密金鑰，也不會傳送已讀回條。
+聊天室。舊式多人聊天室（`r...`）則透過 `getRoomsV2` 支援，並回報 `invitees: []`
+與 `invitees_complete: true`。查詢不會協商或註冊加密金鑰，也不會傳送已讀回條。
 
 JSON 包含 `schema_version:1`、`chat`、`members`、`invitees`、
 `members_complete`、`invitees_complete`。目前成員與受邀者分開列出，依 MID
@@ -410,6 +431,7 @@ line send CHAT_ID --image ./screenshot.png --json
 ```sh
 line download "Alice" --message MESSAGE_ID --output ./received.pdf
 line download "Alice" --message IMAGE_MESSAGE_ID --output ./photo.jpg
+line download "Weekend Trip" --message ALBUM_MESSAGE_ID --preview 2 --output ./thumb-2.jpg
 line react "Alice" --message MESSAGE_ID --reaction love
 line react "Alice" --message MESSAGE_ID --remove
 line unsend "Alice" --message MY_MESSAGE_ID
@@ -426,9 +448,31 @@ line unsend "Alice" --message MY_MESSAGE_ID
 這些結果都不能證明訊息從未存在。互動選單只顯示最近 100 則；較舊訊息請直接指定 ID 查找。
 下載會在儲存前驗證加密資料，不會覆寫既有檔案，也不會讓遠端中繼資料決定輸出路徑。
 
-`download` 支援最大 20 MiB 的圖片、影片、音訊與一般檔案訊息，預設整個指令的期限為兩分鐘（可用 `--timeout` 調整）。
-儲存的是完整且未轉換的媒體內容，因此變更副檔名不會轉換格式。
-不支援含外部 `DOWNLOAD_URL` 的訊息。讀取或下載都不會註冊群組加密金鑰。
+`download` 支援最大 20 MiB 的圖片、影片、音訊、一般檔案訊息，以及同一聊天室內相簿的預覽縮圖，
+預設整個指令的期限為兩分鐘（可用 `--timeout` 調整）。針對附有預覽縮圖的相簿貼文，可用 `--preview N`
+指定從 1 開始的縮圖編號（省略時預設為 `1`）；互動式 `line download` 會在多張預覽的相簿旁顯示
+`(N previews)`，並提示輸入預覽編號。記事本、跨聊天室分享的相簿，以及沒有可下載預覽的相簿，都會以
+`unsupported_content` 拒絕；對非相簿附件使用 `--preview` 則會回傳 `invalid_arguments`。
+下載會原封不動儲存完整的媒體或縮圖位元組，因此變更副檔名不會轉換格式。
+含 `DOWNLOAD_URL` 的非加密訊息（例如官方帳號或外部 CDN 的媒體）會透過具備 SSRF 防護的公開媒體
+傳輸機制下載：系統會封鎖本機回環、私有網路、連結本地、CGNAT、文件保留、其他保留位址及 NAT64 對應的
+私有 IP，拒絕非標準連接埠、userinfo 與 URL 片段，最多允許 3 次重新導向、強制執行 20 MiB 上限，
+且絕不將 LINE 驗證標頭傳送給外部主機。含 `DOWNLOAD_URL` 的加密訊息會直接拒絕，不會降級為非加密下載。
+讀取或下載都不會註冊群組加密金鑰。
+
+若要在指令稿或代理程式中找出可下載的相簿預覽，可檢查 `messages --details --json` 中的
+`content.post.preview_count > 0`（同時涵蓋原生類型 `16` 與明文類型 `0` 封裝）：
+
+```sh
+line --error-format=json messages CHAT_ID --details --json --limit 100 |
+  jq -c '.messages[] | select(.content.post.type == "album" and .content.post.preview_count > 0) |
+         {chat_id, message_id: .id, title: .content.post.title, preview_count: .content.post.preview_count}'
+
+line --error-format=json download CHAT_ID --message ALBUM_MESSAGE_ID \
+  --preview 1 --output ./thumb-1.jpg --json
+```
+
+請注意，`messages --page` 可往前翻查的範圍比 `download` 的查找上限（10 頁、1,000 筆紀錄或 30 秒）更遠。
 
 若要把附件內容傳給其他指令，請明確指定聊天室與訊息 ID：
 
@@ -583,6 +627,9 @@ SIGINT 為 130，SIGTERM 為 143。空的結果清單以 `[]` 表示。
 | `whoami` | 個人資料與帳號 ID。 |
 | `contacts` | 好友名稱與 ID。 |
 | `contacts --mid MID` | 每個不重複的查詢 MID 各一筆，附查詢狀態。 |
+| `contacts --userid HANDLE`、`contacts --phone +CCNUMBER` | 單一已解析的聯絡人查詢物件（查無結果時以 1 結束並回報 `not_found`）。 |
+| `contacts --blocked` | 已封鎖聯絡人與推薦對象的陣列。 |
+| `contacts block`、`contacts unblock` | 操作（`block_contact` 或 `unblock_contact`）、`chat_id` 與 `request_sequence`。 |
 | `chats` | ID、類型、未讀數量，以及選填的活動時間。 |
 | `messages` | ID、傳送者、時間、內容、加密資訊與狀態。 |
 | `send` | 訊息 ID、聊天室 ID、加密資訊、群組金鑰註冊與序號。 |
@@ -622,10 +669,11 @@ LINE_CLI_READ_ONLY=1 line chats --json
 line --read-only --error-format=json send CHAT_ID --text "hi"   # 會被拒絕
 ```
 
-唯讀模式會拒絕 `send`、`read`、`react`、`unsend`、`invites accept`、`invites reject`、`login`、
-`logout`、`auth migrate` 與 `update`（安裝）。拒絕發生在提示、stdin、附件、工作階段鎖定、憑證儲存、
-網路與請求序號之前。讀取指令、`watch`（已儲存的位置是本機游標）、`download`、`auth status`、
-`doctor`、`update --check`、`help` 與 `version` 仍可使用，讀取時也可能更新存取權杖。
+唯讀模式會拒絕 `send`、`read`、`react`、`unsend`、`invites accept`、`invites reject`、`contacts block`、
+`contacts unblock`、`login`、`logout`、`auth migrate` 與 `update`（安裝）。拒絕發生在提示、stdin、附件、
+工作階段鎖定、憑證儲存、網路與請求序號之前。讀取指令（包含 `contacts --blocked`、`--userid` 與 `--phone`）、
+`watch`（已儲存的位置是本機游標）、`download`、`auth status`、`doctor`、`update --check`、`help` 與
+`version` 仍可使用，讀取時也可能更新存取權杖。
 
 `LINE_CLI_READ_ONLY` 接受 `1`/`true`（開啟），以及 `0`/`false` 或未設定（關閉）。其他值會讓所有指令以
 `invalid_arguments` 失敗，避免打錯字時保護無聲失效。`--read-only=false` 無法關閉環境變數。被拒絕的
@@ -685,13 +733,17 @@ macOS Keychain 與 Linux Secret Service 可能回報 `interactive_check_required
 完整寫入檢查會在互動式登入時執行。無頭環境重新開機後的存取狀態，
 在你實際測試主機前仍為 `expected_not_verified`。
 
-移除本機工作階段：
+登出並撤銷此裝置在 LINE 伺服器上的工作階段：
 
 ```sh
 line logout
+line logout --local-only
 ```
 
-登出不會撤銷 LINE 伺服器上的工作階段。
+預設情況下，`line logout` 會先呼叫 `AuthService/logoutV2`（可用 `--timeout` 設定期限，預設 `15s`），
+接著刪除本機儲存的憑證。在這裡登出不會讓手機或其他裝置登出，你的 LINE 帳號仍維持有效。
+若 LINE 確認該工作階段已登出，本機憑證同樣會正常清除。若遠端撤銷失敗（例如離線時），
+本機憑證會完整保留；請在恢復連線後重試，或加上 `--local-only` 在不連線至 LINE 的情況下直接刪除本機憑證。
 
 <a id="token-refresh"></a>
 

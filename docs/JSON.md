@@ -308,9 +308,13 @@ the mutation API; it does not prove a packet reached LINE.
 Rejection classification accepts HTTP 401/403 and recognized authentication
 envelopes (119/10004, TokenAuthException 3/4, TalkException 8, and TalkException
 83 with `invalid sender key`). Group-key registration also records `rejected`
-when LINE explicitly reports Letter Sealing unavailable in an HTTP 200 or 400
-response. Generic 5xx responses, timeouts, and unclassified service exceptions
-remain unknown. Void mutation responses require an explicit `code: 0` for success.
+when LINE explicitly reports Letter Sealing unavailable or a member mismatch
+(`TalkException` 99, JSON code `group_member_mismatch`) in an HTTP 200 or 400
+response. Encrypted 1:1 sends also record `rejected` (`e2ee_receiver_key_rejected`)
+when LINE returns an authoritative HTTP 200 or 400 receiver-key rejection
+(`TalkException` 84, 86, 87, 88, 90, or 83 with `invalid receiver key`). Generic
+5xx responses, timeouts, and unclassified service exceptions remain unknown.
+Void mutation responses require an explicit `code: 0` for success.
 
 A send can fail **before message dispatch** after registering a group key or
 uploading an encrypted file. Its message outcome is `not_attempted`, while the
