@@ -23,7 +23,8 @@
   <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml" sizes="any">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+  {{- /* Figtree has no Thai, so Thai pages load a matching Thai face. Japanese and Chinese use the system's CJK fonts. */}}
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800{{ if eq site.Language.Lang "th" }}&family=Noto+Sans+Thai:wght@400;500;600;700;800{{ end }}&family=JetBrains+Mono:wght@400;500&display=swap">
   {{- $css := resources.Get "css/site.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
   {{- if ne .Kind "404" }}
