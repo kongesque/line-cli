@@ -3,24 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ if .IsHome }}{{ site.Title }}: {{ i18n "tagline" }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
+  {{- $pageTitle := printf "%s · %s" .Title site.Title }}
+  {{- if eq .Kind "404" }}{{ $pageTitle = printf "%s · %s" (i18n "notFoundTitle") site.Title }}
+  {{- else if .IsHome }}{{ $pageTitle = printf "%s: %s" site.Title (i18n "tagline") }}{{ end }}
+  <title>{{ $pageTitle }}</title>
   {{- with .Description }}<meta name="description" content="{{ . }}">{{ end }}
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" data-theme-color>
   <script>
     (function () {
       var t = null;
       try { t = localStorage.getItem("theme"); } catch (e) {}
       if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       document.documentElement.dataset.theme = t;
+      var m = document.querySelector("[data-theme-color]");
+      if (m) m.content = t === "dark" ? "#111413" : "#ffffff";
     })();
   </script>
-  <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
+  <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml" sizes="any">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
   {{- $css := resources.Get "css/site.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+  {{- if ne .Kind "404" }}
+  <link rel="canonical" href="{{ .Permalink }}">
+  <meta property="og:site_name" content="{{ site.Title }}">
+  <meta property="og:title" content="{{ $pageTitle }}">
+  {{- with .Description }}<meta property="og:description" content="{{ . }}">{{ end }}
+  <meta property="og:url" content="{{ .Permalink }}">
+  <meta property="og:type" content="{{ if .IsHome }}website{{ else }}article{{ end }}">
+  <meta property="og:locale" content="{{ replace site.Language.Locale "-" "_" }}">
   {{- range .AllTranslations }}
   <link rel="alternate" hreflang="{{ .Language.Locale }}" href="{{ .Permalink }}">
+  {{- if eq .Language.Lang "en" }}<link rel="alternate" hreflang="x-default" href="{{ .Permalink }}">{{ end }}
+  {{- end }}
   {{- end }}
   {{- with .OutputFormats.Get "markdown" }}
   <link rel="alternate" type="text/markdown" href="{{ .RelPermalink }}">

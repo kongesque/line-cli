@@ -1,0 +1,33 @@
+{{- $nav := index hugo.Data.nav site.Language.Lang | default (index hugo.Data.nav "en") -}}
+{{- $keys := slice -}}
+{{- if eq .Section "start" -}}{{- $keys = slice "start" -}}
+{{- else if eq .Section "guides" -}}{{- $keys = slice "daily" "more" -}}
+{{- else if eq .Section "reference" -}}{{- $keys = slice "ref" -}}
+{{- end -}}
+{{- $out := slice -}}
+{{- $langPrefix := printf "%s/" site.Language.Lang -}}
+{{- range $nav -}}
+  {{- if in $keys .key -}}
+    {{- $items := slice -}}
+    {{- range .items -}}
+      {{- $slug := strings.TrimPrefix $langPrefix .url | strings.TrimSuffix "/" -}}
+      {{- $p := site.GetPage $slug -}}
+      {{- if .fallback -}}{{- $p = hugo.Sites.Default.GetPage $slug -}}{{- end -}}
+      {{- $desc := "" -}}
+      {{- $abs := absURL .url -}}
+      {{- with $p -}}
+        {{- $desc = .Description -}}
+        {{- $abs = .Permalink -}}
+      {{- end -}}
+      {{- $items = $items | append (dict "title" .title "url" (relURL .url) "absURL" $abs "desc" $desc "fallback" (or .fallback false)) -}}
+    {{- end -}}
+    {{- if eq .key "ref" -}}
+      {{- $chgPage := hugo.Sites.Default.GetPage "changelog" -}}
+      {{- $chgDesc := "" -}}
+      {{- with $chgPage -}}{{- $chgDesc = .Description -}}{{- end -}}
+      {{- $items = $items | append (dict "title" (i18n "changelog") "url" ("changelog/" | relURL) "absURL" ("changelog/" | absURL) "desc" $chgDesc "fallback" (ne site.Language.Lang "en")) -}}
+    {{- end -}}
+    {{- $out = $out | append (dict "key" .key "title" .title "items" $items) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

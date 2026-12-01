@@ -23,17 +23,19 @@
   }
 
   function flash(el, text, ms) {
-    var old = el.textContent;
+    if (el._origText === undefined) el._origText = el.textContent;
+    clearTimeout(el._flashTimer);
     el.textContent = text;
-    setTimeout(function () { el.textContent = old; }, ms || 1600);
+    el._flashTimer = setTimeout(function () { el.textContent = el._origText; }, ms || 1600);
   }
 
   // Theme
   var themeBtn = document.querySelector("[data-toggle-theme]");
+  var themeColor = document.querySelector("[data-theme-color]");
   function syncTheme() {
-    if (!themeBtn) return;
     var dark = root.dataset.theme === "dark";
-    themeBtn.setAttribute("aria-label", dark ? themeBtn.dataset.labelLight : themeBtn.dataset.labelDark);
+    if (themeBtn) themeBtn.setAttribute("aria-label", dark ? themeBtn.dataset.labelLight : themeBtn.dataset.labelDark);
+    if (themeColor) themeColor.content = dark ? "#111413" : "#ffffff";
   }
   if (themeBtn) {
     syncTheme();
@@ -44,35 +46,78 @@
     });
   }
 
-  // Mobile navigation
+  // Search shortcut hint
+  var shortcutKey = document.querySelector("[data-shortcut-key]");
+  if (shortcutKey && !/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "")) {
+    shortcutKey.textContent = "Ctrl K";
+  }
+
+  // Mobile navigation & sidebar active scroll
+  var sidebar = document.querySelector(".sidebar");
+  function centerActiveNav() {
+    if (!sidebar) return;
+    var cur = sidebar.querySelector('[aria-current="page"]');
+    if (!cur) return;
+    var sRect = sidebar.getBoundingClientRect();
+    if (!sRect.height) return;
+    var cRect = cur.getBoundingClientRect();
+    var relTop = cRect.top - sRect.top;
+    var relBot = cRect.bottom - sRect.top;
+    var pad = 48;
+    if (relTop < pad || relBot > sRect.height - pad) {
+      sidebar.scrollTop += relTop - (sRect.height - cRect.height) / 2;
+    }
+  }
+  centerActiveNav();
+
   var navBtn = document.querySelector("[data-toggle-nav]");
   function setNav(open) {
     document.body.classList.toggle("nav-open", open);
-    if (navBtn) navBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (navBtn) {
+      navBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      navBtn.setAttribute("aria-label", (open ? navBtn.dataset.labelClose : navBtn.dataset.labelOpen) || "");
+    }
+    if (open) centerActiveNav();
   }
   if (navBtn) navBtn.addEventListener("click", function () { setNav(!document.body.classList.contains("nav-open")); });
   document.querySelectorAll("[data-close-nav]").forEach(function (el) { el.addEventListener("click", function () { setNav(false); }); });
+  if (sidebar) {
+    sidebar.addEventListener("click", function (e) { if (e.target.closest("a")) setNav(false); });
+  }
+  window.addEventListener("resize", function () { if (window.innerWidth > 960 && document.body.classList.contains("nav-open")) setNav(false); });
 
-  // Language menu: close when clicking elsewhere
+  // Language menu: close when clicking elsewhere or pressing Escape
   document.addEventListener("click", function (e) {
     document.querySelectorAll("details.lang[open]").forEach(function (d) {
       if (!d.contains(e.target)) d.removeAttribute("open");
     });
+  });
+  document.querySelectorAll("details.lang").forEach(function (d) {
+    d.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && d.hasAttribute("open")) {
+        e.stopPropagation();
+        d.removeAttribute("open");
+        var sum = d.querySelector("summary");
+        if (sum) sum.focus();
+      }
+    });
+  });
+
+  // Keep short flag/token inline code intact across line breaks while preserving pure ASCII copy
+  document.querySelectorAll(".prose :not(pre) > code").forEach(function (c) {
+    var t = c.textContent || "";
+    if (t.length <= 24 && !/\s/.test(t) && !c.closest("td")) c.style.whiteSpace = "nowrap";
   });
 
   // Code block copy buttons
   document.querySelectorAll("[data-copy-code]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var block = btn.closest(".code");
-      var code = block && block.querySelector("pre code, pre");
+      var code = block && (block.querySelector("pre code") || block.querySelector("pre"));
       if (!code) return;
       var text = code.textContent.replace(/\n$/, "");
       copyText(text).then(function () { flash(btn, btn.dataset.copied || "✓"); }, function () { flash(btn, "×"); });
     });
-  });
-  var copiedLabel = (document.querySelector("[data-copy-page]") || {}).dataset;
-  document.querySelectorAll("[data-copy-code]").forEach(function (btn) {
-    if (copiedLabel && copiedLabel.copied) btn.dataset.copied = copiedLabel.copied;
   });
 
   // Install tabs on the home page
@@ -94,9 +139,14 @@
     var label = box.querySelector(".cp-label");
     var cache = null;
     function setMenu(open) {
+      menu.classList.remove("align-left");
       menu.hidden = !open;
       more.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) { var first = menu.querySelector("[role=menuitem]"); if (first) first.focus(); }
+      if (open) {
+        if (menu.getBoundingClientRect().left < 12) menu.classList.add("align-left");
+        var first = menu.querySelector("[role=menuitem]");
+        if (first) first.focus();
+      }
     }
     function markdown() {
       if (cache) return Promise.resolve(cache);
@@ -128,18 +178,39 @@
 
   // "On this page" highlighting
   var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".toc a[href^='#']"));
-  if (tocLinks.length && "IntersectionObserver" in window) {
-    var byId = {};
-    tocLinks.forEach(function (a) { byId[decodeURIComponent(a.hash.slice(1))] = a; });
-    var obs = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting && byId[en.target.id]) {
-          tocLinks.forEach(function (a) { a.classList.remove("active"); });
-          byId[en.target.id].classList.add("active");
+  if (tocLinks.length) {
+    var heads = [];
+    tocLinks.forEach(function (a) {
+      var id = decodeURIComponent(a.hash.slice(1));
+      var h = document.getElementById(id);
+      if (h) heads.push({ el: h, link: a, id: id });
+    });
+    var ticking = false;
+    var updateToc = function () {
+      ticking = false;
+      if (!heads.length) return;
+      var cur = null;
+      var hashId = location.hash ? decodeURIComponent(location.hash.slice(1)) : "";
+      var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].el.getBoundingClientRect().top <= 104) cur = heads[i];
+      }
+      if (atBottom && hashId) {
+        for (var j = 0; j < heads.length; j++) {
+          if (heads[j].id === hashId && heads[j].el.getBoundingClientRect().top < window.innerHeight) cur = heads[j];
         }
-      });
-    }, { rootMargin: "-80px 0px -70% 0px" });
-    Object.keys(byId).forEach(function (id) { var h = document.getElementById(id); if (h) obs.observe(h); });
+      } else if (atBottom && heads.length) {
+        var last = heads[heads.length - 1];
+        if (last.el.getBoundingClientRect().top < window.innerHeight * 0.75) cur = last;
+      }
+      if (!cur) cur = heads[0];
+      tocLinks.forEach(function (a) { a.classList.toggle("active", a === cur.link); });
+    };
+    window.addEventListener("scroll", function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(updateToc); }
+    }, { passive: true });
+    window.addEventListener("hashchange", updateToc);
+    updateToc();
   }
 
   // Search: Pagefind's JS API with our own results list, loaded on first open.
@@ -180,7 +251,10 @@
         var b = document.createElement("b");
         b.textContent = (r.meta && r.meta.title) || r.url;
         var small = document.createElement("small");
-        small.textContent = decodeURI(r.url.replace(/^https?:\/\/[^/]+/, "")).replace(/index\.html$/, "");
+        var rawPath = decodeURI(r.url.replace(/^https?:\/\/[^/]+/, "")).replace(/index\.html$/, "");
+        var basePrefix = (dialog.dataset.base || "").replace(/\/$/, "");
+        if (basePrefix && rawPath.indexOf(basePrefix + "/") === 0) rawPath = rawPath.slice(basePrefix.length);
+        small.textContent = rawPath || "/";
         var p = document.createElement("p");
         p.innerHTML = r.excerpt; // Pagefind escapes page text and adds only <mark>.
         a.appendChild(b); a.appendChild(small); a.appendChild(p);

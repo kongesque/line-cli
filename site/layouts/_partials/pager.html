@@ -1,16 +1,40 @@
 {{- $nav := index hugo.Data.nav site.Language.Lang | default (index hugo.Data.nav "en") -}}
 {{- $flat := slice -}}
 {{- range $nav }}{{ range .items }}{{ $flat = $flat | append . }}{{ end }}{{ end -}}
+{{- $flat = $flat | append (dict "title" (i18n "changelog") "url" "changelog/") -}}
 {{- $here := .RelPermalink -}}
-{{- $i := -1 -}}
-{{- range $n, $item := $flat }}{{ if eq (relURL $item.url) $here }}{{ $i = $n }}{{ end }}{{ end -}}
-{{- if ge $i 0 }}
+{{- $prev := dict -}}
+{{- $next := dict -}}
+{{- range $n, $item := $flat -}}
+  {{- if eq (relURL $item.url) $here -}}
+    {{- if gt $n 0 }}{{ $p := index $flat (sub $n 1) }}{{ $prev = dict "title" $p.title "url" (relURL $p.url) }}{{ end -}}
+    {{- if lt (add $n 1) (len $flat) }}{{ $nx := index $flat (add $n 1) }}{{ $next = dict "title" $nx.title "url" (relURL $nx.url) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- if and (not $prev) (not $next) .Parent (not .Parent.IsHome) .Parent.RawContent -}}
+  {{- $cmds := findRE `reference/commands/[a-z0-9-]+/` .Parent.RawContent -}}
+  {{- range $n, $u := $cmds -}}
+    {{- if eq (relURL $u) $here -}}
+      {{- if eq $n 0 -}}
+        {{- $prev = dict "title" $.Parent.Title "url" $.Parent.RelPermalink -}}
+      {{- else -}}
+        {{- $pu := index $cmds (sub $n 1) -}}
+        {{- with site.GetPage (strings.TrimSuffix "/" $pu) }}{{ $prev = dict "title" .Title "url" .RelPermalink }}{{ end -}}
+      {{- end -}}
+      {{- if lt (add $n 1) (len $cmds) -}}
+        {{- $nu := index $cmds (add $n 1) -}}
+        {{- with site.GetPage (strings.TrimSuffix "/" $nu) }}{{ $next = dict "title" .Title "url" .RelPermalink }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if or $prev $next }}
 <nav class="pager" aria-label="{{ i18n "previous" }} / {{ i18n "next" }}" data-pagefind-ignore>
-  {{- if gt $i 0 }}{{ with index $flat (sub $i 1) }}
-  <a class="prev" href="{{ relURL .url }}"><small>{{ i18n "previous" }}</small><b>← {{ .title }}</b></a>
-  {{- end }}{{ end }}
-  {{- if lt (add $i 1) (len $flat) }}{{ with index $flat (add $i 1) }}
-  <a class="next" href="{{ relURL .url }}"><small>{{ i18n "next" }}</small><b>{{ .title }} →</b></a>
-  {{- end }}{{ end }}
+  {{- with $prev }}
+  <a class="prev" href="{{ .url }}"><small>{{ i18n "previous" }}</small><b>← {{ .title }}</b></a>
+  {{- end }}
+  {{- with $next }}
+  <a class="next" href="{{ .url }}"><small>{{ i18n "next" }}</small><b>{{ .title }} →</b></a>
+  {{- end }}
 </nav>
 {{- end }}

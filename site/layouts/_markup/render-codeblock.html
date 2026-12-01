@@ -1,6 +1,6 @@
 {{- $lang := .Type | default "text" -}}
-{{- $labels := dict "sh" (i18n "terminal") "bash" (i18n "terminal") "shell" (i18n "terminal") "console" (i18n "terminal") "zsh" (i18n "terminal") "powershell" "PowerShell" "ps1" "PowerShell" "json" "JSON" "yaml" "YAML" "toml" "TOML" "ini" "systemd" "go" "Go" -}}
+{{- $labels := dict "sh" (i18n "terminal") "bash" (i18n "terminal") "shell" (i18n "terminal") "console" (i18n "terminal") "zsh" (i18n "terminal") "fish" (i18n "terminal") "powershell" "PowerShell" "ps1" "PowerShell" "json" "JSON" "yaml" "YAML" "toml" "TOML" "ini" "systemd" "go" "Go" "text" (i18n "output") -}}
 <div class="code">
-  <div class="code-h" data-pagefind-ignore><span>{{ index $labels $lang }}</span><button type="button" data-copy-code>{{ i18n "copy" }}</button></div>
+  <div class="code-h" data-pagefind-ignore><span>{{ index $labels $lang }}</span><button type="button" data-copy-code data-copied="{{ i18n "copied" }}">{{ i18n "copy" }}</button></div>
   {{ transform.Highlight .Inner $lang "" }}
 </div>

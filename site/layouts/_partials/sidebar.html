@@ -1,13 +1,25 @@
 {{- $nav := index hugo.Data.nav site.Language.Lang | default (index hugo.Data.nav "en") -}}
 {{- $here := .RelPermalink -}}
+{{- $secDirs := dict "start" "start" "daily" "guides" "ref" "reference" -}}
 <nav class="sidebar" id="sidebar" aria-label="{{ i18n "docs" }}">
   {{- range $nav }}
+  {{- $sec := index $secDirs .key }}
+  {{- if $sec }}
+    {{- $secURL := printf "%s%s/" site.Home.RelPermalink $sec }}
+  <h2><a href="{{ $secURL }}"{{ if eq $secURL $here }} aria-current="page"{{ end }}>{{ .title }}</a></h2>
+  {{- else }}
   <h2>{{ .title }}</h2>
+  {{- end }}
   <ul>
     {{- range .items }}
       {{- $url := relURL .url }}
       {{- $active := or (eq $url $here) (and (strings.HasSuffix .url "commands/") (strings.HasPrefix $here $url)) }}
       <li><a href="{{ $url }}"{{ if $active }} aria-current="page"{{ end }}{{ if .fallback }} hreflang="en"{{ end }}><span>{{ .title }}</span>{{ if .fallback }}<span class="tag" title="{{ i18n "englishOnly" }}">EN</span>{{ end }}</a></li>
+    {{- end }}
+    {{- if eq .key "ref" }}
+      {{- $chgURL := "changelog/" | relURL }}
+      {{- $chgFallback := ne site.Language.Lang "en" }}
+      <li><a href="{{ $chgURL }}"{{ if eq $chgURL $here }} aria-current="page"{{ end }}{{ if $chgFallback }} hreflang="en"{{ end }}><span>{{ i18n "changelog" }}</span>{{ if $chgFallback }}<span class="tag" title="{{ i18n "englishOnly" }}">EN</span>{{ end }}</a></li>
     {{- end }}
   </ul>
   {{- end }}

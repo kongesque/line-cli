@@ -27,7 +27,7 @@
           <button type="button" role="tab" aria-selected="false" data-cmd="curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.sh | sh">macOS / Linux</button>
           <button type="button" role="tab" aria-selected="false" data-cmd="irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex">Windows</button>
         </div>
-        <button type="button" data-copy-code>{{ i18n "copy" }}</button>
+        <button type="button" data-copy-code data-copied="{{ i18n "copied" }}">{{ i18n "copy" }}</button>
       </div>
       <pre><span class="prompt">$ </span><code data-install-cmd>brew install kongesque/tap/line-cli</code></pre>
     </div>
