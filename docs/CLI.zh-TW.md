@@ -7,8 +7,8 @@
 
 [開始使用](#get-started) · [日常指令](#daily-commands) · [更新](#update) · [指令稿](#scripting) · [帳號](#account-and-session) · [Linux 伺服器](#linux-servers) · [疑難排解](#troubleshooting) · [參考資訊](#reference)
 
-透過終端機使用個人 LINE 帳號：讀取聊天內容、傳送訊息與檔案、下載附件，以及接收最新事件。
-互動操作時，指令會一步步引導你選擇；搭配指令稿時，則可傳回 JSON。
+在終端機使用個人 LINE 帳號，可以讀取聊天內容、傳送訊息與檔案、下載附件，也能接收即時事件。
+互動操作時，指令會一步步帶你選擇；用在指令稿裡，則可輸出 JSON。
 
 > [!IMPORTANT]
 > LINE 同時只允許一個 Chrome 類型的工作階段。使用此 CLI 登入，可能會取代現有的
@@ -33,7 +33,7 @@ curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesqu
 ```
 
 安裝程式會挑選對應的發行版、驗證檢查碼、將 `line` 安裝至 `~/.local/bin`，
-並寫入常見 shell 的 `PATH` 設定。若安裝程式出現提示，請重新開啟終端機；想在目前的 shell 立即使用 `line`，可執行 `export PATH="$HOME/.local/bin:$PATH"`。
+並寫入常見 shell 的 `PATH` 設定。若安裝程式提示需要套用設定，請重新開啟終端機；想在目前的 shell 立刻使用 `line`，可執行 `export PATH="$HOME/.local/bin:$PATH"`。
 
 macOS 也可以改用 Homebrew：
 
@@ -96,7 +96,7 @@ $env:LINE_CLI_INSTALL_DIR = "$HOME\Tools\line"
 irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex
 ```
 
-指定資料夾時，macOS 與 Linux 的安裝程式不會修改 shell 設定檔；若該資料夾還不在 `PATH` 中，會印出 `export PATH` 這一行讓你自行加入。Windows 安裝程式則照常將資料夾加入使用者的 `PATH`。`line update` 會繼續使用你選擇的資料夾。
+指定資料夾時，macOS 與 Linux 的安裝程式不會修改 shell 設定檔；若該資料夾還不在 `PATH` 中，會印出 `export PATH` 這一行，讓你自行加入。Windows 安裝程式則照常把資料夾加入使用者的 `PATH`。之後 `line update` 也會繼續使用你選的資料夾。
 
 <a id="download-a-release-yourself"></a>
 
@@ -142,7 +142,7 @@ line logout
 
 ### 登入
 
-依作業環境執行對應的登入指令：
+請依環境選用對應的登入指令：
 
 | 環境 | 指令 |
 | --- | --- |
@@ -156,8 +156,8 @@ line logout
 QR 登入仍屬實驗性功能，需要可用的 Letter Sealing 金鑰。無頭環境的需求請見
 [Linux 伺服器](#linux-servers)。
 
-若要改用電子郵件地址與密碼登入，請見[登入選項](#login-options)。依提示輸入密碼時畫面不會顯示內容，
-且密碼不會儲存。CLI 不提供密碼選項，也沒有密碼環境變數。
+想改用電子郵件地址與密碼登入，請見[登入選項](#login-options)。輸入密碼時畫面不會顯示內容，
+密碼也不會儲存。CLI 沒有密碼選項，也沒有密碼環境變數。
 
 <a id="send-your-first-message"></a>
 
@@ -186,30 +186,30 @@ line send
 | `line login --email ADDRESS --require-pin` | 一律使用手機驗證，不傳送此裝置已儲存的憑證。 |
 | `line login --headless --email ADDRESS` | 在 Linux 以電子郵件登入，並使用無頭環境儲存。 |
 | `line login --qr-url` | 印出一次性 QR 值，供可信任的本機 QR 工具使用。 |
-| `line login --force` | 取代已儲存的工作階段前略過確認提示。 |
+| `line login --force` | 略過取代已儲存工作階段前的確認提示。 |
 
 `--email` 不能與 `--qr` 或 `--qr-url` 併用，`--require-pin` 則必須搭配 `--email`。
-兩種 QR 模式都需要互動式終端機才能接收輸入，但 stdout 可以重新導向。進度、QR 碼、PIN 與警告
-會寫入 stderr；最後的成功訊息則寫入 stdout。
+兩種 QR 模式都需要互動式終端機來接收輸入，不過 stdout 可以重新導向。進度、QR 碼、PIN 與警告
+會輸出到 stderr，最後的成功訊息則輸出到 stdout。
 
 <a id="qr-login-problems"></a>
 
 #### QR 登入問題
 
-- **QR 碼太寬。** CLI 會告知所需寬度並建議改用 `--qr-url`，但絕不會裁切 QR 碼。
+- **QR 碼太寬。** CLI 會告訴你需要多寬，並建議改用 `--qr-url`，但絕不會裁切 QR 碼。
   `NO_COLOR` 可關閉明確指定的色彩。
 - **保護 QR 值的隱私。** `--qr-url` 只能搭配可信任的本機工具使用。請勿分享、上傳或儲存
-  這個值；該值仍會留在終端機的捲動紀錄中。QR 圖片一律不會存檔。請取消設定 `QRCODE_DEBUG`，
-  因為此變數可能導致 QR 編碼器寫出資料。
+  這個值（它仍會留在終端機的捲動紀錄中）。QR 圖片一律不會存檔。請取消設定 `QRCODE_DEBUG`，
+  因為這個變數可能讓 QR 編碼器寫出資料。
 - **QR 碼已過期。** LINE 確認 QR 碼過期後，CLI 可以顯示新的 QR 碼，每次登入最多三個。
-  網路錯誤與 PIN 逾時不會重試。倒數時間僅為概略值；純文字終端機與重新導向的 stderr
-  只會顯示狀態變化。
-- **憑證錯誤。** 已儲存的 QR 憑證遭拒時不會改用 PIN，未知的憑證錯誤也會中止登入。
+  網路錯誤與 PIN 逾時不會重試。倒數時間只是概略值；純文字終端機與重新導向的 stderr
+  只會在狀態改變時顯示。
+- **憑證錯誤。** LINE 拒絕已儲存的 QR 憑證時，不會改用 PIN；遇到未知的憑證錯誤，也會中止登入。
   若帳號已設定電子郵件，可改用電子郵件登入。`Diagnostic: verifyCertificate` 這一行只包含
   數字代碼，不含 QR 值、PIN、憑證、權杖或伺服器原始回應。
 - **沒有 Letter Sealing 金鑰。** 若 LINE 核准登入卻未傳回可用的金鑰，CLI 不會儲存工作階段，
-  也不會將帳號視為不支援 E2EE。LINE 可能已經取代先前的 Chrome 類型工作階段，重試
-  可能會再次取代。若帳號已設定電子郵件，可改用電子郵件登入。
+  也不會把帳號當成不支援 E2EE。LINE 可能已取代先前的 Chrome 類型工作階段，重試
+  時可能再取代一次。若帳號已設定電子郵件，可改用電子郵件登入。
   `Diagnostic: qrCodeLoginV2 metadata` 這一行只包含固定的欄位狀態與一個計數，不含金鑰、
   權杖或伺服器原始回應。
 
@@ -262,16 +262,16 @@ CLI 結束前會恢復密碼輸入期間關閉的終端機回顯。舊版電子�
 本機加密與檔案寫入會先完成目前的步驟，CLI 才會檢查是否已取消。
 
 你中斷的變更可能已經送達 LINE。重新執行前請先到 LINE 確認；CLI 絕不會自動重送。
-即使後續上傳或結果輸出失敗，已確認的傳送結果與已建立的非 E2EE 檔案訊息 ID 仍會保留；
-因此畫面可能印出成功結果，同時卻傳回訊號結束代碼。
+即使後續上傳或結果輸出失敗，已確認的傳送結果與已建立的非 E2EE 檔案訊息 ID 仍會保留，
+所以畫面可能顯示成功，結束代碼卻是訊號代碼。
 
 <a id="replacing-a-saved-session"></a>
 
 #### 取代已儲存的工作階段
 
-登入會先檢查本機儲存，再連線至 LINE；若已儲存的工作階段仍可使用，取代前會先詢問。
-回答 **no** 即可保留。`--force` 只會略過這道確認；儲存檢查、無頭環境的風險確認、工作階段鎖定爭用
-與協定錯誤仍照常適用。
+登入會先檢查本機儲存，再連線至 LINE；若已儲存的工作階段仍可使用，取代前會先詢問，
+回答 **no** 就會保留。`--force` 只會略過這道確認，儲存檢查、無頭環境的風險確認、工作階段鎖定爭用
+與協定錯誤都照常處理。
 
 若在新工作階段儲存前取消，本機的舊工作階段會保留。不過 LINE 可能已經取代原本的
 Chrome 類型工作階段，而且登入不會自動重試。若儲存結果不確定，請執行
@@ -322,15 +322,15 @@ line contacts --search "Alice"
 `chats --all` 會一併列出不活躍的聊天室。
 
 `chats --unread` 只保留 LINE 回報未讀數大於零的聊天室，可搭配 `--search`、`--limit`、
-`--all`、`--show-ids`、`--json` 與 `--details` 使用。LINE 未提供未讀數的聊天室會被略過，
-因為缺少數字並不能證明有未讀訊息。列出未讀聊天室絕不會將任何內容標為已讀；
+`--all`、`--show-ids`、`--json` 與 `--details` 使用。LINE 沒有提供未讀數的聊天室會略過，
+因為沒有數字並不代表有未讀訊息。列出未讀聊天室絕不會把任何內容標為已讀；
 要標為已讀請用 [`line read`](#mark-as-read)。
 
 <a id="naming-a-chat"></a>
 
 #### 指定聊天室
 
-凡是接受 `CHAT` 的指令，都可以使用完整的聯絡人、多人聊天室或群組 ID，或是剛好只符合一個聊天室的
+凡是接受 `CHAT` 的指令，都可以填入完整的聯絡人、多人聊天室或群組 ID，或剛好只對應一個聊天室的
 名稱（不區分大小寫）。含空白的名稱請加上引號。
 
 在終端機中，若名稱沒有完全符合的聊天室，或同時符合多個，就會開啟選單，列出名稱包含該文字的
@@ -355,8 +355,8 @@ line contacts block USER_MID
 line contacts unblock USER_MID --json
 ```
 
-- **`--mid`：** 查詢多人時可重複指定。CLI 只會依指定順序查詢這些 ID、移除完全相同的重複項，
-  並顯示每個所查 ID 的結果。請使用完整的使用者 MID，不要使用群組或多人聊天室 ID、
+- **`--mid`：** 查詢多人時可重複指定。CLI 只會依你指定的順序查詢這些 ID，去掉完全相同的重複項，
+  並為每個 ID 各顯示一筆結果。請使用完整的使用者 MID，不要使用群組或多人聊天室 ID、
   顯示名稱或公開 LINE ID。接受的格式為舊式的 `u` 加 32 個小寫十六進位字元，以及現行的
   `u` 或 `U` 加 43 個 base64url 字元。
 - **`--userid`：** 會移除開頭的 `@`（若有），並將 ID 轉為小寫。
@@ -367,8 +367,8 @@ line contacts unblock USER_MID --json
 - **`--blocked`：** 列出已封鎖的聯絡人與已封鎖的推薦對象，並在可取得時附上名稱。
   可在 `--read-only` 模式下使用。
 - **`contacts block` 與 `contacts unblock`：** 需要完整的使用者 MID（不可為自己的帳號，
-  也不可為群組或多人聊天室 ID）。每次執行都會保留一個已儲存的請求序號、只嘗試一次，
-  且在 `--read-only` 模式下會被拒絕。
+  也不可為群組或多人聊天室 ID）。每次執行都會保留一個已儲存的請求序號，只嘗試一次，
+  `--read-only` 模式下則會拒絕執行。
 
 `--mid`、`--userid`、`--phone` 與 `--blocked` 彼此不能併用，也不能與 `--search` 或
 `--limit` 併用。指令稿的輸出格式請見[聯絡人查詢 JSON](#contact-lookup-json)。
@@ -379,7 +379,7 @@ line contacts unblock USER_MID --json
 
 每個 MID 都會與名稱一起顯示。你設定的自訂聯絡人名稱優先於個人檔案名稱。
 `(unavailable)` 表示 LINE 沒有傳回該個人檔案；`(name unavailable)` 表示 LINE 傳回了
-個人檔案，但沒有可用的名稱。兩者都無法說明帳號是否已刪除。
+個人檔案，但沒有可用的名稱。這兩種情況都不能說明帳號是否已刪除。
 
 舊式多人聊天室（ID 以 `r` 開頭）會出現在 `chats` 中；沒有名稱的聊天室會以成員名稱組成名稱。
 若 LINE 的一般聯絡人查詢遺漏了官方帳號或企業帳號，`chats`、`contacts`、
@@ -404,7 +404,7 @@ line messages CHAT_ID --json
 
 記事本與相簿（內容類型 16 及明文 `POSTNOTIFICATION` 封裝）會顯示為
 `[Note: <first line>]`，後面接著其餘各行與一個允許清單內的 LINE 連結；或顯示為
-`[Album: <title>]` 並附上連結。這適用於 `messages` 與 `watch` 的一般易讀輸出。
+`[Album: <title>]` 並附上連結。`messages` 與 `watch` 的一般輸出都是這樣顯示。
 
 <a id="check-message-ids-without-decrypting"></a>
 
@@ -448,7 +448,7 @@ line messages CHAT_ID --page --json --limit 50 --cursor 'NEXT_CURSOR'
 游標也可能帶出空白的頁面。你只能讀取 LINE 仍提供給此用戶端的歷史紀錄，既不保證內容完整，
 也不保證固定的保存期限。
 
-缺少送達時間、格式錯誤的頁面，以及分頁未推進的頁面，都會以錯誤結束。`--timeout`
+頁面缺少送達時間、格式錯誤，或分頁沒有往前推進時，都會以錯誤結束。`--timeout`
 涵蓋取得與解碼；逾時或取消一律視為錯誤，絕不會回報為已讀完。若部分訊息無法解密，
 仍會傳回該頁與游標，但結束代碼為非零值，因此繼續之前請檢查每則訊息的狀態。未加 `--page`
 時，`--json` 仍傳回一般陣列。
@@ -514,10 +514,10 @@ line send "Family group" --text '@All hello' --mentions '[{"start":0,"end":4,"al
 - 提及可搭配 `--text`、`--stdin` 與 `--reply-to`，但不能搭配 `--file`、`--image`
   或透過互動提示輸入的訊息。
 
-無效的提及會在開啟工作階段前就被拒絕。一般的單次嘗試與加密規則照常適用。
+CLI 會在開啟工作階段前就拒絕無效的提及。一般的單次嘗試與加密規則照常適用。
 提及資料與 LINE for Chrome 一樣，保留在加密文字之外。
 
-在指令稿中，請確保位移量與未經修改的 stdin 文字保持對齊：
+在指令稿中，請確認位移量對得上未經修改的 stdin 文字：
 
 ```sh
 printf '%s' '😀 @Alex' | line send "Family group" --stdin --reply-to MESSAGE_ID --mentions '[{"start":3,"end":8,"mid":"USER_MID"}]' --json
@@ -547,7 +547,7 @@ CLI 會先確認該 ID 在目前的待處理清單中；若不在，會以 `inva
 若結果不明，請先執行 `line invites` 確認再重試。`--read-only` 會阻擋 `accept` 與 `reject`，
 但仍可列出邀請。
 
-CLI 發出的各項請求中，LINE 都不會傳回邀請人資訊，因此無法顯示是由誰邀請。若無法載入群組名稱，
+LINE 在 CLI 發出的任何請求中都不會傳回邀請人資訊，所以無法顯示是誰邀請的。若無法載入群組名稱，
 邀請仍會列出，並標示 `name: null` 與 `name_status: "unavailable"`。
 
 <a id="send-messages-and-files"></a>
@@ -588,11 +588,11 @@ line send CHAT_ID --file ./report.pdf --require-e2ee --json
 若無法使用 E2EE，會在傳送任何內容前以 `encryption_required` 停止。
 
 檔案的支援狀態與文字分開檢查。支援資訊缺漏或無效、缺少金鑰、成員清單不完整以及傳輸錯誤，
-都絕不會導致在沒有 Letter Sealing 的情況下傳送。群組金鑰只會在執行傳送指令時，且取得完整的
+都不會讓訊息在沒有 Letter Sealing 的情況下送出。群組金鑰只會在執行傳送指令時，且取得完整的
 目前成員清單後才會註冊。
 [LINE 2025 年加密報告（英文）](https://www.lycorp.co.jp/en/privacy-security/security/transparency/encryption-report/2025/)
-說明了官方用戶端的 TLS、Letter Sealing 與媒體 E2EE；本 CLI 的媒體傳輸與官方用戶端的
-實際搭配行為，仍待另行驗證。
+介紹了官方用戶端的 TLS、Letter Sealing 與媒體 E2EE；至於本 CLI 的媒體傳輸能否與官方用戶端
+實際搭配運作，仍有待另行驗證。
 
 <a id="receipts"></a>
 
@@ -604,14 +604,14 @@ line send CHAT_ID --file ./report.pdf --require-e2ee --json
 傳輸過程仍受 HTTPS/TLS 保護。
 
 > [!CAUTION]
-> 每次傳送、上傳或其他遠端變更都只嘗試一次。非 E2EE 檔案訊息可能在上傳失敗前就已建立；
-> 結構化錯誤會保留其已確認的 ID。若結果不明，請先到 LINE 確認再重試。
+> 每次傳送、上傳或其他遠端變更都只嘗試一次。非 E2EE 檔案訊息可能在上傳失敗前就已建立，
+> 結構化錯誤中會保留已確認的 ID。若結果不明，請先到 LINE 確認再重試。
 
 <a id="native-images"></a>
 
 #### 原生圖片
 
-加密的 `--image` 傳送目前已停用，因為現行的完整圖片與預覽格式會重複使用同一個加密串流。
+目前已停用加密的 `--image` 傳送，因為現行的完整圖片與預覽格式會重複使用同一個加密串流。
 這類傳送會在任何上傳、群組金鑰註冊或訊息建立之前停止，也不會自動改走非 E2EE 傳送來繞過此限制。
 請改用 `--file` 將原始圖片當作檔案傳送，但仍須通過上述檔案檢查。
 
@@ -622,8 +622,8 @@ line send CHAT_ID --image ./screenshot.png --json
 ```
 
 `--image` 接受真正的 JPEG 或靜態 PNG 資料，上限為 20 MiB、解碼後 4,000 萬像素，
-且每邊不超過 16384 像素。在開啟工作階段前，CLI 會套用 EXIF 方向、移除中繼資料、
-以白色填滿透明區域，並在維持長寬比、總像素不超過 1280×1280 的前提下，轉為品質 60 的 JPEG。
+且每邊不超過 16384 像素。開啟工作階段前，CLI 會先套用 EXIF 方向、移除中繼資料，並以白色填滿透明區域，
+再轉成品質 60 的 JPEG，同時維持長寬比，總像素不超過 1280×1280。
 
 不支援 GIF、動態 PNG、BMP、WebP、原生音訊與影片，以及圖片回覆。圖片不能與文字、stdin、
 檔案或提及併用。原生圖片傳送尚未在實際的 LINE 環境中驗證；請見
@@ -645,15 +645,15 @@ line react "Alice" --message MESSAGE_ID --remove
 line unsend "Alice" --message MY_MESSAGE_ID
 ```
 
-表情回應可用 `like`、`love`、`laugh`、`surprise`、`sad` 與 `angry`。你只能收回自己的訊息，
+可用的表情回應有 `like`、`love`、`laugh`、`surprise`、`sad` 與 `angry`。你只能收回自己的訊息，
 且須符合 LINE 的規則。
 
 <a id="how-the-message-is-found"></a>
 
 #### 如何找到訊息
 
-下載、表情回應、收回與 `send --reply-to` 只會搜尋你指定的聊天室，最多 10 頁（每頁 100 則）
-或 30 秒，包含登入狀態復原。若 `--timeout` 設定較短，則以該設定為準。訊息必須屬於該聊天室，
+下載、表情回應、收回與 `send --reply-to` 只會搜尋你指定的聊天室，最多找 10 頁（每頁 100 則）
+或 30 秒（含登入狀態復原）。若 `--timeout` 設定較短，則以該設定為準。訊息必須屬於該聊天室，
 收回時還會確認是你傳送的訊息。回覆必須先找到目標訊息，才會開始上傳、註冊群組金鑰或傳送訊息。
 這不是全域的 ID 搜尋。
 
@@ -671,17 +671,17 @@ line unsend "Alice" --message MY_MESSAGE_ID
 #### 下載
 
 `download` 可儲存最大 20 MiB 的圖片、影片、音訊、檔案訊息，以及同一聊天室中的相簿預覽。
-預設時限為兩分鐘（可用 `--timeout` 調整）。位元組會原封不動地儲存，因此輸出時改用其他副檔名
+預設時限為兩分鐘（可用 `--timeout` 調整）。位元組會原封不動地儲存，所以指定其他副檔名
 並不會轉換格式。下載會在儲存前驗證加密資料，絕不覆寫既有檔案，也不會由訊息內容決定輸出路徑。
 讀取或下載絕不會註冊群組加密金鑰。
 
-對於附有預覽縮圖的相簿貼文，可用 `--preview N` 選擇縮圖（從 1 起算，預設為 `1`）。
+相簿貼文若附有預覽縮圖，可用 `--preview N` 選擇縮圖（從 1 起算，預設為 `1`）。
 互動式 `line download` 會以 `(N previews)` 標示有多張預覽的相簿，並詢問要下載哪一張。
 記事本、從其他聊天室分享的相簿，以及沒有可下載預覽的相簿，都會以 `unsupported_content` 失敗；
 對其他附件使用 `--preview` 則會以 `invalid_arguments` 失敗。
 
-透過 `DOWNLOAD_URL` 指向外部媒體的非加密訊息（例如官方帳號或 CDN 的媒體），會經由一條
-獨立且受到嚴格限制的連線下載。這條連線會：
+非加密訊息若透過 `DOWNLOAD_URL` 指向外部媒體（例如官方帳號或 CDN 的媒體），會改走一條
+獨立且嚴格受限的連線下載。這條連線會：
 
 - 封鎖本機回送（loopback）、私有、鏈路本機（link-local）、CGNAT、文件範例專用、保留，以及
   NAT64 對應的私有位址；
@@ -732,8 +732,8 @@ line download CHAT_ID --message MESSAGE_ID --output - | consumer
 
 ### 標為已讀
 
-讀取、監看事件與下載都不會將訊息標為已讀。要傳送已讀回條，請執行 `line read`。
-聊天室中的其他人會看到 **已讀**：
+讀取、監看事件與下載都不會將訊息標為已讀。要傳送已讀回條，請執行 `line read`，
+聊天室裡的其他人就會看到 **已讀**：
 
 ```sh
 line read "Alice"
@@ -788,7 +788,7 @@ line watch --json | your-program
 | `operation` | 其他 LINE 通知。 |
 | `resync_required` | LINE 回報事件有缺漏；請重新取得聊天室與訊息。 |
 
-請用 `revision` 去除重複事件；若程序在寫出事件後、儲存檢查點前停止，該事件可能再次出現。
+請用 `revision` 去除重複事件；若行程在寫出事件後、儲存檢查點前停止，該事件可能再次出現。
 同一時間只能執行一個 watcher。
 
 <a id="updating-line-cli"></a>
@@ -818,8 +818,8 @@ line update --check --json
 
 #### 支援自我更新的條件
 
-只有旁邊附有 `.line-cli-install` 安裝紀錄的官方發行版執行檔才會被取代；這份紀錄由官方安裝程式
-寫入。手動複製的執行檔、沒有這份紀錄的舊安裝，以及從原始碼建置的版本都不會更動；請以原本的
+官方安裝程式會寫入 `.line-cli-install` 安裝紀錄；只有旁邊附有這份紀錄的官方發行版執行檔
+才會自動替換。手動複製的執行檔、沒有這份紀錄的舊安裝，以及從原始碼建置的版本都不會更動；請以原本的
 安裝方式升級。重新執行官方安裝程式也會寫入這份紀錄。自訂安裝資料夾同樣適用。在 Windows 上，
 印出的指令會將 `LINE_CLI_INSTALL_DIR` 設為偵測到的資料夾，因此會保留自訂位置。
 
@@ -835,7 +835,7 @@ line update --check --json
 #### 更新的安裝流程
 
 更新程式會從所檢查的發行標籤下載發行檔，依該版本的 SHA-256 檢查碼驗證封存檔，先在同一個
-資料夾準備好新的執行檔，再以不可分割（atomic）的重新命名替換舊檔。若下載、檢查碼驗證或解壓縮
+資料夾準備好新的執行檔，再以原子（atomic）重新命名替換舊檔。若下載、檢查碼驗證或解壓縮
 失敗，已安裝的執行檔不會受到影響。下載與解壓縮都有大小限制。更新程式絕不會使用 sudo、重試安裝、
 將較新的版本降級，或自行推測開發版與預先發行版的先後順序。
 
@@ -958,7 +958,7 @@ line --read-only --error-format=json send CHAT_ID --text "hi"   # 會被拒絕
 
 `LINE_CLI_READ_ONLY` 接受 `1` 或 `true`（開啟），以及 `0`、`false` 或未設定（關閉）。
 其他任何值都會讓每個指令以 `invalid_arguments` 失敗，因此打錯字也不會在不知不覺中關閉保護。
-`--read-only=false` 無法覆寫環境變數。被拒絕的指令結束代碼為 1，JSON 錯誤代碼為 `read_only`
+`--read-only=false` 無法覆寫環境變數。遭拒的指令結束代碼為 1，JSON 錯誤代碼為 `read_only`
 （階段為 `preparation`）；訊息操作會回報 `attempted: false` 與 `outcome: "not_attempted"`。
 唯讀模式下仍可查看指令說明。
 
@@ -1218,7 +1218,7 @@ watcher 自動重啟。這項重啟政策絕不適用於傳送或其他遠端變
 
 ### 工作階段檔案與升級
 
-在 Linux 上，加密的工作階段檔案與兩個程序鎖定都位於 `$XDG_CONFIG_HOME/line-cli`，
+在 Linux 上，加密的工作階段檔案與兩個行程鎖定都位於 `$XDG_CONFIG_HOME/line-cli`，
 通常是 `~/.config/line-cli`。變更 `XDG_CACHE_HOME` 不會移動鎖定。請將該資料夾設為私有
 （`0700`），其中的檔案也設為私有（`0600`）。CLI 會拒絕不安全的擁有者、錯誤的檔案類型、
 資料夾本身或其中檔案為符號連結，以及硬連結的檔案，且不會變更既有上層資料夾的權限。
