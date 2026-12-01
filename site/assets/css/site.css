@@ -125,7 +125,7 @@ button { font: inherit; color: inherit; }
 .brand { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; white-space: nowrap; color: var(--text); border-radius: var(--radius-xs); }
 .brand:hover { color: var(--text); text-decoration: none; }
 .brand b { font-size: var(--text-lg); font-weight: 800; letter-spacing: -0.025em; }
-.brand strong { font-size: var(--text-sm); font-weight: 700; color: var(--muted); }
+.brand span { font-size: var(--text-sm); font-weight: 500; color: var(--muted); }
 .spacer { flex: 1 1 auto; }
 .search-btn {
   display: flex; align-items: center; gap: 10px; width: clamp(190px, 21vw, 280px); height: var(--control-h);
@@ -414,7 +414,7 @@ body.search-open { overflow: hidden; }
   .site-header .bar { padding: 0 8px 0 12px; gap: 2px; }
   .brand { gap: 6px; }
   .brand b { font-size: 17px; }
-  .brand strong { font-size: 12.5px; }
+  .brand span { font-size: 12.5px; }
   .doc h1 { font-size: 28px; }
   .prose h2, .section-title { font-size: 21px; }
   .lead { font-size: 17px; }
