@@ -8,6 +8,7 @@ and the documentation at your installed version's tag.
 
 ### Added
 
+- **Documentation website:** The CLI guide, references, changelog, and a command reference generated from `line help` are published as a searchable site on GitHub Pages in English, Japanese, Thai, and Traditional Chinese, with a **Copy page** button that copies each page as Markdown. Translated pages say when they are behind the English version.
 - **Notes & Albums (`POSTNOTIFICATION`):** Decode Notes and Albums (native content type `16` and plaintext wrappers) in `line messages`, `line messages --details --json`, and readable `line watch`, and download same-chat Album preview thumbnails via `line download CHAT --message ID [--preview N]` ([#40](https://github.com/kongesque/line-cli/pull/40)).
 - **Contact discovery & blocking:** Added `line contacts --userid HANDLE`, `line contacts --phone +CCNUMBER`, `line contacts --blocked` (including blocked recommendations), `line contacts block USER_MID`, and `line contacts unblock USER_MID` with `--read-only` guards, persisted single-attempt request sequences, JSON schemas, and shell completions ([#43](https://github.com/kongesque/line-cli/pull/43)).
 - **Legacy multi-person rooms (`r...`) & official-account name fallback:** Resolved legacy `r...` rooms via `TalkService/getRoomsV2` in `chats`, `members`, and `watch`, and added `BuddyService/getBuddyProfile` display-name fallback when regular contact lookup omits an official/business account ([#43](https://github.com/kongesque/line-cli/pull/43)).
