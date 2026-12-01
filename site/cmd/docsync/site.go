@@ -424,6 +424,12 @@ func (s *site) gitLastChange(file string, from, to int) int64 {
 // the GitHub copy needs but the site replaces with its "On this page" list.
 var jumpLinksRE = regexp.MustCompile(`^\s*(\[[^\]]+\]\(#[^)\s]+\)\s*·?\s*)+$`)
 
+// isJumpLinks reports a jump-link row. A line holding a single link with no
+// separator is usually the end of a wrapped sentence, so it is kept.
+func isJumpLinks(line string) bool {
+	return strings.Contains(line, "·") && jumpLinksRE.MatchString(line)
+}
+
 var linkRE = regexp.MustCompile(`\]\(([^)\s]+)((?:\s+"[^"]*")?)\)`)
 
 // rewriteLinks rewrites Markdown link targets outside inline code.
@@ -509,12 +515,13 @@ func (s *site) render(p *page) string {
 	// On a page cut from a ### section, headings under the title section move
 	// up one more level, so the page starts at ## instead of an orphan ###.
 	underTitle := p.titleLevel() == 3
-	var b strings.Builder
+	var out []string
+	prose := false // the previous output line is paragraph text
 	for _, r := range p.ranges {
 		for i := r[0]; i < r[1]; i++ {
 			line := p.src.lines[i]
 			if !p.src.fence[i] {
-				if htmlAnchorRE.MatchString(line) || jumpLinksRE.MatchString(line) {
+				if htmlAnchorRE.MatchString(line) || isJumpLinks(line) {
 					continue // resolved by indexMarks; the heading carries the id
 				}
 				if h, ok := headAt[i]; ok {
@@ -529,13 +536,17 @@ func (s *site) render(p *page) string {
 					line = strings.Repeat("#", level) + " " + s.rewriteLinks(p, h.text) + ` {id="` + h.id + `"}`
 				} else {
 					line = s.rewriteLinks(p, line)
+					if prose && continuesCJK(out[len(out)-1], line) {
+						out[len(out)-1] += strings.TrimSpace(line)
+						continue
+					}
 				}
 			}
-			b.WriteString(line)
-			b.WriteByte('\n')
+			out = append(out, line)
+			prose = !p.src.fence[i] && isProse(line)
 		}
 	}
-	return strings.TrimSpace(b.String()) + "\n"
+	return strings.TrimSpace(strings.Join(out, "\n")) + "\n"
 }
 
 func (s *site) writePage(p *page) error {

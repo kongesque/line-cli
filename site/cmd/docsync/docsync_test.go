@@ -258,3 +258,40 @@ func TestFirstParagraphLeadInAndLists(t *testing.T) {
 		t.Fatalf("list: %q", got)
 	}
 }
+
+func TestRenderJoinsCJKLines(t *testing.T) {
+	d := parseDoc("ja", "docs/CLI.ja.md", strings.Join([]string{
+		"### 送信",
+		"インストーラーが",
+		"チェックサムを検証して、",
+		"[Linuxサーバー](https://example.com)",
+		"を参照してください。",
+		"`line` を",
+		"使います。",
+		"",
+		"- 一つ目",
+		"- 二つ目",
+		"English text,",
+		"[a link](#x) stays spaced.",
+	}, "\n"))
+	s := &site{github: githubBase, anchors: map[string]map[string]string{d.path: {}}, top: map[string]string{d.path: "ja/"}}
+	p := &page{lang: languages[1], slug: "guides/send", src: d, titleLine: 0, ranges: [][2]int{{1, len(d.lines)}}}
+	got := s.render(p)
+	want := "インストーラーがチェックサムを検証して、[Linuxサーバー](https://example.com)を参照してください。`line` を使います。\n\n- 一つ目\n- 二つ目\nEnglish text,\n[a link](site:ja/) stays spaced.\n"
+	if got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestIsJumpLinks(t *testing.T) {
+	for line, want := range map[string]bool{
+		"[A](#a) · [B](#b)":   true,
+		"[Errors](#errors) ·": true,
+		"[บิลด์จากซอร์สโค้ด](#build)": false,
+		"see [A](#a) · [B](#b)": false,
+	} {
+		if got := isJumpLinks(line); got != want {
+			t.Errorf("isJumpLinks(%q) = %v", line, got)
+		}
+	}
+}

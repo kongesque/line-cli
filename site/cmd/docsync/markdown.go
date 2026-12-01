@@ -221,7 +221,7 @@ func joinLines(lines []string) string {
 
 func isCJK(r rune) bool {
 	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana) ||
-		r >= 0x3000 && r <= 0x303F || r >= 0xFF00 && r <= 0xFFEF
+		r >= 0x3000 && r <= 0x30FF || r >= 0xFF00 && r <= 0xFFEF // includes ー and ・
 }
 
 func endsWithColon(p []string) bool {
@@ -243,4 +243,49 @@ func dropLeadIn(p []string) []string {
 		return nil
 	}
 	return []string{strings.TrimSpace(text[:cut])}
+}
+
+// isProse reports whether line is paragraph or list text that a following
+// line could continue.
+func isProse(line string) bool {
+	t := strings.TrimSpace(line)
+	return t != "" && !strings.HasPrefix(t, "#") && !strings.HasPrefix(t, "|") &&
+		!strings.HasPrefix(t, "<") && !strings.HasPrefix(t, "```") && !strings.HasPrefix(t, "~~~")
+}
+
+// continuesCJK reports whether next is a wrapped continuation of prev where
+// both sides of the break are Japanese or Chinese, or one is full-width
+// punctuation. Markdown renders such a
+// break as a space, which those languages don't use, so docsync joins the
+// lines instead. (Goldmark's East Asian line-break option also drops the break
+// before links and code spans, so it can't be used.)
+func continuesCJK(prev, next string) bool {
+	t := strings.TrimSpace(next)
+	if !isProse(t) || listItemRE.MatchString(t) || strings.HasPrefix(t, ">") {
+		return false
+	}
+	last, _ := utf8.DecodeLastRuneInString(strings.TrimRight(linkText(prev, false), "*_"))
+	first, _ := utf8.DecodeRuneInString(strings.TrimLeft(linkText(t, true), "*_"))
+	return isCJK(last) && isCJK(first) || isCJKPunct(last) || isCJKPunct(first)
+}
+
+// isCJKPunct reports full-width punctuation, which never takes a space on
+// either side.
+func isCJKPunct(r rune) bool {
+	return r >= 0x3000 && r <= 0x303F || r >= 0xFF00 && r <= 0xFFEF
+}
+
+// linkText returns s with a link at its start (or end) replaced by the link's
+// text, so the visible character next to the line break can be checked.
+func linkText(s string, atStart bool) string {
+	s = strings.TrimSpace(s)
+	if atStart && strings.HasPrefix(s, "[") {
+		return strings.TrimPrefix(s, "[")
+	}
+	if !atStart && strings.HasSuffix(s, ")") {
+		if i := strings.LastIndex(s, "]("); i > 0 {
+			return s[:i]
+		}
+	}
+	return s
 }

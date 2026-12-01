@@ -32,10 +32,10 @@ enableRobotsTXT = true
   title = true
 [markup.goldmark.extensions.typographer]
   disable = true
-# Line breaks inside Japanese and Chinese sentences must not become spaces.
+# docsync joins wrapped Japanese and Chinese lines itself; eastAsianLineBreaks
+# would also drop the line break before a link or code span.
 [markup.goldmark.extensions.cjk]
   enable = true
-  eastAsianLineBreaks = true
 [markup.highlight]
   noClasses = false
   guessSyntax = false
