@@ -44,19 +44,60 @@
     });
   }
 
-  // Mobile navigation
+  // Search shortcut hint
+  var shortcutKey = document.querySelector("[data-shortcut-key]");
+  if (shortcutKey && !/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "")) {
+    shortcutKey.textContent = "Ctrl K";
+  }
+
+  // Mobile navigation & sidebar active scroll
+  var sidebar = document.querySelector(".sidebar");
+  function centerActiveNav() {
+    if (!sidebar) return;
+    var cur = sidebar.querySelector('[aria-current="page"]');
+    if (!cur) return;
+    var sRect = sidebar.getBoundingClientRect();
+    if (!sRect.height) return;
+    var cRect = cur.getBoundingClientRect();
+    var relTop = cRect.top - sRect.top;
+    var relBot = cRect.bottom - sRect.top;
+    var pad = 48;
+    if (relTop < pad || relBot > sRect.height - pad) {
+      sidebar.scrollTop += relTop - (sRect.height - cRect.height) / 2;
+    }
+  }
+  centerActiveNav();
+
   var navBtn = document.querySelector("[data-toggle-nav]");
   function setNav(open) {
     document.body.classList.toggle("nav-open", open);
-    if (navBtn) navBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (navBtn) {
+      navBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      navBtn.setAttribute("aria-label", (open ? navBtn.dataset.labelClose : navBtn.dataset.labelOpen) || "");
+    }
+    if (open) centerActiveNav();
   }
   if (navBtn) navBtn.addEventListener("click", function () { setNav(!document.body.classList.contains("nav-open")); });
   document.querySelectorAll("[data-close-nav]").forEach(function (el) { el.addEventListener("click", function () { setNav(false); }); });
+  if (sidebar) {
+    sidebar.addEventListener("click", function (e) { if (e.target.closest("a")) setNav(false); });
+  }
+  window.addEventListener("resize", function () { if (window.innerWidth > 960 && document.body.classList.contains("nav-open")) setNav(false); });
 
-  // Language menu: close when clicking elsewhere
+  // Language menu: close when clicking elsewhere or pressing Escape
   document.addEventListener("click", function (e) {
     document.querySelectorAll("details.lang[open]").forEach(function (d) {
       if (!d.contains(e.target)) d.removeAttribute("open");
+    });
+  });
+  document.querySelectorAll("details.lang").forEach(function (d) {
+    d.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && d.hasAttribute("open")) {
+        e.stopPropagation();
+        d.removeAttribute("open");
+        var sum = d.querySelector("summary");
+        if (sum) sum.focus();
+      }
     });
   });
 
