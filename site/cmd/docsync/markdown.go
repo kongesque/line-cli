@@ -87,6 +87,8 @@ func fenceRun(s string, c byte) int {
 	return n
 }
 
+var listItemRE = regexp.MustCompile(`^([-*+]|\d+[.)])\s`)
+
 var inlineLinkRE = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
 
 // githubSlug mirrors GitHub's heading anchors: rendered text, lower-cased,
@@ -112,41 +114,74 @@ func plainText(s string) string {
 	return strings.TrimSpace(r.Replace(s))
 }
 
-// firstParagraph returns the first prose paragraph in lines as plain text,
-// preferring one that is not a lead-in to a code block or list (ending ":").
+// firstParagraph returns a short plain-text summary of lines: the first prose
+// paragraph, minus a closing lead-in sentence ending in ":". A page that opens
+// with a list is summarized by its first item.
 func firstParagraph(lines []string, fence []bool, limit int) string {
 	var paras [][]string
-	var cur []string
+	var cur, firstItem []string
+	sawBlock := false
+	collecting := false // still reading the page's opening list item
 	flush := func() {
 		if len(cur) > 0 {
 			paras = append(paras, cur)
 			cur = nil
 		}
 	}
+	inList := false
 	for i, line := range lines {
 		t := strings.TrimSpace(line)
 		if fence != nil && fence[i] || t == "" {
 			flush()
+			inList = false
+			if t != "" {
+				sawBlock = true
+			}
 			continue
 		}
+		// List items and their indented continuation lines.
+		if listItemRE.MatchString(t) || inList && strings.HasPrefix(line, " ") {
+			flush()
+			isItem := listItemRE.MatchString(t)
+			if isItem {
+				collecting = !sawBlock && len(paras) == 0 && firstItem == nil
+			}
+			if collecting {
+				firstItem = append(firstItem, listItemRE.ReplaceAllString(t, ""))
+			}
+			inList = true
+			sawBlock = true
+			continue
+		}
+		inList = false
+		collecting = false
 		if strings.HasPrefix(t, "#") || strings.HasPrefix(t, "|") || strings.HasPrefix(t, ">") ||
-			strings.HasPrefix(t, "- ") || strings.HasPrefix(t, "* ") || strings.HasPrefix(t, "<") ||
+			strings.HasPrefix(t, "<") ||
 			strings.HasPrefix(t, "[") && strings.Contains(t, "](") && strings.Contains(t, "·") {
 			flush()
+			sawBlock = true
 			continue
 		}
 		cur = append(cur, t)
 	}
 	flush()
-	if len(paras) == 0 {
+	var parts []string
+	switch {
+	case firstItem != nil:
+		parts = firstItem
+	case len(paras) == 0:
 		return ""
-	}
-	parts := paras[0]
-	for _, p := range paras {
-		last := p[len(p)-1]
-		if !strings.HasSuffix(last, ":") && !strings.HasSuffix(last, "：") {
-			parts = p
-			break
+	default:
+		parts = paras[0]
+		for _, p := range paras {
+			if !endsWithColon(p) {
+				parts = p
+				break
+			}
+			if lead := dropLeadIn(p); lead != nil {
+				parts = lead
+				break
+			}
 		}
 	}
 	for i := range parts {
@@ -187,4 +222,25 @@ func joinLines(lines []string) string {
 func isCJK(r rune) bool {
 	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana) ||
 		r >= 0x3000 && r <= 0x303F || r >= 0xFF00 && r <= 0xFFEF
+}
+
+func endsWithColon(p []string) bool {
+	last := p[len(p)-1]
+	return strings.HasSuffix(last, ":") || strings.HasSuffix(last, "：")
+}
+
+// dropLeadIn removes the final sentence of a paragraph that introduces a list or
+// code block ("You need:"), returning nil if nothing else is left.
+func dropLeadIn(p []string) []string {
+	text := joinLines(p)
+	cut := -1
+	for _, sep := range []string{". ", "。"} {
+		if i := strings.LastIndex(strings.TrimRight(text, ":："), sep); i > cut {
+			cut = i + len(sep)
+		}
+	}
+	if cut <= 0 {
+		return nil
+	}
+	return []string{strings.TrimSpace(text[:cut])}
 }

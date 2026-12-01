@@ -98,6 +98,16 @@ type page struct {
 
 func (p *page) url() string { return p.lang.prefix() + p.slug + "/" }
 
+// titleLevel is the heading level the page's title had in its source.
+func (p *page) titleLevel() int {
+	for _, h := range p.src.heads {
+		if h.line == p.titleLine {
+			return h.level
+		}
+	}
+	return 0
+}
+
 type site struct {
 	repo, out, lineBin, github string
 	strict                     bool
@@ -496,6 +506,9 @@ func (s *site) render(p *page) string {
 	for _, h := range p.src.heads {
 		headAt[h.line] = h
 	}
+	// On a page cut from a ### section, headings under the title section move
+	// up one more level, so the page starts at ## instead of an orphan ###.
+	underTitle := p.titleLevel() == 3
 	var b strings.Builder
 	for _, r := range p.ranges {
 		for i := r[0]; i < r[1]; i++ {
@@ -505,7 +518,14 @@ func (s *site) render(p *page) string {
 					continue // resolved by indexMarks; the heading carries the id
 				}
 				if h, ok := headAt[i]; ok {
-					level := max(h.level-p.shift, 2)
+					if h.level <= 3 {
+						underTitle = false
+					}
+					shift := p.shift
+					if underTitle {
+						shift++
+					}
+					level := max(h.level-shift, 2)
 					line = strings.Repeat("#", level) + " " + s.rewriteLinks(p, h.text) + ` {id="` + h.id + `"}`
 				} else {
 					line = s.rewriteLinks(p, line)
@@ -527,6 +547,7 @@ func (s *site) writePage(p *page) error {
 		"stale":          p.stale,
 		"generated":      p.generated,
 		"englishURL":     p.slug + "/",
+		"weight":         p.weight,
 	}
 	if p.src != nil {
 		fm["source"] = p.src.path

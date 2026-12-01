@@ -206,3 +206,55 @@ func TestRepositoryDocs(t *testing.T) {
 		t.Error("explicit HTML anchors leaked into generated content")
 	}
 }
+
+func TestRenderHeadingLevels(t *testing.T) {
+	d := parseDoc("en", "docs/CLI.md", strings.Join([]string{
+		"## Daily",
+		"### Read",
+		"Intro.",
+		"#### Check IDs",
+		"Text.",
+		"### Older history",
+		"#### Cursor rules",
+		"More.",
+	}, "\n"))
+	s := &site{github: githubBase, anchors: map[string]map[string]string{d.path: {}}, top: map[string]string{}}
+	p := &page{lang: languages[0], slug: "guides/read", src: d, shift: 1, titleLine: 1, ranges: [][2]int{{2, 8}}}
+	var got []string
+	for _, line := range strings.Split(s.render(p), "\n") {
+		if strings.HasPrefix(line, "#") {
+			got = append(got, line)
+		}
+	}
+	want := []string{
+		`## Check IDs {id="check-ids"}`,
+		`## Older history {id="older-history"}`,
+		`### Cursor rules {id="cursor-rules"}`,
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("headings:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestFirstParagraphJoinsListContinuation(t *testing.T) {
+	lines := []string{
+		"- a regular Unix account (for SSH, connect with",
+		"  `ssh -t user@host`);",
+		"",
+		"Run the command below.",
+	}
+	if got := firstParagraph(lines, nil, 0); got != "a regular Unix account (for SSH, connect with ssh -t user@host);" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestFirstParagraphLeadInAndLists(t *testing.T) {
+	leadIn := []string{"Use this on servers without a keyring. You need:", "", "- a terminal;"}
+	if got := firstParagraph(leadIn, nil, 0); got != "Use this on servers without a keyring." {
+		t.Fatalf("lead-in: %q", got)
+	}
+	list := []string{"- One account per user.", "- QR login is", "  experimental.", "", "Closing note."}
+	if got := firstParagraph(list, nil, 0); got != "One account per user." {
+		t.Fatalf("list: %q", got)
+	}
+}
