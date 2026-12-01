@@ -1,0 +1,5 @@
+{{- /* The sidebar title of a nav item: translated when the item names an i18n
+       label (English-only pages listed in a translated sidebar). */ -}}
+{{- $t := .title -}}
+{{- with .label }}{{ $t = i18n . }}{{ end -}}
+{{- return $t -}}

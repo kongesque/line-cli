@@ -1,0 +1,7 @@
+<footer class="site-footer">
+  <div class="bar">
+    <span>{{ i18n "license" }} · {{ i18n "notAffiliated" }}</span>
+    <span class="spacer"></span>
+    <span>{{ i18n "followsMain" }}{{ with hugo.Data.build.release }} <a href="{{ site.Params.repo }}/releases/tag/{{ . }}" rel="noopener">{{ i18n "latestRelease" }}: {{ . }}</a>{{ end }}</span>
+  </div>
+</footer>

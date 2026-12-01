@@ -1,0 +1,33 @@
+{{ define "main" }}
+{{- $group := partial "group-title.html" . -}}
+<div class="page">
+  <article class="doc" data-pagefind-body>
+    <div class="doc-top">
+      <span class="eyebrow" data-pagefind-ignore>
+        {{- $group -}}
+        {{- if and .Parent (not .Parent.IsHome) .Parent.Content }} <span class="sep" aria-hidden="true">/</span> <a href="{{ .Parent.RelPermalink }}">{{ .Parent.Title }}</a>{{ end -}}
+      </span>
+      {{ partial "copy-page.html" . }}
+    </div>
+    <h1>{{ .Title }}</h1>
+    {{- if .Params.stale }}{{ partial "stale.html" . }}{{ end }}
+    <div class="prose">
+      {{ .Content }}
+    </div>
+    {{ partial "pager.html" . }}
+    {{- $hasLastmod := and .Lastmod (not .Lastmod.IsZero) }}
+    {{- if or $hasLastmod .Params.editURL }}
+    <div class="page-meta" data-pagefind-ignore>
+      <span>{{ if $hasLastmod }}{{ i18n "lastUpdated" }} {{ .Lastmod | time.Format ":date_medium" }}{{ end }}</span>
+      {{- with .Params.editURL }}<a href="{{ . }}" rel="noopener">{{ i18n "editPage" }}</a>{{ end }}
+    </div>
+    {{- end }}
+  </article>
+  {{- if .Fragments.Headings }}
+  <aside class="toc" aria-label="{{ i18n "onThisPage" }}">
+    <h2>{{ i18n "onThisPage" }}</h2>
+    {{ .TableOfContents }}
+  </aside>
+  {{- end }}
+</div>
+{{ end }}

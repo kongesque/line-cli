@@ -40,6 +40,9 @@ fixtures, platform integration requirements, and CI coverage.
 - `pkg/line`: LINE HTTP/Thrift APIs, OBS transfers, and SSE transport.
 - `pkg/e2ee`: Letter Sealing manager.
 - `pkg/runner.go` and `pkg/ltsm`: shared signing/crypto runtime.
+- `site`: documentation website (separate Go module). Content is generated from
+  `docs/` by `site/cmd/docsync`; never edit `site/content` or `site/data`. Check
+  with `cd site && go test ./... && STRICT=1 ./build.sh` (see site/README.md).
 
 ## Behavior and validation
 

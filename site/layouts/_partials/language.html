@@ -1,0 +1,15 @@
+{{- $page := . -}}
+<details class="lang">
+  <summary aria-label="{{ i18n "language" }}: {{ site.Language.Label }}">
+    {{ partial "icon.html" (dict "name" "globe" "size" 18) }}<span class="wide">{{ site.Language.Label }}</span><span class="wide lang-caret">{{ partial "icon.html" (dict "name" "chevron" "size" 14) }}</span>
+  </summary>
+  <ul>
+    {{- range hugo.Sites }}
+      {{- $l := .Language }}
+      {{- $target := .Home.RelPermalink }}
+      {{- if ne $page.Kind "404" }}{{- range $page.AllTranslations }}{{ if eq .Language.Lang $l.Lang }}{{ $target = .RelPermalink }}{{ end }}{{ end }}{{ end }}
+      {{- $cur := eq $l.Lang site.Language.Lang }}
+      <li><a href="{{ $target }}" lang="{{ $l.Locale }}" hreflang="{{ $l.Locale }}"{{ if $cur }} aria-current="true"{{ end }}><span>{{ $l.Label }}</span>{{ if $cur }}{{ partial "icon.html" (dict "name" "check" "size" 16) }}{{ end }}</a></li>
+    {{- end }}
+  </ul>
+</details>

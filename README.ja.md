@@ -12,7 +12,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/kongesque/line-cli)](https://github.com/kongesque/line-cli/blob/main/go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[インストール](#install-line-cli) · [クイックスタート](#quick-start-send-your-first-line-message) · [コマンド](#line-messaging-commands) · [自動化](#automate-line-with-json-and-shell-scripts) · [詳しいガイド](docs/CLI.ja.md)
+[ドキュメント](https://kongesque.github.io/line-cli/ja/) · [インストール](#install-line-cli) · [クイックスタート](#quick-start-send-your-first-line-message) · [コマンド](#line-messaging-commands) · [自動化](#automate-line-with-json-and-shell-scripts)
 
 ![LINE CLI：ターミナルから個人のLINEでメッセージ送信、ファイル共有、自動化](banner.png)
 
@@ -40,14 +40,14 @@ curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesqu
 表示された場合は、ターミナルを開き直してください。
 現在のシェルですぐに使うには `export PATH="$HOME/.local/bin:$PATH"` を実行します。
 
-**Linuxデスクトップ：** DebianやUbuntuでは、ログイン前に認証情報の保存用パッケージを導入します。
+**Linuxデスクトップ：** DebianやUbuntuでは、ログインする前に、認証情報の保存に使うパッケージをインストールします。
 
 ```sh
 sudo apt install libsecret-tools gnome-keyring
 ```
 
-`line` はデスクトップセッションから実行し、同じD-BusセッションでSecret Serviceキーリングが
-動作し、ロックが解除されていることを確認してください。デスクトップのキーリングがない
+`line` はデスクトップセッションから実行し、同じD-BusセッションでSecret Serviceのキーリングが
+動作していて、ロックも解除されていることを確認してください。デスクトップのキーリングがない
 サーバーやSSHでは、下記のヘッドレス環境でのログインを使ってください。
 
 ### Windows：PowerShell
@@ -58,7 +58,7 @@ irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-re
 
 インストーラーがチェックサムを検証し、`line.exe` を `%LOCALAPPDATA%\line-cli\bin` に
 インストールして、そのフォルダーをユーザーの `PATH` に追加します。
-インストール後は新しいPowerShellウィンドウを開いてください。`line` が見つかるようになります。
+インストール後にPowerShellを開き直すと、`line` を実行できます。
 Windowsでは追加のキーリング用パッケージは不要です。
 
 [リリースをダウンロード](https://github.com/kongesque/line-cli/releases/latest)するか、
@@ -93,9 +93,9 @@ line login
 スマートフォンのLINEのスキャナーでターミナルのQRコードを読み取り、ログインを承認します。
 PINの入力を求められた場合は、表示された番号を入力してください。
 **Session saved securely** と表示されるまで待ってください。
-QRログインは、LINEがLetter Sealingキーを返した場合にのみ完了します。返されない場合、セッションは保存されません。
+QRログインが完了するのは、LINEがLetter Sealingキーを返した場合だけです。返さない場合、セッションは保存されません。
 
-LINEアカウントにメールアドレスとパスワードを設定済みなら、次の方法も使えます。QRログインに失敗した場合も利用できます。
+LINEアカウントにメールアドレスとパスワードを設定済みなら、次の方法でもログインできます。QRログインがうまくいかない場合にも使えます。
 
 ```sh
 line login --email you@example.com
@@ -160,8 +160,8 @@ Ctrl-Cでキャンセルできます。次の例のようにトーク名を直�
 ターミナルでは、部分一致や同名の場合に選択肢が表示されます。スクリプトでは
 `line chats --search "Alice" --show-ids` で表示される完全なIDを使います。
 閲覧では既読通知を送りません。既読にするのは `line read` だけです。
-オプションは `line help COMMAND`、返信やリアクション、ページ分割は
-[CLIガイド](docs/CLI.ja.md#daily-commands)で確認できます。
+オプションは `line help COMMAND` で、返信、リアクション、ページ分割は
+[ドキュメント](https://kongesque.github.io/line-cli/ja/guides/)で確認できます。[シェル補完](https://kongesque.github.io/line-cli/ja/reference/completion/)の説明もあります。
 
 <a id="automate-line-with-json-and-shell-scripts"></a>
 
@@ -189,9 +189,9 @@ line watch --json > events.ndjson
 LINE_CLI_READ_ONLY=1 line messages CHAT_ID --json
 ```
 
-読み取り専用モードでは、送信、既読通知、リアクション、取り消し、招待の変更、ブロック操作、ログイン、
+読み取り専用モードでは、送信、既読通知、リアクション、送信取消、招待の変更、ブロック操作、ログイン、
 ログアウト、移行、更新のインストールを、LINEに接続する前に拒否します。
-[読み取り専用モード](docs/CLI.ja.md#read-only-mode)を参照してください。
+[読み取り専用モード](https://kongesque.github.io/line-cli/ja/guides/scripts/#読み取り専用モード)を参照してください。
 
 ## Letter Sealingによる暗号化とセッションのセキュリティ
 
@@ -200,19 +200,19 @@ LINEがLetter Sealingに非対応と明示した場合も、HTTPS/TLSで転送�
 Letter Sealingを利用すると、LINEのサーバーもメッセージの内容を読み取れません。
 すべての送信でエンドツーエンド暗号化が必要な場合は、`--require-e2ee` を指定してください。
 
-[送信と暗号化](docs/CLI.ja.md#send-messages-and-files)・
-[セッションの保存](docs/CLI.ja.md#where-your-session-is-stored)を参照してください。
+[送信と暗号化](https://kongesque.github.io/line-cli/ja/guides/send/)・
+[セッションの保存](https://kongesque.github.io/line-cli/ja/guides/account/#保存先とログアウト)を参照してください。
 
 ## 制限事項
 
 - Letter Sealingの対応範囲は、トークとメッセージの種類によって異なります。
   LINEが非対応と明示した場合は、HTTPS/TLSで通信を暗号化して送信します。
   詳しくは[LINE暗号化レポート2025（英語）](https://www.lycorp.co.jp/en/privacy-security/security/transparency/encryption-report/2025/)を参照してください。
-- 履歴は1ページ最大100件です。`--page --json` とカーソルで取得可能な古い履歴へ進めますが、
-  全履歴は保証しません。閲覧では既読通知を送らず（既読にするには `line read`）、古い暗号化メッセージの一部は読めない場合があります。
+- 履歴は1ページ最大100件です。`--page --json` とカーソルを使うと、取得できる範囲で古い履歴をさかのぼれますが、
+  全履歴の取得は保証されません。閲覧では既読通知を送りません（既読にするには `line read`）。古い暗号化メッセージの一部は読めないことがあります。
 - ファイル送信とメディアのダウンロードは最大20 MiBです。`--file` は元のバイト列を保持し、通常のファイルとして表示されます。
   暗号化した画像メッセージの送信は無効です。非E2EE画像は、LINEが対応を明示した場合に限り送信できます。
-  動画・音声の専用送信とスタンプ送信は非対応です。外部メディアURLのダウンロードでは、LINEの認証情報を送らずに公開ネットワーク向けのSSRF対策とサイズ制限を適用します。
+  動画・音声の専用送信とスタンプ送信には対応していません。外部メディアのURLからダウンロードする際は、LINEの認証情報を送らず、公開ネットワーク向けのSSRF対策とサイズ制限を適用します。
 - LINE CLIはLINEのChrome形式のプロトコルを使用します。サーバー側の変更によって
   互換性に影響が出る場合があり、一部の処理にはより幅広い実環境での検証が必要です。
 
@@ -227,11 +227,11 @@ line update           # 対応する場合は更新し、それ以外は手順�
 ```
 
 Homebrewでは `brew upgrade line-cli` を実行します。その他のインストール方法は
-[更新ガイド](docs/CLI.ja.md#updating-line-cli)を参照してください。
+[更新ガイド](https://kongesque.github.io/line-cli/ja/guides/update/)を参照してください。
 
 ## ドキュメントとサポート
 
-[CLIガイド](docs/CLI.ja.md)または[ドキュメント一覧](docs/README.md)を参照してください（リファレンスは英語です）。
+[ドキュメント](https://kongesque.github.io/line-cli/ja/)または[ドキュメント一覧](docs/README.md)を参照してください（リファレンスは英語です）。
 不具合や機能要望は [GitHub Issues](https://github.com/kongesque/line-cli/issues) へ。
 不具合の報告には `line doctor` の出力（トークン、鍵、ID、名前、メッセージは含みません）、コマンド、
 機密情報を除いたエラーを添えてください。
@@ -242,7 +242,7 @@ Homebrewでは `brew upgrade line-cli` を実行します。その他のイン�
 ## ビルドと開発への参加
 
 ソースからのビルドには **Go 1.27.4** が必要です。macOSではXcode Command Line ToolsとCGOも必要です。
-設定と開発時の検証は[ソースからのビルド](docs/CLI.ja.md#build-from-source)と
+設定と開発時の検証は[ソースからのビルド](https://kongesque.github.io/line-cli/ja/reference/build/)と
 [開発への参加](CONTRIBUTING.md)（英語）を参照してください。
 
 ## ライセンスと由来

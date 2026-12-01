@@ -1,0 +1,83 @@
+name: Documentation site
+
+on:
+  push:
+    branches: [main]
+    paths: &docs-paths
+      - 'docs/**'
+      - 'README*.md'
+      - 'CHANGELOG.md'
+      - 'site/**'
+      - 'cmd/line/**'
+      - 'internal/cli/**'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths: *docs-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUGO_VERSION: v0.170.1
+  PAGEFIND_VERSION: 1.6.0
+
+jobs:
+  build:
+    name: Build documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # history marks translations that fall behind English
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify toolchain
+        shell: bash
+        run: ./scripts/check-toolchain.sh
+      - name: Install Hugo and Pagefind
+        run: |
+          go install "github.com/gohugoio/hugo@${HUGO_VERSION}"
+          python -m pip install "pagefind[extended]==${PAGEFIND_VERSION}"
+      - name: Test the docs converter
+        working-directory: site
+        run: |
+          go vet ./...
+          go test ./...
+      - name: Build the site
+        working-directory: site
+        env:
+          STRICT: "1"
+        run: ./build.sh
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/public
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

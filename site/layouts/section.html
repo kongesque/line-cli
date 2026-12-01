@@ -1,0 +1,39 @@
+{{ define "main" }}
+{{- $group := partial "group-title.html" . -}}
+<div class="page">
+  <article class="doc" data-pagefind-body>
+    {{- if ne $group .Title }}
+    <div class="doc-top">
+      <span class="eyebrow" data-pagefind-ignore>{{ $group }}</span>
+      {{ partial "copy-page.html" . }}
+    </div>
+    <h1>{{ .Title }}</h1>
+    {{- else }}
+    <div class="doc-top doc-head">
+      <h1>{{ .Title }}</h1>
+      {{ partial "copy-page.html" . }}
+    </div>
+    {{- end }}
+    {{- if .Content }}
+    <div class="prose">{{ .Content }}</div>
+    {{ partial "pager.html" . }}
+    {{- else }}
+    {{- $groups := partial "section-groups.html" . -}}
+    {{- range $idx, $g := $groups }}
+      {{- if gt $idx 0 }}<h2 class="section-title">{{ $g.title }}</h2>{{ end }}
+    <div class="cards">
+      {{- range $g.items }}
+      <a href="{{ .url }}"{{ if .fallback }} hreflang="en"{{ end }}><b><span>{{ .title }}</span>{{ if .fallback }}<small class="lang-hint">{{ i18n "englishOnly" }}</small>{{ end }}</b>{{ with .desc }}<span>{{ . }}</span>{{ end }}</a>
+      {{- end }}
+    </div>
+    {{- end }}
+    {{- end }}
+  </article>
+  {{- if .Fragments.Headings }}
+  <aside class="toc" aria-label="{{ i18n "onThisPage" }}">
+    <h2>{{ i18n "onThisPage" }}</h2>
+    {{ .TableOfContents }}
+  </aside>
+  {{- end }}
+</div>
+{{ end }}
