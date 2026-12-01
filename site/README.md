@@ -46,7 +46,9 @@ GitHub.
 
 A translated page is marked as behind when its English section changed more than
 a day after the translated section last did (`git log -L`). CI checks out full
-history for this.
+history for this. A commit that touches a translation without retranslating it,
+such as renaming headings, should end with the trailer `Docs-Translation: stale`;
+those commits don't count as translation updates.
 
 Every page also publishes a Markdown copy at `index.md`, which powers the
 **Copy page** button.

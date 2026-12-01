@@ -47,7 +47,9 @@ cd site && go test ./... && STRICT=1 ./build.sh
 ```
 
 Translations must keep the same `##`/`###` heading structure as `CLI.md`; the site
-splits pages by heading position. The
+splits pages by heading position. If a commit edits a translation without
+retranslating it (for example, renaming headings), end the message with the
+trailer `Docs-Translation: stale` so the site keeps marking that page as behind. The
 [docs workflow](https://github.com/kongesque/line-cli/blob/main/.github/workflows/docs.yml)
 runs the strict build on pull requests that touch documentation or CLI help and
 deploys `main` to GitHub Pages.

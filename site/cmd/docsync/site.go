@@ -392,8 +392,15 @@ func (p *page) lineSpan() (int, int) {
 	return first + 1, max(last+1, first+1)
 }
 
+// staleTrailer marks a commit that touches a translation without
+// retranslating it (renamed headings, moved anchors). Such commits don't count
+// as a translation update, so the "behind" notice stays.
+const staleTrailer = "Docs-Translation: stale"
+
 func (s *site) gitLastChange(file string, from, to int) int64 {
-	cmd := exec.Command("git", "-C", s.repo, "log", "-1", "--format=%ct", "-s", "-L", fmt.Sprintf("%d,%d:%s", from, to, file))
+	cmd := exec.Command("git", "-C", s.repo, "log", "-1", "--format=%ct", "-s",
+		"--invert-grep", "--grep=^"+staleTrailer+"$",
+		"-L", fmt.Sprintf("%d,%d:%s", from, to, file))
 	out, err := cmd.Output()
 	if err != nil {
 		return 0
