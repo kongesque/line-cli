@@ -11,7 +11,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/kongesque/line-cli)](https://github.com/kongesque/line-cli/blob/main/go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[ติดตั้ง](#install-line-cli) · [เริ่มใช้งาน](#quick-start-send-your-first-line-message) · [คำสั่ง](#line-messaging-commands) · [ระบบอัตโนมัติ](#automate-line-with-json-and-shell-scripts) · [คู่มือฉบับเต็ม](docs/CLI.th.md)
+[เว็บไซต์เอกสาร](https://kongesque.github.io/line-cli/th/) · [ติดตั้ง](#install-line-cli) · [เริ่มใช้งาน](#quick-start-send-your-first-line-message) · [คำสั่ง](#line-messaging-commands) · [ระบบอัตโนมัติ](#automate-line-with-json-and-shell-scripts) · [คู่มือฉบับเต็ม](docs/CLI.th.md)
 
 ![LINE CLI: ส่งข้อความ LINE ส่วนตัว แชร์ไฟล์ และทำงานอัตโนมัติผ่านเทอร์มินัล](banner.png)
 
@@ -226,7 +226,7 @@ line update           # อัปเดตเมื่อรองรับ ห�
 
 ## เอกสารและความช่วยเหลือ
 
-อ่าน[คู่มือ CLI](docs/CLI.th.md) หรือดู[ดัชนีเอกสาร](docs/README.md) (เอกสารอ้างอิงเป็นภาษาอังกฤษ) ได้
+อ่าน[เว็บไซต์เอกสาร](https://kongesque.github.io/line-cli/th/) [คู่มือ CLI](docs/CLI.th.md) หรือดู[ดัชนีเอกสาร](docs/README.md) (เอกสารอ้างอิงเป็นภาษาอังกฤษ) ได้
 ถ้าเจอบั๊กหรืออยากขอฟีเจอร์ ให้แจ้งที่ [GitHub Issues](https://github.com/kongesque/line-cli/issues)
 พร้อมแนบผลของ `line doctor` (ไม่มีโทเค็น คีย์ ID ชื่อ หรือข้อความ) คำสั่งที่รัน และข้อความผิดพลาดที่ลบข้อมูลอ่อนไหวออกแล้ว
 อย่าแนบรหัสผ่าน โทเค็น ค่าสำหรับเข้าสู่ระบบด้วย QR หรือข้อความส่วนตัว

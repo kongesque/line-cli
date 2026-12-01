@@ -12,7 +12,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/kongesque/line-cli)](https://github.com/kongesque/line-cli/blob/main/go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[インストール](#install-line-cli) · [クイックスタート](#quick-start-send-your-first-line-message) · [コマンド](#line-messaging-commands) · [自動化](#automate-line-with-json-and-shell-scripts) · [詳しいガイド](docs/CLI.ja.md)
+[ドキュメントサイト](https://kongesque.github.io/line-cli/ja/) · [インストール](#install-line-cli) · [クイックスタート](#quick-start-send-your-first-line-message) · [コマンド](#line-messaging-commands) · [自動化](#automate-line-with-json-and-shell-scripts) · [詳しいガイド](docs/CLI.ja.md)
 
 ![LINE CLI：ターミナルから個人のLINEでメッセージ送信、ファイル共有、自動化](banner.png)
 
@@ -231,7 +231,7 @@ Homebrewでは `brew upgrade line-cli` を実行します。その他のイン�
 
 ## ドキュメントとサポート
 
-[CLIガイド](docs/CLI.ja.md)または[ドキュメント一覧](docs/README.md)を参照してください（リファレンスは英語です）。
+[ドキュメントサイト](https://kongesque.github.io/line-cli/ja/)、[CLIガイド](docs/CLI.ja.md)、または[ドキュメント一覧](docs/README.md)を参照してください（リファレンスは英語です）。
 不具合や機能要望は [GitHub Issues](https://github.com/kongesque/line-cli/issues) へ。
 不具合の報告には `line doctor` の出力（トークン、鍵、ID、名前、メッセージは含みません）、コマンド、
 機密情報を除いたエラーを添えてください。

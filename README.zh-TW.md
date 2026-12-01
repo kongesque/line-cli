@@ -12,7 +12,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/kongesque/line-cli)](https://github.com/kongesque/line-cli/blob/main/go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[安裝](#install-line-cli) · [快速上手](#quick-start-send-your-first-line-message) · [指令](#line-messaging-commands) · [自動化](#automate-line-with-json-and-shell-scripts) · [完整指南](docs/CLI.zh-TW.md)
+[文件網站](https://kongesque.github.io/line-cli/zh-tw/) · [安裝](#install-line-cli) · [快速上手](#quick-start-send-your-first-line-message) · [指令](#line-messaging-commands) · [自動化](#automate-line-with-json-and-shell-scripts) · [完整指南](docs/CLI.zh-TW.md)
 
 ![LINE CLI：在終端機傳送個人 LINE 訊息、分享檔案與自動化](banner.png)
 
@@ -223,7 +223,7 @@ Homebrew 請使用 `brew upgrade line-cli`。其他安裝方式請參閱
 
 ## 文件與協助
 
-請閱讀 [CLI 指南](docs/CLI.zh-TW.md)，或瀏覽[文件索引](docs/README.md)（參考文件為英文）。
+請閱讀[文件網站](https://kongesque.github.io/line-cli/zh-tw/)、[CLI 指南](docs/CLI.zh-TW.md)，或瀏覽[文件索引](docs/README.md)（參考文件為英文）。
 透過 [GitHub Issues](https://github.com/kongesque/line-cli/issues) 回報錯誤或提出功能需求。
 回報時請附上 `line doctor` 的輸出（不含權杖、金鑰、ID、名稱或訊息）、指令及已遮蔽敏感內容的錯誤訊息。
 請勿提供密碼、權杖、QR 碼登入值或私人訊息。

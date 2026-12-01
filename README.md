@@ -12,7 +12,7 @@ No bot account or LINE Messaging API setup is required.
 [![Go](https://img.shields.io/github/go-mod/go-version/kongesque/line-cli)](https://github.com/kongesque/line-cli/blob/main/go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Install](#install-line-cli) · [Quick start](#quick-start-send-your-first-line-message) · [Commands](#line-messaging-commands) · [Automation](#automate-line-with-json-and-shell-scripts) · [Full guide](docs/CLI.md)
+[Docs website](https://kongesque.github.io/line-cli/) · [Install](#install-line-cli) · [Quick start](#quick-start-send-your-first-line-message) · [Commands](#line-messaging-commands) · [Automation](#automate-line-with-json-and-shell-scripts) · [Full guide](docs/CLI.md)
 
 ![LINE CLI: personal LINE messages, files, and automation from the terminal](banner.png)
 
@@ -231,7 +231,8 @@ Homebrew users should run `brew upgrade line-cli`. See the
 
 ## Documentation and help
 
-Read the [CLI guide](docs/CLI.md) or browse the [documentation index](docs/README.md).
+Read the [documentation website](https://kongesque.github.io/line-cli/), the [CLI guide](docs/CLI.md), or the
+[documentation index](docs/README.md).
 Report bugs and request features through [GitHub Issues](https://github.com/kongesque/line-cli/issues).
 Include the output of `line doctor` (it contains no tokens, keys, IDs, names, or
 messages), the command, and a redacted error. Omit passwords, tokens, QR login
