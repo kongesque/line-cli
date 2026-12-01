@@ -95,10 +95,9 @@ button { font: inherit; color: inherit; }
   max-width: 1440px; margin: 0 auto; min-height: calc(var(--header) - 1px);
   display: flex; align-items: center; gap: 8px 14px; padding: 0 20px;
 }
-.brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; white-space: nowrap; color: var(--text); border-radius: 10px; }
+.brand { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; white-space: nowrap; color: var(--text); border-radius: 10px; }
 .brand:hover { color: var(--text); text-decoration: none; }
 .brand b { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
-.brand span { font-size: 14px; color: var(--muted); font-weight: 500; }
 .spacer { flex: 1 1 auto; }
 .search-btn {
   display: flex; align-items: center; gap: 10px; width: clamp(190px, 21vw, 280px); height: 40px;
@@ -369,7 +368,6 @@ main { min-width: 0; padding: 40px 48px 80px; }
 }
 @media (max-width: 560px) {
   .site-header .bar { padding: 0 8px 0 14px; gap: 4px; }
-  .brand span { display: none; }
   .doc h1 { font-size: 30px; }
   .hero h1 { font-size: 34px; }
   .lead { font-size: 17px; }
