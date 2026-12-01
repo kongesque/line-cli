@@ -40,14 +40,14 @@ curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesqu
 表示された場合は、ターミナルを開き直してください。
 現在のシェルですぐに使うには `export PATH="$HOME/.local/bin:$PATH"` を実行します。
 
-**Linuxデスクトップ：** DebianやUbuntuでは、ログイン前に認証情報の保存用パッケージを導入します。
+**Linuxデスクトップ：** DebianやUbuntuでは、ログインする前に、認証情報の保存に使うパッケージをインストールします。
 
 ```sh
 sudo apt install libsecret-tools gnome-keyring
 ```
 
-`line` はデスクトップセッションから実行し、同じD-BusセッションでSecret Serviceキーリングが
-動作し、ロックが解除されていることを確認してください。デスクトップのキーリングがない
+`line` はデスクトップセッションから実行し、同じD-BusセッションでSecret Serviceのキーリングが
+動作していて、ロックも解除されていることを確認してください。デスクトップのキーリングがない
 サーバーやSSHでは、下記のヘッドレス環境でのログインを使ってください。
 
 ### Windows：PowerShell
@@ -58,7 +58,7 @@ irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-re
 
 インストーラーがチェックサムを検証し、`line.exe` を `%LOCALAPPDATA%\line-cli\bin` に
 インストールして、そのフォルダーをユーザーの `PATH` に追加します。
-インストール後は新しいPowerShellウィンドウを開いてください。`line` が見つかるようになります。
+インストール後にPowerShellを開き直すと、`line` を実行できます。
 Windowsでは追加のキーリング用パッケージは不要です。
 
 [リリースをダウンロード](https://github.com/kongesque/line-cli/releases/latest)するか、
@@ -93,9 +93,9 @@ line login
 スマートフォンのLINEのスキャナーでターミナルのQRコードを読み取り、ログインを承認します。
 PINの入力を求められた場合は、表示された番号を入力してください。
 **Session saved securely** と表示されるまで待ってください。
-QRログインは、LINEがLetter Sealingキーを返した場合にのみ完了します。返されない場合、セッションは保存されません。
+QRログインが完了するのは、LINEがLetter Sealingキーを返した場合だけです。返さない場合、セッションは保存されません。
 
-LINEアカウントにメールアドレスとパスワードを設定済みなら、次の方法も使えます。QRログインに失敗した場合も利用できます。
+LINEアカウントにメールアドレスとパスワードを設定済みなら、次の方法でもログインできます。QRログインがうまくいかない場合にも使えます。
 
 ```sh
 line login --email you@example.com
@@ -160,8 +160,8 @@ Ctrl-Cでキャンセルできます。次の例のようにトーク名を直�
 ターミナルでは、部分一致や同名の場合に選択肢が表示されます。スクリプトでは
 `line chats --search "Alice" --show-ids` で表示される完全なIDを使います。
 閲覧では既読通知を送りません。既読にするのは `line read` だけです。
-オプションは `line help COMMAND`、返信やリアクション、ページ分割は
-[CLIガイド](docs/CLI.ja.md#daily-commands)、[シェル補完](docs/CLI.ja.md#shell-completion)は同ガイドで確認できます。
+オプションは `line help COMMAND` で、返信、リアクション、ページ分割は
+[CLIガイド](docs/CLI.ja.md#daily-commands)で確認できます。[シェル補完](docs/CLI.ja.md#shell-completion)も同じガイドにあります。
 
 <a id="automate-line-with-json-and-shell-scripts"></a>
 
@@ -208,11 +208,11 @@ Letter Sealingを利用すると、LINEのサーバーもメッセージの内�
 - Letter Sealingの対応範囲は、トークとメッセージの種類によって異なります。
   LINEが非対応と明示した場合は、HTTPS/TLSで通信を暗号化して送信します。
   詳しくは[LINE暗号化レポート2025（英語）](https://www.lycorp.co.jp/en/privacy-security/security/transparency/encryption-report/2025/)を参照してください。
-- 履歴は1ページ最大100件です。`--page --json` とカーソルで取得可能な古い履歴へ進めますが、
-  全履歴は保証しません。閲覧では既読通知を送らず（既読にするには `line read`）、古い暗号化メッセージの一部は読めない場合があります。
+- 履歴は1ページ最大100件です。`--page --json` とカーソルを使うと、取得できる範囲で古い履歴をさかのぼれますが、
+  全履歴の取得は保証されません。閲覧では既読通知を送りません（既読にするには `line read`）。古い暗号化メッセージの一部は読めないことがあります。
 - ファイル送信とメディアのダウンロードは最大20 MiBです。`--file` は元のバイト列を保持し、通常のファイルとして表示されます。
   暗号化した画像メッセージの送信は無効です。非E2EE画像は、LINEが対応を明示した場合に限り送信できます。
-  動画・音声の専用送信とスタンプ送信は非対応です。外部メディアURLのダウンロードでは、LINEの認証情報を送らずに公開ネットワーク向けのSSRF対策とサイズ制限を適用します。
+  動画・音声の専用送信とスタンプ送信には対応していません。外部メディアのURLからダウンロードする際は、LINEの認証情報を送らず、公開ネットワーク向けのSSRF対策とサイズ制限を適用します。
 - LINE CLIはLINEのChrome形式のプロトコルを使用します。サーバー側の変更によって
   互換性に影響が出る場合があり、一部の処理にはより幅広い実環境での検証が必要です。
 
