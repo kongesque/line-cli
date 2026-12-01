@@ -153,7 +153,7 @@ line logout
 2. 若畫面顯示 PIN，請在手機上輸入，包括開頭的零。
 3. 等待出現 **Session saved securely**。
 
-QR 登入仍屬實驗性功能，需要可用的 Letter Sealing 金鑰。無頭環境的需求請見
+QR 登入需要可用的 Letter Sealing 金鑰。無頭環境的需求請見
 [Linux 伺服器](#linux-servers)。
 
 想改用電子郵件地址與密碼登入，請見[登入選項](#login-options)。輸入密碼時畫面不會顯示內容，
@@ -1073,7 +1073,7 @@ line login --headless
 line auth status --check --json
 ```
 
-第一個指令使用實驗性的 QR 登入。若要使用電子郵件與密碼，請改用
+第一個指令使用 QR 登入。若要使用電子郵件與密碼，請改用
 `line login --headless --email you@example.com`。請等到出現
 **Session saved securely** 再檢查儲存。`--headless` 只決定儲存方式；登入仍需透過終端機與手機完成。
 
@@ -1383,7 +1383,7 @@ go build -trimpath -o .\bin\line.exe ./cmd/line
   會阻擋這類傳送。請見
   [LINE 2025 年加密報告（英文）](https://www.lycorp.co.jp/en/privacy-security/security/transparency/encryption-report/2025/)。
 - 每位作業系統使用者只能保存一個 LINE 帳號。
-- QR 登入仍屬實驗性功能，需要可用的 Letter Sealing 金鑰。
+- QR 登入需要可用的 Letter Sealing 金鑰。
 - 歷史紀錄每頁最多 100 則訊息；若要讀取仍可取得的較舊紀錄，請使用 `--page --json` 與其游標。
   操作與回覆的訊息查詢會在滿 10 頁或超過 30 秒後停止。
 - 傳送檔案需要 LINE 回報支援媒體；非 E2EE 傳送使用 HTTPS/TLS。加密的原生圖片已停用，

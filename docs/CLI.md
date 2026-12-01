@@ -163,7 +163,7 @@ Run the login command for your setup:
 2. If a PIN appears, enter it on your phone, including any leading zeros.
 3. Wait for **Session saved securely**.
 
-QR login is experimental and needs usable Letter Sealing keys. For headless
+QR login needs usable Letter Sealing keys. For headless
 requirements, see [Linux servers](#linux-servers).
 
 To sign in with an email address and password instead, see
@@ -1114,7 +1114,7 @@ line login --headless
 line auth status --check --json
 ```
 
-The first command uses experimental QR login. For email and password, use
+The first command uses QR login. For email and password, use
 `line login --headless --email you@example.com` instead. Wait for
 **Session saved securely** before checking storage. `--headless` only chooses
 the storage; signing in still needs the terminal and your phone.
@@ -1451,7 +1451,7 @@ and fake APIs; live LINE tests need explicit authorization.
   content. `--require-e2ee` blocks these sends. See
   [LINE's Encryption Report 2025](https://www.lycorp.co.jp/en/privacy-security/security/transparency/encryption-report/2025/).
 - One saved LINE account per operating-system user.
-- QR login is experimental and needs usable Letter Sealing keys.
+- QR login needs usable Letter Sealing keys.
 - History pages hold at most 100 messages; use `--page --json` and its cursor
   for older history that is still available. Lookups for actions and replies
   stop after 10 pages or 30 seconds.
