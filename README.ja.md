@@ -161,7 +161,7 @@ Ctrl-Cでキャンセルできます。次の例のようにトーク名を直�
 `line chats --search "Alice" --show-ids` で表示される完全なIDを使います。
 閲覧では既読通知を送りません。既読にするのは `line read` だけです。
 オプションは `line help COMMAND`、返信やリアクション、ページ分割は
-[CLIガイド](docs/CLI.ja.md#daily-commands)で確認できます。
+[CLIガイド](docs/CLI.ja.md#daily-commands)、[シェル補完](docs/CLI.ja.md#shell-completion)は同ガイドで確認できます。
 
 <a id="automate-line-with-json-and-shell-scripts"></a>
 
@@ -189,7 +189,7 @@ line watch --json > events.ndjson
 LINE_CLI_READ_ONLY=1 line messages CHAT_ID --json
 ```
 
-読み取り専用モードでは、送信、既読通知、リアクション、取り消し、招待の変更、ブロック操作、ログイン、
+読み取り専用モードでは、送信、既読通知、リアクション、送信取消、招待の変更、ブロック操作、ログイン、
 ログアウト、移行、更新のインストールを、LINEに接続する前に拒否します。
 [読み取り専用モード](docs/CLI.ja.md#read-only-mode)を参照してください。
 
