@@ -31,10 +31,11 @@
 
   // Theme
   var themeBtn = document.querySelector("[data-toggle-theme]");
+  var themeColor = document.querySelector("[data-theme-color]");
   function syncTheme() {
-    if (!themeBtn) return;
     var dark = root.dataset.theme === "dark";
-    themeBtn.setAttribute("aria-label", dark ? themeBtn.dataset.labelLight : themeBtn.dataset.labelDark);
+    if (themeBtn) themeBtn.setAttribute("aria-label", dark ? themeBtn.dataset.labelLight : themeBtn.dataset.labelDark);
+    if (themeColor) themeColor.content = dark ? "#111413" : "#ffffff";
   }
   if (themeBtn) {
     syncTheme();

@@ -1,0 +1,14 @@
+{{ define "main" }}
+<div class="page">
+  <article class="doc">
+    <div class="doc-top">
+      <span class="eyebrow">404</span>
+    </div>
+    <h1>{{ i18n "notFoundTitle" }}</h1>
+    <div class="prose">
+      <p>{{ i18n "notFoundBody" }}</p>
+      <p><a href="{{ site.Home.RelPermalink }}">← {{ i18n "backHome" }}</a></p>
+    </div>
+  </article>
+</div>
+{{ end }}

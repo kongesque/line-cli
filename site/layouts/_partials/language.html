@@ -7,7 +7,7 @@
     {{- range hugo.Sites }}
       {{- $l := .Language }}
       {{- $target := .Home.RelPermalink }}
-      {{- range $page.AllTranslations }}{{ if eq .Language.Lang $l.Lang }}{{ $target = .RelPermalink }}{{ end }}{{ end }}
+      {{- if ne $page.Kind "404" }}{{- range $page.AllTranslations }}{{ if eq .Language.Lang $l.Lang }}{{ $target = .RelPermalink }}{{ end }}{{ end }}{{ end }}
       {{- $cur := eq $l.Lang site.Language.Lang }}
       <li><a href="{{ $target }}" lang="{{ $l.Locale }}" hreflang="{{ $l.Locale }}"{{ if $cur }} aria-current="true"{{ end }}><span>{{ $l.Label }}</span>{{ if $cur }}{{ partial "icon.html" (dict "name" "check" "size" 15) }}{{ end }}</a></li>
     {{- end }}
