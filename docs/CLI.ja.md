@@ -19,6 +19,8 @@
 
 ### インストール
 
+LINE CLIは、macOS、Linux、Windows（amd64とarm64）で動く単一の実行ファイルです。下のインストーラーが環境に合ったビルドを選びます。
+
 <a id="macos-and-linux"></a>
 
 #### macOSとLinux
@@ -27,7 +29,7 @@
 curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.sh | sh
 ```
 
-インストーラーが環境に合ったリリースを選んでチェックサムを検証し、`line` を `~/.local/bin` に配置して、一般的なシェルの `PATH` に追加します。案内が表示された場合は、ターミナルを開き直してください。
+インストーラーが環境に合ったリリースを選んでチェックサムを検証し、`line` を `~/.local/bin` に配置して、一般的なシェルの `PATH` に追加します。案内が表示された場合はターミナルを開き直してください。今のシェルですぐに使うには `export PATH="$HOME/.local/bin:$PATH"` を実行します。
 
 macOSではHomebrewも使えます。
 
@@ -47,6 +49,8 @@ irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-re
 
 `line.exe` を `%LOCALAPPDATA%\line-cli\bin` にインストールし、そのフォルダーをユーザーの `PATH` に追加します。必要に応じてPowerShellを開き直してください。
 
+「アプリケーション制御ポリシーによってこのファイルがブロックされました」と表示された場合は、スマート アプリ コントロールが署名のない `line.exe` を拒否しています。スマート アプリ コントロールをオフにする（そのWindows環境では元に戻せません）か、[ソースからビルド](#build-from-source)してください。
+
 <a id="check-the-install"></a>
 
 #### インストールの確認
@@ -56,7 +60,7 @@ line version
 line help
 ```
 
-リリース版バイナリはまだ署名されていません。[GitHub Releases](https://github.com/kongesque/line-cli/releases/latest)で確認やダウンロードができます。
+リリース版バイナリはまだ署名・公証されていません。[GitHub Releases](https://github.com/kongesque/line-cli/releases/latest)で内容を確認できます。
 
 <a id="linux-desktop-keyring"></a>
 
@@ -69,6 +73,62 @@ sudo apt install libsecret-tools gnome-keyring
 ```
 
 キーリングは `line` と同じD-Busセッションで動作しており、ロックが解除されている必要があります。キーリングのないサーバーやSSHホストでは `line login --headless` を使います。[Linuxサーバー](#linux-servers)を参照してください。
+
+<a id="install-to-another-folder"></a>
+
+#### 別のフォルダーにインストールする
+
+どちらのインストーラーも `LINE_CLI_INSTALL_DIR` を参照します。
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.sh | LINE_CLI_INSTALL_DIR="$HOME/bin" sh
+```
+
+```powershell
+$env:LINE_CLI_INSTALL_DIR = "$HOME\Tools\line"
+irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex
+```
+
+フォルダーを指定した場合、macOS・Linux版のインストーラーはシェルの設定ファイルを変更しません。そのフォルダーがまだ `PATH` にないときは、自分で追加するための `export PATH` 行を表示します。Windows版のインストーラーは通常どおり、フォルダーをユーザーの `PATH` に追加します。`line update` は選んだフォルダーをそのまま使います。
+
+<a id="download-a-release-yourself"></a>
+
+#### リリースを手動でダウンロードする
+
+各[リリース](https://github.com/kongesque/line-cli/releases/latest)には、システムごとのアーカイブ `line-OS-ARCH.tar.gz`（OSは `darwin`、`linux`、`windows` のいずれか、ARCHは `amd64` か `arm64`）と、`SHA256SUMS.txt` があります。Linuxでの例：
+
+```sh
+curl -fLO https://github.com/kongesque/line-cli/releases/latest/download/line-linux-amd64.tar.gz
+curl -fLO https://github.com/kongesque/line-cli/releases/latest/download/SHA256SUMS.txt
+grep ' line-linux-amd64.tar.gz$' SHA256SUMS.txt | sha256sum -c   # macOS: shasum -a 256 -c
+tar -xzf line-linux-amd64.tar.gz
+```
+
+`line` を `PATH` の通ったフォルダーに移動してください。Windowsでは、`Get-FileHash line-windows-amd64.tar.gz` の結果を `SHA256SUMS.txt` の該当行と照合してから、`tar -xzf` で `line.exe` を取り出します。ブラウザーでダウンロードしたファイルをmacOSがブロックする場合は、上のように `curl` でダウンロードするか、インストーラーかHomebrewを使ってください。
+
+この方法で入れた場合は記録ファイル `.line-cli-install` がないため、`line update` は実行ファイルを置き換えずにリリースページを表示します。自動更新を使いたい場合は、インストーラーを実行してください。
+
+<a id="uninstall"></a>
+
+#### アンインストール
+
+`line` を削除する前に、まずログアウトしてください。この端末のセッションが失効し、保存済みの認証情報が削除されます。
+
+```sh
+line logout
+```
+
+次に、インストールした方法に合わせて実行ファイルを削除します。
+
+| インストール方法 | 削除するコマンド |
+| --- | --- |
+| Homebrew | `brew uninstall line-cli` |
+| macOS・Linuxのインストーラー | `rm ~/.local/bin/line ~/.local/bin/.line-cli-install` |
+| Windowsのインストーラー | `Remove-Item -Recurse "$env:LOCALAPPDATA\line-cli"` |
+
+Windowsでは、ユーザーの `PATH` から `%LOCALAPPDATA%\line-cli\bin` も削除してください（「アカウントの環境変数を編集」で検索できます）。macOSとLinuxでは、インストーラーがシェルの設定ファイルに `# Added by the LINE CLI installer` と、その下の `export PATH` 行を追加している場合があります。`~/.local/bin` をほかで使っていなければ、両方の行を削除してください。
+
+ログアウト後も、ロックファイルの入った小さな `line-cli` フォルダーが残ります（Linuxは `~/.config/line-cli`、macOSは `~/Library/Caches/line-cli`）。LINE CLIを使わなくなったら削除してください。
 
 <a id="sign-in-and-send-your-first-message"></a>
 <a id="sign-in"></a>

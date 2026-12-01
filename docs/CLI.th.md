@@ -21,6 +21,8 @@
 
 ### ติดตั้ง
 
+LINE CLI เป็นไฟล์โปรแกรมไฟล์เดียว ใช้ได้บน macOS, Linux และ Windows ทั้ง amd64 และ arm64 ตัวติดตั้งด้านล่างจะเลือกบิลด์ที่ตรงกับเครื่องให้เอง
+
 <a id="macos-and-linux"></a>
 
 #### macOS และ Linux
@@ -30,7 +32,7 @@ curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesqu
 ```
 
 ตัวติดตั้งจะเลือกรีลีสให้ตรงกับเครื่อง ตรวจสอบ checksum ติดตั้ง `line` ลงใน `~/.local/bin`
-และเพิ่มลงใน `PATH` ของ shell ที่ใช้กันทั่วไป หากมีคำแนะนำให้เปิดเทอร์มินัลใหม่ ให้เปิดใหม่ตามที่แจ้ง
+และเพิ่มลงใน `PATH` ของ shell ที่ใช้กันทั่วไป หากมีคำแนะนำให้เปิดเทอร์มินัลใหม่ ให้เปิดใหม่ตามที่แจ้ง หรือรัน `export PATH="$HOME/.local/bin:$PATH"` เพื่อใช้ `line` ใน shell ปัจจุบันได้ทันที
 
 บน macOS จะติดตั้งผ่าน Homebrew แทนก็ได้:
 
@@ -51,6 +53,8 @@ irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-re
 คำสั่งนี้จะติดตั้ง `line.exe` ลงใน `%LOCALAPPDATA%\line-cli\bin` และเพิ่มโฟลเดอร์นั้นลงใน `PATH` ของผู้ใช้
 เปิด PowerShell ใหม่หากจำเป็น
 
+หาก Windows แจ้งว่า "An Application Control policy has blocked this file" แปลว่า Smart App Control กำลังบล็อก `line.exe` ที่ไม่มีลายเซ็นดิจิทัล ให้ปิด Smart App Control (ปิดแล้วเปิดกลับไม่ได้สำหรับ Windows ชุดนั้น) หรือ[บิลด์จากซอร์สโค้ด](#build-from-source)
+
 <a id="check-the-install"></a>
 
 #### ตรวจสอบการติดตั้ง
@@ -60,7 +64,7 @@ line version
 line help
 ```
 
-ไบนารีของรีลีสยังไม่ได้ลงลายเซ็นดิจิทัล คุณสามารถตรวจสอบหรือดาวน์โหลดได้จาก
+ไบนารีของรีลีสยังไม่ได้ลงลายเซ็นดิจิทัลและยังไม่ผ่าน notarization คุณตรวจสอบไฟล์ได้ที่
 [GitHub Releases](https://github.com/kongesque/line-cli/releases/latest)
 
 <a id="linux-desktop-keyring"></a>
@@ -75,6 +79,65 @@ sudo apt install libsecret-tools gnome-keyring
 
 keyring ต้องทำงานและปลดล็อกอยู่ในเซสชัน D-Bus เดียวกับ `line` สำหรับเซิร์ฟเวอร์และโฮสต์ SSH ที่ไม่มี keyring
 ให้ใช้ `line login --headless` แทน ดูรายละเอียดที่[เซิร์ฟเวอร์ Linux](#linux-servers)
+
+<a id="install-to-another-folder"></a>
+
+#### ติดตั้งในโฟลเดอร์อื่น
+
+ตัวติดตั้งทั้งสองแบบอ่านค่าจาก `LINE_CLI_INSTALL_DIR`:
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.sh | LINE_CLI_INSTALL_DIR="$HOME/bin" sh
+```
+
+```powershell
+$env:LINE_CLI_INSTALL_DIR = "$HOME\Tools\line"
+irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex
+```
+
+เมื่อกำหนดโฟลเดอร์เอง ตัวติดตั้งบน macOS และ Linux จะไม่แก้ไฟล์โปรไฟล์ของ shell ถ้าโฟลเดอร์นั้นยังไม่อยู่ใน `PATH` ตัวติดตั้งจะแสดงบรรทัด `export PATH` ให้คุณนำไปเพิ่มเอง
+ส่วนตัวติดตั้งบน Windows จะเพิ่มโฟลเดอร์ลงใน `PATH` ของผู้ใช้ตามปกติ และ `line update` จะใช้โฟลเดอร์ที่คุณเลือกต่อไป
+
+<a id="download-a-release-yourself"></a>
+
+#### ดาวน์โหลดรีลีสเอง
+
+แต่ละ[รีลีส](https://github.com/kongesque/line-cli/releases/latest)มีไฟล์ archive แยกตามระบบ ชื่อ `line-OS-ARCH.tar.gz` (OS คือ `darwin`, `linux` หรือ `windows` ส่วน ARCH คือ `amd64` หรือ `arm64`) และมีไฟล์ `SHA256SUMS.txt` ตัวอย่างบน Linux:
+
+```sh
+curl -fLO https://github.com/kongesque/line-cli/releases/latest/download/line-linux-amd64.tar.gz
+curl -fLO https://github.com/kongesque/line-cli/releases/latest/download/SHA256SUMS.txt
+grep ' line-linux-amd64.tar.gz$' SHA256SUMS.txt | sha256sum -c   # macOS: shasum -a 256 -c
+tar -xzf line-linux-amd64.tar.gz
+```
+
+ย้าย `line` ไปไว้ในโฟลเดอร์ที่อยู่ใน `PATH` บน Windows ให้เทียบผลของ `Get-FileHash line-windows-amd64.tar.gz` กับบรรทัดที่ตรงกันใน `SHA256SUMS.txt` แล้วแตก `line.exe` ออกมาด้วย `tar -xzf`
+หาก macOS บล็อกไฟล์ที่ดาวน์โหลดผ่านเบราว์เซอร์ ให้ดาวน์โหลดด้วย `curl` ตามตัวอย่างข้างบน หรือใช้ตัวติดตั้งหรือ Homebrew แทน
+
+ไฟล์ที่ติดตั้งด้วยวิธีนี้ไม่มีไฟล์บันทึกการติดตั้ง `.line-cli-install` ดังนั้น `line update` จะแสดงหน้ารีลีสแทนการแทนที่ไฟล์ให้ ถ้าต้องการให้อัปเดตตัวเองได้ ให้รันตัวติดตั้ง
+
+<a id="uninstall"></a>
+
+#### ถอนการติดตั้ง
+
+ออกจากระบบก่อนขณะที่ยังมี `line` อยู่ในเครื่อง คำสั่งนี้จะเพิกถอนเซสชันของอุปกรณ์นี้และลบข้อมูลรับรองที่บันทึกไว้:
+
+```sh
+line logout
+```
+
+จากนั้นลบไฟล์โปรแกรมตามวิธีที่ใช้ติดตั้ง:
+
+| ติดตั้งด้วย | ลบด้วย |
+| --- | --- |
+| Homebrew | `brew uninstall line-cli` |
+| ตัวติดตั้งบน macOS หรือ Linux | `rm ~/.local/bin/line ~/.local/bin/.line-cli-install` |
+| ตัวติดตั้งบน Windows | `Remove-Item -Recurse "$env:LOCALAPPDATA\line-cli"` |
+
+บน Windows ให้ลบ `%LOCALAPPDATA%\line-cli\bin` ออกจาก `PATH` ของผู้ใช้ด้วย (ค้นหา "Edit environment variables for your account" หรือ "แก้ไขตัวแปรสภาพแวดล้อมสำหรับบัญชีของคุณ")
+บน macOS และ Linux ตัวติดตั้งอาจเพิ่มบรรทัด `export PATH` ไว้ใต้ `# Added by the LINE CLI installer` ในไฟล์โปรไฟล์ของ shell ถ้าไม่มีโปรแกรมอื่นใช้ `~/.local/bin` ให้ลบทั้งสองบรรทัด
+
+หลังออกจากระบบ จะยังมีโฟลเดอร์ `line-cli` เล็ก ๆ ที่เก็บไฟล์ล็อกเหลืออยู่ คือ `~/.config/line-cli` บน Linux และ `~/Library/Caches/line-cli` บน macOS ลบได้เมื่อเลิกใช้ LINE CLI แล้ว
 
 <a id="sign-in-and-send-your-first-message"></a>
 <a id="sign-in"></a>
