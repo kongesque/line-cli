@@ -13,7 +13,7 @@
       <span>{{ i18n "searchDocs" }}</span>
       <kbd class="key" data-shortcut-key>⌘K</kbd>
     </button>
-    <nav class="top-links" aria-label="Site">
+    <div class="top-links">
       {{- $refURL := "reference/commands/" | relURL -}}
       {{- $chgURL := "changelog/" | relURL -}}
       <a class="wide" href="{{ $refURL }}"{{ if eq .Section "reference" }} aria-current="true"{{ end }}{{ if ne site.Language.Lang "en" }} hreflang="en"{{ end }}>{{ i18n "reference" }}</a>
@@ -24,6 +24,6 @@
         <span class="theme-sun">{{ partial "icon.html" (dict "name" "sun" "size" 18) }}</span>
       </button>
       <a class="icon-btn" href="{{ site.Params.repo }}" aria-label="GitHub" rel="noopener">{{ partial "icon.html" (dict "name" "github" "size" 20) }}</a>
-    </nav>
+    </div>
   </div>
 </header>
