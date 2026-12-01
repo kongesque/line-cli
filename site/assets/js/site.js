@@ -111,12 +111,16 @@
 
   // Code block copy buttons
   document.querySelectorAll("[data-copy-code]").forEach(function (btn) {
+    var label = btn.querySelector("[data-copy-label]") || btn;
     btn.addEventListener("click", function () {
       var block = btn.closest(".code");
       var code = block && (block.querySelector("pre code") || block.querySelector("pre"));
       if (!code) return;
       var text = code.textContent.replace(/\n$/, "");
-      copyText(text).then(function () { flash(btn, btn.dataset.copied || "✓"); }, function () { flash(btn, "×"); });
+      copyText(text).then(
+        function () { flash(label, btn.dataset.copied || "✓"); },
+        function () { flash(label, btn.dataset.failed || "×"); }
+      );
     });
   });
 
