@@ -59,6 +59,7 @@ Every page also publishes a Markdown copy at `index.md`, which powers the
 | --- | --- |
 | `cmd/docsync` | Markdown → Hugo content converter and its tests |
 | `layouts/` | Page templates and Markdown render hooks |
+| `layouts/_partials/icon.html` | Inlined [Lucide](https://lucide.dev) v1.85.0 interface icons (ISC) |
 | `assets/css/site.css` | All styles; colors are tokens at the top, with a dark theme |
 | `assets/js/site.js` | Theme, mobile menu, copy buttons, Copy page, and search |
 | `i18n/` | Interface strings for English, Japanese, Thai, and Traditional Chinese |
