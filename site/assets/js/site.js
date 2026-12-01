@@ -171,18 +171,39 @@
 
   // "On this page" highlighting
   var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".toc a[href^='#']"));
-  if (tocLinks.length && "IntersectionObserver" in window) {
-    var byId = {};
-    tocLinks.forEach(function (a) { byId[decodeURIComponent(a.hash.slice(1))] = a; });
-    var obs = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting && byId[en.target.id]) {
-          tocLinks.forEach(function (a) { a.classList.remove("active"); });
-          byId[en.target.id].classList.add("active");
+  if (tocLinks.length) {
+    var heads = [];
+    tocLinks.forEach(function (a) {
+      var id = decodeURIComponent(a.hash.slice(1));
+      var h = document.getElementById(id);
+      if (h) heads.push({ el: h, link: a, id: id });
+    });
+    var ticking = false;
+    var updateToc = function () {
+      ticking = false;
+      if (!heads.length) return;
+      var cur = null;
+      var hashId = location.hash ? decodeURIComponent(location.hash.slice(1)) : "";
+      var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].el.getBoundingClientRect().top <= 104) cur = heads[i];
+      }
+      if (atBottom && hashId) {
+        for (var j = 0; j < heads.length; j++) {
+          if (heads[j].id === hashId && heads[j].el.getBoundingClientRect().top < window.innerHeight) cur = heads[j];
         }
-      });
-    }, { rootMargin: "-80px 0px -70% 0px" });
-    Object.keys(byId).forEach(function (id) { var h = document.getElementById(id); if (h) obs.observe(h); });
+      } else if (atBottom && heads.length) {
+        var last = heads[heads.length - 1];
+        if (last.el.getBoundingClientRect().top < window.innerHeight * 0.75) cur = last;
+      }
+      if (!cur) cur = heads[0];
+      tocLinks.forEach(function (a) { a.classList.toggle("active", a === cur.link); });
+    };
+    window.addEventListener("scroll", function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(updateToc); }
+    }, { passive: true });
+    window.addEventListener("hashchange", updateToc);
+    updateToc();
   }
 
   // Search: Pagefind's JS API with our own results list, loaded on first open.
@@ -223,7 +244,10 @@
         var b = document.createElement("b");
         b.textContent = (r.meta && r.meta.title) || r.url;
         var small = document.createElement("small");
-        small.textContent = decodeURI(r.url.replace(/^https?:\/\/[^/]+/, "")).replace(/index\.html$/, "");
+        var rawPath = decodeURI(r.url.replace(/^https?:\/\/[^/]+/, "")).replace(/index\.html$/, "");
+        var basePrefix = (dialog.dataset.base || "").replace(/\/$/, "");
+        if (basePrefix && rawPath.indexOf(basePrefix + "/") === 0) rawPath = rawPath.slice(basePrefix.length);
+        small.textContent = rawPath || "/";
         var p = document.createElement("p");
         p.innerHTML = r.excerpt; // Pagefind escapes page text and adds only <mark>.
         a.appendChild(b); a.appendChild(small); a.appendChild(p);
