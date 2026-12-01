@@ -23,9 +23,10 @@
   }
 
   function flash(el, text, ms) {
-    var old = el.textContent;
+    if (el._origText === undefined) el._origText = el.textContent;
+    clearTimeout(el._flashTimer);
     el.textContent = text;
-    setTimeout(function () { el.textContent = old; }, ms || 1600);
+    el._flashTimer = setTimeout(function () { el.textContent = el._origText; }, ms || 1600);
   }
 
   // Theme
@@ -105,15 +106,11 @@
   document.querySelectorAll("[data-copy-code]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var block = btn.closest(".code");
-      var code = block && block.querySelector("pre code, pre");
+      var code = block && (block.querySelector("pre code") || block.querySelector("pre"));
       if (!code) return;
       var text = code.textContent.replace(/\n$/, "");
       copyText(text).then(function () { flash(btn, btn.dataset.copied || "✓"); }, function () { flash(btn, "×"); });
     });
-  });
-  var copiedLabel = (document.querySelector("[data-copy-page]") || {}).dataset;
-  document.querySelectorAll("[data-copy-code]").forEach(function (btn) {
-    if (copiedLabel && copiedLabel.copied) btn.dataset.copied = copiedLabel.copied;
   });
 
   // Install tabs on the home page
@@ -135,9 +132,14 @@
     var label = box.querySelector(".cp-label");
     var cache = null;
     function setMenu(open) {
+      menu.classList.remove("align-left");
       menu.hidden = !open;
       more.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) { var first = menu.querySelector("[role=menuitem]"); if (first) first.focus(); }
+      if (open) {
+        if (menu.getBoundingClientRect().left < 12) menu.classList.add("align-left");
+        var first = menu.querySelector("[role=menuitem]");
+        if (first) first.focus();
+      }
     }
     function markdown() {
       if (cache) return Promise.resolve(cache);

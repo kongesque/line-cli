@@ -164,6 +164,7 @@ main { min-width: 0; padding: 40px 48px 80px; }
 .doc { min-width: 0; }
 .doc-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .eyebrow { font-size: 14px; font-weight: 700; color: var(--link); }
+.eyebrow .sep { margin: 0 4px; color: var(--muted); font-weight: 500; }
 .doc h1 { margin: 0 0 14px; font-size: 40px; line-height: 1.12; font-weight: 800; letter-spacing: -0.035em; }
 .lead { margin: 0 0 8px; font-size: 19px; line-height: 1.6; color: var(--text-2); }
 
@@ -173,13 +174,15 @@ main { min-width: 0; padding: 40px 48px 80px; }
   height: 36px; border: 1px solid var(--line); background: var(--bg); color: var(--text);
   display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: 14px; font-weight: 600;
 }
-.copy-page > button:hover { background: var(--bg-soft); }
+.copy-page > button:hover, .copy-page .cp-more[aria-expanded="true"] { background: var(--bg-soft); }
+.copy-page > button:focus-visible { position: relative; z-index: 1; }
 .copy-page .cp-main { padding: 0 12px 0 11px; border-right: 0; border-radius: 10px 0 0 10px; }
 .copy-page .cp-more { width: 34px; justify-content: center; border-radius: 0 10px 10px 0; color: var(--text-2); }
 .cp-menu {
   position: absolute; right: 0; top: 44px; z-index: 20; width: 220px; padding: 6px;
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
 }
+.cp-menu.align-left { right: auto; left: 0; }
 .cp-menu a, .cp-menu button {
   display: flex; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px;
   background: transparent; color: var(--text); text-align: left; cursor: pointer; line-height: 1.4;
@@ -289,8 +292,9 @@ main { min-width: 0; padding: 40px 48px 80px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .cards a { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); }
 .cards a:hover { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 4%, var(--bg)); text-decoration: none; }
-.cards b { font-size: 16px; font-weight: 700; }
-.cards span { font-size: 14.5px; color: var(--muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cards b { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; font-weight: 700; }
+.cards .tag { flex: none; font-size: 11px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; line-height: 1.3; }
+.cards > a > span { font-size: 14.5px; color: var(--muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .list { display: grid; gap: 10px; margin-top: 24px; }
 
 .site-footer { border-top: 1px solid var(--line-soft); }

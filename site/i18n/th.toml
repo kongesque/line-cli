@@ -28,6 +28,7 @@ staleBody = "หน้าภาษาอังกฤษมีการเปล�
 readEnglish = "อ่านฉบับภาษาอังกฤษ"
 englishOnly = "อังกฤษ"
 terminal = "เทอร์มินัล"
+output = "ผลลัพธ์"
 install = "ติดตั้ง"
 commonTasks = "งานที่ใช้บ่อย"
 sampleRecipient = "Mina"
