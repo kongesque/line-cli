@@ -19,7 +19,7 @@
         {{- $desc = .Description -}}
         {{- $abs = .Permalink -}}
       {{- end -}}
-      {{- $items = $items | append (dict "title" .title "url" (relURL .url) "absURL" $abs "desc" $desc "fallback" (or .fallback false)) -}}
+      {{- $items = $items | append (dict "title" (partial "nav-title.html" .) "url" (relURL .url) "absURL" $abs "desc" $desc "fallback" (or .fallback false)) -}}
     {{- end -}}
     {{- if eq .key "ref" -}}
       {{- $chgPage := hugo.Sites.Default.GetPage "changelog" -}}

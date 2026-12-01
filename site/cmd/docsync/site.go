@@ -73,9 +73,9 @@ var cliPages = []pageSpec{
 // englishDocs are published whole and only in English. Contributor references
 // (SECURITY.md, SESSION.md, DEVELOPMENT.md) stay on GitHub, where links to them
 // lead.
-var englishDocs = []struct{ slug, path string }{
-	{"reference/json", "docs/JSON.md"},
-	{"changelog", "CHANGELOG.md"},
+var englishDocs = []struct{ slug, path, label string }{
+	{"reference/json", "docs/JSON.md", "navJSON"},
+	{"changelog", "CHANGELOG.md", "changelog"},
 }
 
 type page struct {
@@ -669,6 +669,9 @@ type navItem struct {
 	Title    string `json:"title"`
 	URL      string `json:"url"`
 	Fallback bool   `json:"fallback,omitempty"`
+	// Label is an i18n key that translates the title of an English-only page,
+	// so translated sidebars stay in their language.
+	Label string `json:"label,omitempty"`
 }
 
 type navGroup struct {
@@ -695,14 +698,14 @@ func (s *site) nav(l language) []navGroup {
 		}
 		if key == "ref" {
 			if len(s.commands) > 0 {
-				g.Items = append(g.Items, navItem{Title: "Commands", URL: "reference/commands/", Fallback: l.code != "en"})
+				g.Items = append(g.Items, navItem{Title: "Commands", URL: "reference/commands/", Fallback: l.code != "en", Label: "navCommands"})
 			}
 			for _, e := range englishDocs {
 				if e.slug == "changelog" {
 					continue
 				}
 				p := s.byLang["en"][e.slug]
-				g.Items = append(g.Items, navItem{Title: p.title, URL: p.url(), Fallback: l.code != "en"})
+				g.Items = append(g.Items, navItem{Title: p.title, URL: p.url(), Fallback: l.code != "en", Label: e.label})
 			}
 		}
 		groups = append(groups, g)

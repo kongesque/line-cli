@@ -14,7 +14,7 @@
     {{- range .items }}
       {{- $url := relURL .url }}
       {{- $active := or (eq $url $here) (and (strings.HasSuffix .url "commands/") (strings.HasPrefix $here $url)) }}
-      <li><a href="{{ $url }}"{{ if $active }} aria-current="page"{{ end }}{{ if .fallback }} hreflang="en"{{ end }}><span>{{ .title }}</span>{{ if .fallback }}<small class="lang-hint">{{ i18n "englishOnly" }}</small>{{ end }}</a></li>
+      <li><a href="{{ $url }}"{{ if $active }} aria-current="page"{{ end }}{{ if .fallback }} hreflang="en"{{ end }}><span>{{ partial "nav-title.html" . }}</span>{{ if .fallback }}<small class="lang-hint">{{ i18n "englishOnly" }}</small>{{ end }}</a></li>
     {{- end }}
     {{- if eq .key "ref" }}
       {{- $chgURL := "changelog/" | relURL }}

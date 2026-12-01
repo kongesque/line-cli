@@ -7,8 +7,8 @@
 {{- $next := dict -}}
 {{- range $n, $item := $flat -}}
   {{- if eq (relURL $item.url) $here -}}
-    {{- if gt $n 0 }}{{ $p := index $flat (sub $n 1) }}{{ $prev = dict "title" $p.title "url" (relURL $p.url) }}{{ end -}}
-    {{- if lt (add $n 1) (len $flat) }}{{ $nx := index $flat (add $n 1) }}{{ $next = dict "title" $nx.title "url" (relURL $nx.url) }}{{ end -}}
+    {{- if gt $n 0 }}{{ $p := index $flat (sub $n 1) }}{{ $prev = dict "title" (partial "nav-title.html" $p) "url" (relURL $p.url) }}{{ end -}}
+    {{- if lt (add $n 1) (len $flat) }}{{ $nx := index $flat (add $n 1) }}{{ $next = dict "title" (partial "nav-title.html" $nx) "url" (relURL $nx.url) }}{{ end -}}
   {{- end -}}
 {{- end -}}
 {{- if and (not $prev) (not $next) .Parent (not .Parent.IsHome) .Parent.RawContent -}}
