@@ -36,8 +36,8 @@ curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesqu
 ```
 
 安裝程式會偵測作業系統與 CPU 架構、驗證發行檔的檢查碼，並將 `line`
-安裝至 `~/.local/bin`。若提示需要套用 `PATH` 設定，請重新開啟終端機。
-若要在目前的 shell 直接使用，請執行 `export PATH="$HOME/.local/bin:$PATH"`。
+安裝至 `~/.local/bin`。若安裝程式提示需要套用 `PATH` 設定，請重新開啟終端機；
+想在目前的 shell 直接使用，可執行 `export PATH="$HOME/.local/bin:$PATH"`。
 
 **Linux 桌面：** Debian 或 Ubuntu 請在登入前安裝憑證儲存套件：
 
@@ -87,7 +87,7 @@ line version
 line login
 ```
 
-使用手機 LINE 的掃描器掃描終端機上的 QR 碼、核准登入，並依提示輸入顯示的 PIN。
+用手機 LINE 的掃描器掃描終端機上的 QR 碼，核准登入後，依提示輸入畫面上顯示的 PIN。
 請等到出現 **Session saved securely**。
 只有在 LINE 傳回 Letter Sealing 金鑰時，QR 碼登入才會完成；否則不會儲存工作階段。
 
@@ -97,7 +97,7 @@ line login
 line login --email you@example.com
 ```
 
-請依提示輸入密碼（輸入內容不會顯示），並在需要時完成手機驗證。密碼不會被儲存。
+請依提示輸入密碼（輸入內容不會顯示），並在需要時完成手機驗證。密碼不會儲存。
 
 <details>
 <summary>Linux 伺服器或 SSH：不使用桌面金鑰圈登入</summary>
@@ -128,8 +128,8 @@ line messages   # 選擇聊天室並讀取近期訊息
 line send       # 選擇收件人並輸入訊息
 ```
 
-在互動式終端機中，CLI 會提示你補齊所需資料。按 Ctrl-C 可取消，
-也能像以下範例一樣直接指定聊天室名稱。
+在互動式終端機中，CLI 會提示你補上所需資料；按 Ctrl-C 可取消。
+你也可以像下方範例那樣，直接指定聊天室名稱。
 
 傳送成功後會顯示 `Sent to … · end-to-end encrypted`，或
 `Sent to … · transport encrypted (no E2EE)`。
@@ -154,8 +154,8 @@ line send       # 選擇收件人並輸入訊息
 請將 `Alice` 換成沒有重複的完整聊天室名稱（不區分大小寫），或使用完整的聊天室 ID。
 在終端機中，部分或重複的名稱會開啟選單；指令稿請使用 `line chats --search "Alice" --show-ids`
 顯示的完整 ID。讀取不會傳送已讀回條，只有 `line read` 會。
-使用 `line help COMMAND` 查看選項；回覆、表情回應與分頁請參閱
-[CLI 指南](docs/CLI.zh-TW.md#daily-commands)，[Shell 自動完成](docs/CLI.zh-TW.md#shell-completion)也在同一份指南中。
+選項請用 `line help COMMAND` 查看。回覆、表情回應與分頁請見
+[CLI 指南](docs/CLI.zh-TW.md#daily-commands)，同一份指南也有 [Shell 自動完成](docs/CLI.zh-TW.md#shell-completion)的說明。
 
 <a id="automate-line-with-json-and-shell-scripts"></a>
 
@@ -172,26 +172,26 @@ line send CHAT_ID --stdin --json < message.txt
 line watch --json > events.ndjson
 ```
 
-從 `line chats --json` 取得 `CHAT_ID`。事件監看輸出為 NDJSON，接收端應依 revision 去除重複事件。
+從 `line chats --json` 取得 `CHAT_ID`。`line watch` 輸出的是 NDJSON，接收端應依 revision 去除重複事件。
 欄位與錯誤格式請參閱 [JSON 參考](docs/JSON.md)。
 
-會變更遠端資料的操作只會嘗試一次。若傳送或其他操作後未收到回應，
-請先在 LINE 中確認結果，再決定是否重做。若只想讓指令稿或代理程式讀取，請在指令前加上
+會變更遠端資料的操作只會嘗試一次。若傳送或其他操作送出後沒有收到回應，
+請先到 LINE 確認結果，再決定要不要重做。如果只想讓指令稿或代理程式讀取資料，請在指令前加上
 `--read-only`，或設定 `LINE_CLI_READ_ONLY=1`：
 
 ```sh
 LINE_CLI_READ_ONLY=1 line messages CHAT_ID --json
 ```
 
-唯讀模式會在連線 LINE 之前，拒絕傳送、已讀回條、表情回應、收回、邀請變更、封鎖與解除封鎖聯絡人、登入、登出、移轉與安裝更新。
+唯讀模式會在連線 LINE 之前就拒絕下列操作：傳送、已讀回條、表情回應、收回、邀請變更、封鎖與解除封鎖聯絡人、登入、登出、移轉與安裝更新。
 請參閱[唯讀模式](docs/CLI.zh-TW.md#read-only-mode)。
 
 ## Letter Sealing 加密與工作階段安全性
 
-聊天室與訊息類型支援時，LINE CLI 會使用 LINE 的端對端加密功能 Letter Sealing。
-HTTPS/TLS 會保護傳輸中的訊息，即使 LINE 明確回報不支援 Letter Sealing 也一樣。
-Letter Sealing 會進一步保護訊息內容，讓 LINE 的伺服器也無法讀取。
-如果你需要每次傳送都採用端對端加密，請加上 `--require-e2ee`。
+只要聊天室與訊息類型支援，LINE CLI 就會使用 LINE 的端對端加密功能 Letter Sealing。
+就算 LINE 明確回報不支援 Letter Sealing，傳輸中的訊息仍受 HTTPS/TLS 保護。
+Letter Sealing 則進一步保護訊息內容，連 LINE 的伺服器也讀不到。
+若每次傳送都要求端對端加密，請加上 `--require-e2ee`。
 
 詳見[傳送與加密](docs/CLI.zh-TW.md#send-messages-and-files)及
 [工作階段儲存](docs/CLI.zh-TW.md#where-your-session-is-stored)。
@@ -204,14 +204,14 @@ Letter Sealing 會進一步保護訊息內容，讓 LINE 的伺服器也無法�
 - 每頁最多 100 則訊息。使用 `--page --json` 與游標可讀取仍可取得的較舊歷史，
   但不保證完整歷史。讀取不會傳送已讀回條（請用 `line read`）；部分較舊的加密訊息可能無法讀取。
 - 檔案傳送與媒體下載上限為 20 MiB。`--file` 保留原始位元組，並顯示為一般檔案。
-  目前停用加密的原生圖片傳送；非 E2EE 圖片需要 LINE 明確回報支援。
-  不支援原生影音傳送與貼圖傳送。外部媒體 URL 下載會強制套用公開網路 SSRF 防護與檔案大小限制，且不會傳送 LINE 驗證資訊。
-- LINE CLI 使用 LINE 的 Chrome 類型協定。伺服器變更可能影響相容性，
-  部分協定流程仍需要更廣泛的實際環境驗證。
+  原生圖片的加密傳送目前已停用；非 E2EE 圖片需要 LINE 明確回報支援。
+  原生影音與貼圖也無法傳送。下載外部媒體 URL 時，一律啟用公開網路的 SSRF 防護與檔案大小限制，也不會附上 LINE 驗證資訊。
+- LINE CLI 使用 LINE 的 Chrome 類型協定，伺服器端有變動時可能影響相容性；
+  部分協定流程也還需要在更多實際環境中驗證。
 
 ## 更新 LINE CLI
 
-升級前，請先停止正在執行的指令與事件監看程序；不支援新舊版本同時執行。
+升級前，請先停止執行中的指令與 watcher；不支援新舊版本同時執行。
 
 ```sh
 line update --check   # 檢查最新版本，不進行安裝
