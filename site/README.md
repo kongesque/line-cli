@@ -32,8 +32,9 @@ STRICT=1 ./build.sh   # what CI runs: unresolved links and drifting translations
   (`cmd/docsync/site.go`), so every translation splits the same way. A
   translation whose heading structure no longer matches English falls back to
   the English pages, with a warning (an error with `STRICT=1`).
-- **Reference docs** (`JSON.md`, `SESSION.md`, `SECURITY.md`, `DEVELOPMENT.md`)
-  and `CHANGELOG.md` are published whole, in English.
+- **`docs/JSON.md`** and **`CHANGELOG.md`** are published whole, in English.
+  Contributor docs (`SECURITY.md`, `SESSION.md`, `DEVELOPMENT.md`) stay on
+  GitHub; links to them point there.
 - **Command reference** pages are generated from `line help` and
   `line help COMMAND`, run with an empty temporary home directory.
 - **Home pages** take their introduction, sign-in note, and task table from each
