@@ -1,5 +1,6 @@
 skip = "本文へスキップ"
 tagline = "LINEのトークをターミナルで"
+unofficial = "非公式"
 docs = "ドキュメント"
 reference = "リファレンス"
 changelog = "変更履歴"

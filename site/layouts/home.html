@@ -2,7 +2,10 @@
 <div class="page">
   <article class="doc hero" data-pagefind-body>
     <h1>{{ i18n "tagline" }}</h1>
-    <p class="lead">{{ .Params.lead }}</p>
+    {{- $lead := htmlEscape .Params.lead -}}
+    {{- $unoff := htmlEscape (i18n "unofficial") -}}
+    {{- $lead = replaceRE (printf "(?i)%s" $unoff) "<strong>$0</strong>" $lead 1 -}}
+    <p class="lead">{{ $lead | safeHTML }}</p>
 
     {{- $who := i18n "sampleRecipient" }}
     {{- $msg := i18n "sampleMessage" }}

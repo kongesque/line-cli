@@ -98,6 +98,7 @@ button { font: inherit; color: inherit; }
 .brand { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; white-space: nowrap; color: var(--text); border-radius: 10px; }
 .brand:hover { color: var(--text); text-decoration: none; }
 .brand b { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.brand strong { font-size: 13.5px; font-weight: 700; color: var(--muted); }
 .spacer { flex: 1 1 auto; }
 .search-btn {
   display: flex; align-items: center; gap: 10px; width: clamp(190px, 21vw, 280px); height: 40px;
@@ -174,6 +175,7 @@ main { min-width: 0; padding: 40px 48px 80px; }
 .eyebrow .sep { margin: 0 4px; color: var(--muted); font-weight: 500; }
 .doc h1 { margin: 0 0 20px; font-size: 40px; line-height: 1.12; font-weight: 800; letter-spacing: -0.035em; }
 .lead { margin: 0 0 8px; font-size: 19px; line-height: 1.6; color: var(--text-2); }
+.lead strong { color: var(--text); font-weight: 700; }
 
 /* Copy page */
 .copy-page { position: relative; display: flex; }
@@ -315,6 +317,7 @@ main { min-width: 0; padding: 40px 48px 80px; }
 
 .site-footer { border-top: 1px solid var(--line-soft); }
 .site-footer .bar { max-width: 1440px; margin: 0 auto; padding: 24px 20px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: var(--muted); }
+.site-footer strong { color: var(--text-2); font-weight: 700; }
 
 /* Search */
 .search-dialog { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: center; align-items: flex-start; padding: 72px 16px 16px; background: var(--scrim); }
@@ -367,7 +370,13 @@ main { min-width: 0; padding: 40px 48px 80px; }
   .table-wrap td:nth-child(2):last-child { min-width: 150px; }
 }
 @media (max-width: 560px) {
-  .site-header .bar { padding: 0 8px 0 14px; gap: 4px; }
+  .site-header .bar { padding: 0 8px 0 12px; gap: 2px; }
+  .brand { gap: 6px; }
+  .brand b { font-size: 17px; }
+  .brand strong { font-size: 13px; }
+  .icon-btn, .search-btn, .lang summary { height: 40px; }
+  .icon-btn, .search-btn { width: 40px; }
+  .lang summary { padding: 0 8px; }
   .doc h1 { font-size: 30px; }
   .hero h1 { font-size: 34px; }
   .lead { font-size: 17px; }
