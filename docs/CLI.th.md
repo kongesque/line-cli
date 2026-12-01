@@ -436,7 +436,7 @@ line messages CHAT_ID --page --json --limit 50 --cursor 'NEXT_CURSOR'
 | --- | --- |
 | `count_limit` | คืนข้อความครบตามจำนวนที่ขอแล้ว |
 | `page_limit` | หน้านี้มีจำนวนน้อยกว่าที่ขอ แต่ไม่ว่างเปล่า |
-| `end_of_available_history` | ไม่เหลือข้อความอื่นหลังจากตัดข้อความของตัวcursorเองออกแล้ว เฉพาะกรณีนี้เท่านั้นที่จะตั้ง `exhausted: true` และละ `next_cursor` ไว้ |
+| `end_of_available_history` | ไม่เหลือข้อความอื่นหลังจากตัดข้อความของตัว cursor เองออกแล้ว เฉพาะกรณีนี้เท่านั้นที่จะตั้ง `exhausted: true` และละ `next_cursor` ไว้ |
 
 หน้าที่สั้นกว่าจำนวนที่ขอไม่ได้แปลว่าหมดประวัติ เช่น ขอ 100 ข้อความอาจได้กลับมา 99 ข้อความ เพราะข้อความของ cursor เองใช้ไปหนึ่งตำแหน่ง
 และ cursor อาจพาไปเจอหน้าว่างได้ อ่านได้เฉพาะประวัติที่ LINE ยังเปิดให้ไคลเอนต์นี้เข้าถึง
@@ -854,7 +854,7 @@ CLI จะแทนที่ไฟล์โปรแกรมให้เฉพ�
 
 <a id="json-output-and-exit-codes"></a>
 
-### ผลลัพธ์ JSON และexit code
+### ผลลัพธ์ JSON และ exit code
 
 ```sh
 line whoami --json
@@ -882,7 +882,7 @@ line send CHAT_ID --stdin --json < message.txt
 | `whoami` | ข้อมูลโปรไฟล์และ ID บัญชี |
 | `contacts` | ชื่อเพื่อนและ ID |
 | `contacts --mid MID` | หนึ่งรายการต่อหนึ่ง MID ที่ไม่ซ้ำกันตามที่ขอ พร้อมสถานะการค้นหา |
-| `contacts --userid HANDLE`, `contacts --phone +CCNUMBER` | objectผลการค้นหาผู้ติดต่อที่พบ 1 รายการ (จบด้วยรหัส 1 พร้อม `not_found` เมื่อไม่พบ) |
+| `contacts --userid HANDLE`, `contacts --phone +CCNUMBER` | object ผลการค้นหาผู้ติดต่อที่พบ 1 รายการ (จบด้วยรหัส 1 พร้อม `not_found` เมื่อไม่พบ) |
 | `contacts --blocked` | อาร์เรย์ของผู้ติดต่อที่บล็อกและรายการแนะนำที่บล็อก |
 | `contacts block`, `contacts unblock` | การทำงาน (`block_contact` หรือ `unblock_contact`), `chat_id` และ `request_sequence` |
 | `chats` | ID, ประเภท, จำนวนข้อความยังไม่อ่าน และเวลาความเคลื่อนไหวล่าสุด (ถ้ามี) |
