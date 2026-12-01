@@ -2,6 +2,6 @@
   <div class="bar">
     <span>{{ i18n "license" }} · <strong>{{ i18n "unofficial" }}</strong> · {{ i18n "notAffiliated" }}</span>
     <span class="spacer"></span>
-    <span>{{ i18n "followsMain" }}{{ with hugo.Data.build.release }} <a href="{{ site.Params.repo }}/releases/tag/{{ . }}">{{ i18n "latestRelease" }}: {{ . }}</a>{{ end }}</span>
+    <span>{{ i18n "followsMain" }}{{ with hugo.Data.build.release }} <a href="{{ site.Params.repo }}/releases/tag/{{ . }}" rel="noopener">{{ i18n "latestRelease" }}: {{ . }}</a>{{ end }}</span>
   </div>
 </footer>

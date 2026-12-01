@@ -26,9 +26,9 @@
     <div class="code" data-install>
       <div class="code-h">
         <div class="tabs" role="tablist" aria-label="{{ i18n "install" }}">
-          <button type="button" role="tab" aria-selected="true" data-cmd="brew install kongesque/tap/line-cli">Homebrew</button>
-          <button type="button" role="tab" aria-selected="false" data-cmd="curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.sh | sh">macOS / Linux</button>
-          <button type="button" role="tab" aria-selected="false" data-cmd="irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex">Windows</button>
+          <button type="button" role="tab" aria-selected="true" tabindex="0" data-cmd="brew install kongesque/tap/line-cli">Homebrew</button>
+          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cmd="curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.sh | sh">macOS / Linux</button>
+          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-cmd="irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex">Windows</button>
         </div>
         <button type="button" data-copy-code data-copied="{{ i18n "copied" }}" data-failed="{{ i18n "copyFailed" }}">{{ partial "icon.html" (dict "name" "copy" "size" 14) }}<span data-copy-label>{{ i18n "copy" }}</span></button>
       </div>
