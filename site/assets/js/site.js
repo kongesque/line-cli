@@ -103,6 +103,12 @@
     });
   });
 
+  // Keep short flag/token inline code intact across line breaks while preserving pure ASCII copy
+  document.querySelectorAll(".prose :not(pre) > code").forEach(function (c) {
+    var t = c.textContent || "";
+    if (t.length <= 24 && !/\s/.test(t) && !c.closest("td")) c.style.whiteSpace = "nowrap";
+  });
+
   // Code block copy buttons
   document.querySelectorAll("[data-copy-code]").forEach(function (btn) {
     btn.addEventListener("click", function () {

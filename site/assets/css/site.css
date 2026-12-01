@@ -363,8 +363,9 @@ main { min-width: 0; padding: 40px 48px 80px; }
 @media (max-width: 640px) {
   .table-wrap table { font-size: 14px; }
   .table-wrap th, .table-wrap td { padding: 9px 12px; }
-  .table-wrap td:first-child { max-width: 175px; }
+  .table-wrap td:first-child { max-width: 195px; }
   .table-wrap td:first-child code { white-space: normal; }
+  .table-wrap td:nth-child(2):last-child { min-width: 150px; }
 }
 @media (max-width: 560px) {
   .site-header .bar { padding: 0 8px 0 14px; gap: 4px; }
