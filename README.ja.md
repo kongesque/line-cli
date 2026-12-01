@@ -12,7 +12,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/kongesque/line-cli)](https://github.com/kongesque/line-cli/blob/main/go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[ドキュメントサイト](https://kongesque.github.io/line-cli/ja/) · [インストール](#install-line-cli) · [クイックスタート](#quick-start-send-your-first-line-message) · [コマンド](#line-messaging-commands) · [自動化](#automate-line-with-json-and-shell-scripts) · [詳しいガイド](docs/CLI.ja.md)
+[ドキュメント](https://kongesque.github.io/line-cli/ja/) · [インストール](#install-line-cli) · [クイックスタート](#quick-start-send-your-first-line-message) · [コマンド](#line-messaging-commands) · [自動化](#automate-line-with-json-and-shell-scripts)
 
 ![LINE CLI：ターミナルから個人のLINEでメッセージ送信、ファイル共有、自動化](banner.png)
 
@@ -161,7 +161,7 @@ Ctrl-Cでキャンセルできます。次の例のようにトーク名を直�
 `line chats --search "Alice" --show-ids` で表示される完全なIDを使います。
 閲覧では既読通知を送りません。既読にするのは `line read` だけです。
 オプションは `line help COMMAND` で、返信、リアクション、ページ分割は
-[CLIガイド](docs/CLI.ja.md#daily-commands)で確認できます。[シェル補完](docs/CLI.ja.md#shell-completion)も同じガイドにあります。
+[ドキュメント](https://kongesque.github.io/line-cli/ja/guides/)で確認できます。[シェル補完](https://kongesque.github.io/line-cli/ja/reference/completion/)の説明もあります。
 
 <a id="automate-line-with-json-and-shell-scripts"></a>
 
@@ -191,7 +191,7 @@ LINE_CLI_READ_ONLY=1 line messages CHAT_ID --json
 
 読み取り専用モードでは、送信、既読通知、リアクション、送信取消、招待の変更、ブロック操作、ログイン、
 ログアウト、移行、更新のインストールを、LINEに接続する前に拒否します。
-[読み取り専用モード](docs/CLI.ja.md#read-only-mode)を参照してください。
+[読み取り専用モード](https://kongesque.github.io/line-cli/ja/guides/scripts/#読み取り専用モード)を参照してください。
 
 ## Letter Sealingによる暗号化とセッションのセキュリティ
 
@@ -200,8 +200,8 @@ LINEがLetter Sealingに非対応と明示した場合も、HTTPS/TLSで転送�
 Letter Sealingを利用すると、LINEのサーバーもメッセージの内容を読み取れません。
 すべての送信でエンドツーエンド暗号化が必要な場合は、`--require-e2ee` を指定してください。
 
-[送信と暗号化](docs/CLI.ja.md#send-messages-and-files)・
-[セッションの保存](docs/CLI.ja.md#where-your-session-is-stored)を参照してください。
+[送信と暗号化](https://kongesque.github.io/line-cli/ja/guides/send/)・
+[セッションの保存](https://kongesque.github.io/line-cli/ja/guides/account/#保存先とログアウト)を参照してください。
 
 ## 制限事項
 
@@ -227,11 +227,11 @@ line update           # 対応する場合は更新し、それ以外は手順�
 ```
 
 Homebrewでは `brew upgrade line-cli` を実行します。その他のインストール方法は
-[更新ガイド](docs/CLI.ja.md#updating-line-cli)を参照してください。
+[更新ガイド](https://kongesque.github.io/line-cli/ja/guides/update/)を参照してください。
 
 ## ドキュメントとサポート
 
-[ドキュメントサイト](https://kongesque.github.io/line-cli/ja/)、[CLIガイド](docs/CLI.ja.md)、または[ドキュメント一覧](docs/README.md)を参照してください（リファレンスは英語です）。
+[ドキュメント](https://kongesque.github.io/line-cli/ja/)または[ドキュメント一覧](docs/README.md)を参照してください（リファレンスは英語です）。
 不具合や機能要望は [GitHub Issues](https://github.com/kongesque/line-cli/issues) へ。
 不具合の報告には `line doctor` の出力（トークン、鍵、ID、名前、メッセージは含みません）、コマンド、
 機密情報を除いたエラーを添えてください。
@@ -242,7 +242,7 @@ Homebrewでは `brew upgrade line-cli` を実行します。その他のイン�
 ## ビルドと開発への参加
 
 ソースからのビルドには **Go 1.27.4** が必要です。macOSではXcode Command Line ToolsとCGOも必要です。
-設定と開発時の検証は[ソースからのビルド](docs/CLI.ja.md#build-from-source)と
+設定と開発時の検証は[ソースからのビルド](https://kongesque.github.io/line-cli/ja/reference/build/)と
 [開発への参加](CONTRIBUTING.md)（英語）を参照してください。
 
 ## ライセンスと由来

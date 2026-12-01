@@ -12,7 +12,7 @@ No bot account or LINE Messaging API setup is required.
 [![Go](https://img.shields.io/github/go-mod/go-version/kongesque/line-cli)](https://github.com/kongesque/line-cli/blob/main/go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Docs website](https://kongesque.github.io/line-cli/) · [Install](#install-line-cli) · [Quick start](#quick-start-send-your-first-line-message) · [Commands](#line-messaging-commands) · [Automation](#automate-line-with-json-and-shell-scripts) · [Full guide](docs/CLI.md)
+[Documentation](https://kongesque.github.io/line-cli/) · [Install](#install-line-cli) · [Quick start](#quick-start-send-your-first-line-message) · [Commands](#line-messaging-commands) · [Automation](#automate-line-with-json-and-shell-scripts)
 
 ![LINE CLI: personal LINE messages, files, and automation from the terminal](banner.png)
 
@@ -155,9 +155,9 @@ Replace `Alice` with a full chat ID or a complete chat name that matches only
 one chat (case-insensitive). In a terminal, a partial or shared name opens a
 chooser; in scripts, use the full ID from `line chats --search "Alice" --show-ids`.
 Reading never sends read receipts; only `line read` does.
-Run `line help COMMAND` for options; the
-[CLI guide](docs/CLI.md#daily-commands) covers replies, reactions, pagination,
-and [shell completion](docs/CLI.md#shell-completion).
+Run `line help COMMAND` for options; the [documentation](https://kongesque.github.io/line-cli/guides/)
+covers replies, reactions, pagination, and
+[shell completion](https://kongesque.github.io/line-cli/reference/completion/).
 
 ## Automate LINE with JSON and shell scripts
 
@@ -186,7 +186,7 @@ LINE_CLI_READ_ONLY=1 line messages CHAT_ID --json
 Read-only mode refuses sends, read receipts, reactions, unsend, invitation
 changes, contact blocking, login, logout, migration, and update installs before
 contacting LINE.
-See [read-only mode](docs/CLI.md#read-only-mode).
+See [read-only mode](https://kongesque.github.io/line-cli/guides/scripts/#read-only-mode).
 
 ## Letter Sealing encryption and session security
 
@@ -196,8 +196,8 @@ explicitly reports that Letter Sealing is unavailable. Letter Sealing also keeps
 message content private from LINE's servers. Use `--require-e2ee` if you need
 end-to-end encryption for every send.
 
-See [sending and encryption](docs/CLI.md#send-messages-and-files) and
-[session storage](docs/CLI.md#where-your-session-is-stored).
+See [sending and encryption](https://kongesque.github.io/line-cli/guides/send/) and
+[session storage](https://kongesque.github.io/line-cli/guides/account/#storage-and-sign-out).
 
 ## Limitations
 
@@ -227,11 +227,12 @@ line update           # Update where supported, or show upgrade instructions
 ```
 
 Homebrew users should run `brew upgrade line-cli`. See the
-[update guide](docs/CLI.md#updating-line-cli) for supported installation methods.
+[update guide](https://kongesque.github.io/line-cli/guides/update/) for supported installation
+methods.
 
 ## Documentation and help
 
-Read the [documentation website](https://kongesque.github.io/line-cli/), the [CLI guide](docs/CLI.md), or the
+Read the [documentation](https://kongesque.github.io/line-cli/) or browse the
 [documentation index](docs/README.md).
 Report bugs and request features through [GitHub Issues](https://github.com/kongesque/line-cli/issues).
 Include the output of `line doctor` (it contains no tokens, keys, IDs, names, or
@@ -241,7 +242,7 @@ values, and private messages.
 ## Build and contribute
 
 Source builds require **Go 1.27.4**; macOS also needs Xcode Command Line Tools
-and CGO. See [build from source](docs/CLI.md#build-from-source) and
+and CGO. See [build from source](https://kongesque.github.io/line-cli/reference/build/) and
 [contributing](CONTRIBUTING.md) for setup and development checks.
 
 ## License and provenance

@@ -11,7 +11,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/kongesque/line-cli)](https://github.com/kongesque/line-cli/blob/main/go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[เว็บไซต์เอกสาร](https://kongesque.github.io/line-cli/th/) · [ติดตั้ง](#install-line-cli) · [เริ่มใช้งาน](#quick-start-send-your-first-line-message) · [คำสั่ง](#line-messaging-commands) · [ระบบอัตโนมัติ](#automate-line-with-json-and-shell-scripts) · [คู่มือฉบับเต็ม](docs/CLI.th.md)
+[เอกสาร](https://kongesque.github.io/line-cli/th/) · [ติดตั้ง](#install-line-cli) · [เริ่มใช้งาน](#quick-start-send-your-first-line-message) · [คำสั่ง](#line-messaging-commands) · [ระบบอัตโนมัติ](#automate-line-with-json-and-shell-scripts)
 
 ![LINE CLI: ส่งข้อความ LINE ส่วนตัว แชร์ไฟล์ และทำงานอัตโนมัติผ่านเทอร์มินัล](banner.png)
 
@@ -155,8 +155,8 @@ line send       # เลือกผู้รับและพิมพ์ข�
 ส่วนในสคริปต์ให้ใช้ ID เต็มจาก `line chats --search "Alice" --show-ids`
 การอ่านข้อความไม่ได้ส่งสถานะอ่านแล้ว มีแค่ `line read` ที่ส่ง
 ดูตัวเลือกของแต่ละคำสั่งด้วย `line help COMMAND`
-ส่วนการตอบกลับ รีแอคชัน และการแบ่งหน้าประวัติอยู่ใน[คู่มือ CLI](docs/CLI.th.md#daily-commands)
-ซึ่งมี[การเติมคำสั่งอัตโนมัติใน shell](docs/CLI.th.md#shell-completion) อยู่ด้วย
+ส่วนการตอบกลับ รีแอคชัน และการแบ่งหน้าประวัติอยู่ใน[เอกสาร](https://kongesque.github.io/line-cli/th/guides/)
+ซึ่งมี[การเติมคำสั่งอัตโนมัติใน shell](https://kongesque.github.io/line-cli/th/reference/completion/) อยู่ด้วย
 
 <a id="automate-line-with-json-and-shell-scripts"></a>
 
@@ -186,7 +186,7 @@ LINE_CLI_READ_ONLY=1 line messages CHAT_ID --json
 
 โหมดอ่านอย่างเดียวจะปฏิเสธคำสั่งต่อไปนี้ก่อนติดต่อ LINE: การส่ง สถานะอ่านแล้ว รีแอคชัน การยกเลิกการส่ง
 การตอบรับหรือปฏิเสธคำเชิญ การบล็อกหรือเลิกบล็อกผู้ติดต่อ การเข้าและออกจากระบบ การย้ายที่เก็บ และการติดตั้งอัปเดต
-ดู[โหมดอ่านอย่างเดียว](docs/CLI.th.md#read-only-mode)
+ดู[โหมดอ่านอย่างเดียว](https://kongesque.github.io/line-cli/th/guides/scripts/#โหมดอ่านอย่างเดียว)
 
 ## การเข้ารหัส Letter Sealing และความปลอดภัยของเซสชัน
 
@@ -195,8 +195,8 @@ LINE_CLI_READ_ONLY=1 line messages CHAT_ID --json
 ส่วน HTTPS/TLS ปกป้องข้อความระหว่างรับส่ง แม้ในกรณีที่ LINE ระบุชัดเจนว่าไม่รองรับ Letter Sealing
 ถ้าต้องการให้ส่งเฉพาะแบบเข้ารหัสจากต้นทางถึงปลายทางทุกครั้ง ให้ใส่ `--require-e2ee`
 
-ดู[การส่งและการเข้ารหัส](docs/CLI.th.md#send-messages-and-files) และ
-[ที่เก็บเซสชัน](docs/CLI.th.md#where-your-session-is-stored)
+ดู[การส่งและการเข้ารหัส](https://kongesque.github.io/line-cli/th/guides/send/) และ
+[ที่เก็บเซสชัน](https://kongesque.github.io/line-cli/th/guides/account/#ที่เก็บเซสชันและการออกจากระบบ)
 
 ## ข้อจำกัด
 
@@ -222,11 +222,11 @@ line update           # อัปเดตเมื่อรองรับ ห�
 ```
 
 ถ้าติดตั้งด้วย Homebrew ให้ใช้ `brew upgrade line-cli` ส่วนวิธีติดตั้งแบบอื่นดูที่
-[คู่มือการอัปเดต](docs/CLI.th.md#updating-line-cli)
+[คู่มือการอัปเดต](https://kongesque.github.io/line-cli/th/guides/update/)
 
 ## เอกสารและความช่วยเหลือ
 
-อ่าน[เว็บไซต์เอกสาร](https://kongesque.github.io/line-cli/th/) [คู่มือ CLI](docs/CLI.th.md) หรือดู[ดัชนีเอกสาร](docs/README.md) (เอกสารอ้างอิงเป็นภาษาอังกฤษ) ได้
+อ่าน[เอกสาร](https://kongesque.github.io/line-cli/th/) หรือดู[ดัชนีเอกสาร](docs/README.md) (เอกสารอ้างอิงเป็นภาษาอังกฤษ) ได้
 ถ้าเจอบั๊กหรืออยากขอฟีเจอร์ ให้แจ้งที่ [GitHub Issues](https://github.com/kongesque/line-cli/issues)
 พร้อมแนบผลของ `line doctor` (ไม่มีโทเค็น คีย์ ID ชื่อ หรือข้อความ) คำสั่งที่รัน และข้อความผิดพลาดที่ลบข้อมูลอ่อนไหวออกแล้ว
 อย่าแนบรหัสผ่าน โทเค็น ค่าสำหรับเข้าสู่ระบบด้วย QR หรือข้อความส่วนตัว
@@ -236,7 +236,7 @@ line update           # อัปเดตเมื่อรองรับ ห�
 ## บิลด์และร่วมพัฒนา
 
 การบิลด์จากซอร์สโค้ดต้องใช้ **Go 1.27.4** และบน macOS ต้องมี Xcode Command Line Tools กับ CGO ด้วย
-วิธีตั้งค่าและตรวจสอบดูได้ใน[คู่มือบิลด์จากซอร์สโค้ด](docs/CLI.th.md#build-from-source) และ
+วิธีตั้งค่าและตรวจสอบดูได้ใน[คู่มือบิลด์จากซอร์สโค้ด](https://kongesque.github.io/line-cli/th/reference/build/) และ
 [คู่มือร่วมพัฒนา](CONTRIBUTING.md) (ภาษาอังกฤษ)
 
 ## สัญญาอนุญาตและที่มา

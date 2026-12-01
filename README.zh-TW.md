@@ -12,7 +12,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/kongesque/line-cli)](https://github.com/kongesque/line-cli/blob/main/go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[文件網站](https://kongesque.github.io/line-cli/zh-tw/) · [安裝](#install-line-cli) · [快速上手](#quick-start-send-your-first-line-message) · [指令](#line-messaging-commands) · [自動化](#automate-line-with-json-and-shell-scripts) · [完整指南](docs/CLI.zh-TW.md)
+[文件](https://kongesque.github.io/line-cli/zh-tw/) · [安裝](#install-line-cli) · [快速上手](#quick-start-send-your-first-line-message) · [指令](#line-messaging-commands) · [自動化](#automate-line-with-json-and-shell-scripts)
 
 ![LINE CLI：在終端機傳送個人 LINE 訊息、分享檔案與自動化](banner.png)
 
@@ -155,7 +155,7 @@ line send       # 選擇收件人並輸入訊息
 在終端機中，部分或重複的名稱會開啟選單；指令稿請使用 `line chats --search "Alice" --show-ids`
 顯示的完整 ID。讀取不會傳送已讀回條，只有 `line read` 會。
 選項請用 `line help COMMAND` 查看。回覆、表情回應與分頁請見
-[CLI 指南](docs/CLI.zh-TW.md#daily-commands)，同一份指南也有 [Shell 自動完成](docs/CLI.zh-TW.md#shell-completion)的說明。
+[文件](https://kongesque.github.io/line-cli/zh-tw/guides/)，文件中也有 [Shell 自動完成](https://kongesque.github.io/line-cli/zh-tw/reference/completion/)的說明。
 
 <a id="automate-line-with-json-and-shell-scripts"></a>
 
@@ -184,7 +184,7 @@ LINE_CLI_READ_ONLY=1 line messages CHAT_ID --json
 ```
 
 唯讀模式會在連線 LINE 之前就拒絕下列操作：傳送、已讀回條、表情回應、收回、邀請變更、封鎖與解除封鎖聯絡人、登入、登出、移轉與安裝更新。
-請參閱[唯讀模式](docs/CLI.zh-TW.md#read-only-mode)。
+請參閱[唯讀模式](https://kongesque.github.io/line-cli/zh-tw/guides/scripts/#唯讀模式)。
 
 ## Letter Sealing 加密與工作階段安全性
 
@@ -193,8 +193,8 @@ LINE_CLI_READ_ONLY=1 line messages CHAT_ID --json
 Letter Sealing 則進一步保護訊息內容，連 LINE 的伺服器也讀不到。
 若每次傳送都要求端對端加密，請加上 `--require-e2ee`。
 
-詳見[傳送與加密](docs/CLI.zh-TW.md#send-messages-and-files)及
-[工作階段儲存](docs/CLI.zh-TW.md#where-your-session-is-stored)。
+詳見[傳送與加密](https://kongesque.github.io/line-cli/zh-tw/guides/send/)及
+[工作階段儲存](https://kongesque.github.io/line-cli/zh-tw/guides/account/#儲存位置與登出)。
 
 ## 使用限制
 
@@ -219,11 +219,11 @@ line update           # 支援時更新，否則顯示升級指引
 ```
 
 Homebrew 請使用 `brew upgrade line-cli`。其他安裝方式請參閱
-[更新指南](docs/CLI.zh-TW.md#updating-line-cli)。
+[更新指南](https://kongesque.github.io/line-cli/zh-tw/guides/update/)。
 
 ## 文件與協助
 
-請閱讀[文件網站](https://kongesque.github.io/line-cli/zh-tw/)、[CLI 指南](docs/CLI.zh-TW.md)，或瀏覽[文件索引](docs/README.md)（參考文件為英文）。
+請閱讀[文件](https://kongesque.github.io/line-cli/zh-tw/)，或瀏覽[文件索引](docs/README.md)（參考文件為英文）。
 透過 [GitHub Issues](https://github.com/kongesque/line-cli/issues) 回報錯誤或提出功能需求。
 回報時請附上 `line doctor` 的輸出（不含權杖、金鑰、ID、名稱或訊息）、指令及已遮蔽敏感內容的錯誤訊息。
 請勿提供密碼、權杖、QR 碼登入值或私人訊息。
@@ -233,7 +233,7 @@ Homebrew 請使用 `brew upgrade line-cli`。其他安裝方式請參閱
 ## 建置與參與開發
 
 原始碼建置需要 **Go 1.27.4**；macOS 另需 Xcode Command Line Tools 與 CGO。
-設定與開發檢查請參閱[原始碼建置](docs/CLI.zh-TW.md#build-from-source)及
+設定與開發檢查請參閱[原始碼建置](https://kongesque.github.io/line-cli/zh-tw/reference/build/)及
 [參與開發指南](CONTRIBUTING.md)（英文）。
 
 ## 授權與來源
