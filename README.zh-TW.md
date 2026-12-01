@@ -154,8 +154,8 @@ line send       # 選擇收件人並輸入訊息
 請將 `Alice` 換成沒有重複的完整聊天室名稱（不區分大小寫），或使用完整的聊天室 ID。
 在終端機中，部分或重複的名稱會開啟選單；指令稿請使用 `line chats --search "Alice" --show-ids`
 顯示的完整 ID。讀取不會傳送已讀回條，只有 `line read` 會。
-使用 `line help COMMAND` 查看選項；回覆、表情回應與分頁等進階操作請參閱
-[CLI 指南](docs/CLI.zh-TW.md#daily-commands)。
+使用 `line help COMMAND` 查看選項；回覆、表情回應與分頁請參閱
+[CLI 指南](docs/CLI.zh-TW.md#daily-commands)，[Shell 自動完成](docs/CLI.zh-TW.md#shell-completion)也在同一份指南中。
 
 <a id="automate-line-with-json-and-shell-scripts"></a>
 
