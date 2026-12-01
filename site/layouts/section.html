@@ -1,0 +1,25 @@
+{{ define "main" }}
+<div class="page">
+  <article class="doc" data-pagefind-body>
+    <div class="doc-top">
+      <span class="eyebrow" data-pagefind-ignore>{{ i18n "docs" }}</span>
+      {{ partial "copy-page.html" . }}
+    </div>
+    <h1>{{ .Title }}</h1>
+    {{- with .Content }}<div class="prose">{{ . }}</div>{{ end }}
+    {{- if not .Content }}
+    <div class="cards list">
+      {{- range .Pages.ByWeight }}
+      <a href="{{ .RelPermalink }}"><b>{{ .Title }}</b>{{ with .Description }}<span>{{ . }}</span>{{ end }}</a>
+      {{- end }}
+    </div>
+    {{- end }}
+  </article>
+  {{- if .Fragments.Headings }}
+  <aside class="toc" aria-label="{{ i18n "onThisPage" }}">
+    <h2>{{ i18n "onThisPage" }}</h2>
+    {{ .TableOfContents }}
+  </aside>
+  {{- end }}
+</div>
+{{ end }}

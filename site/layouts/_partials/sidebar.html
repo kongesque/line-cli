@@ -1,0 +1,14 @@
+{{- $nav := index hugo.Data.nav site.Language.Lang | default (index hugo.Data.nav "en") -}}
+{{- $here := .RelPermalink -}}
+<nav class="sidebar" id="sidebar" aria-label="{{ i18n "docs" }}">
+  {{- range $nav }}
+  <h2>{{ .title }}</h2>
+  <ul>
+    {{- range .items }}
+      {{- $url := relURL .url }}
+      {{- $active := or (eq $url $here) (and (strings.HasSuffix .url "commands/") (strings.HasPrefix $here $url)) }}
+      <li><a href="{{ $url }}"{{ if $active }} aria-current="page"{{ end }}{{ if .fallback }} hreflang="en"{{ end }}><span>{{ .title }}</span>{{ if .fallback }}<span class="tag" title="{{ i18n "englishOnly" }}">EN</span>{{ end }}</a></li>
+    {{- end }}
+  </ul>
+  {{- end }}
+</nav>

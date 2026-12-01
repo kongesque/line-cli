@@ -1,0 +1,9 @@
+{{- $u := .Destination -}}
+{{- $external := false -}}
+{{- if hasPrefix $u "site:" -}}
+  {{- $u = strings.TrimPrefix "site:" $u | relURL -}}
+{{- else if or (hasPrefix $u "http://") (hasPrefix $u "https://") -}}
+  {{- $external = true -}}
+{{- end -}}
+<a href="{{ $u | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $external }} rel="noopener"{{ end }}>{{ .Text }}</a>
+{{- /* chomp trailing newline */ -}}

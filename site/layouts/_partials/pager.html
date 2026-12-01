@@ -1,0 +1,16 @@
+{{- $nav := index hugo.Data.nav site.Language.Lang | default (index hugo.Data.nav "en") -}}
+{{- $flat := slice -}}
+{{- range $nav }}{{ range .items }}{{ $flat = $flat | append . }}{{ end }}{{ end -}}
+{{- $here := .RelPermalink -}}
+{{- $i := -1 -}}
+{{- range $n, $item := $flat }}{{ if eq (relURL $item.url) $here }}{{ $i = $n }}{{ end }}{{ end -}}
+{{- if ge $i 0 }}
+<nav class="pager" aria-label="{{ i18n "previous" }} / {{ i18n "next" }}" data-pagefind-ignore>
+  {{- if gt $i 0 }}{{ with index $flat (sub $i 1) }}
+  <a class="prev" href="{{ relURL .url }}"><small>{{ i18n "previous" }}</small><b>← {{ .title }}</b></a>
+  {{- end }}{{ end }}
+  {{- if lt (add $i 1) (len $flat) }}{{ with index $flat (add $i 1) }}
+  <a class="next" href="{{ relURL .url }}"><small>{{ i18n "next" }}</small><b>{{ .title }} →</b></a>
+  {{- end }}{{ end }}
+</nav>
+{{- end }}

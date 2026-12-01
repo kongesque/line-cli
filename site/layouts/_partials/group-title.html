@@ -1,0 +1,12 @@
+{{- /* Returns the sidebar group title for the current page. */ -}}
+{{- $nav := index hugo.Data.nav site.Language.Lang | default (index hugo.Data.nav "en") -}}
+{{- $here := .RelPermalink -}}
+{{- $title := i18n "docs" -}}
+{{- range $nav -}}
+  {{- $g := .title -}}
+  {{- range .items -}}
+    {{- $url := relURL .url -}}
+    {{- if or (eq $url $here) (and (strings.HasSuffix .url "commands/") (strings.HasPrefix $here $url)) -}}{{- $title = $g -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $title -}}

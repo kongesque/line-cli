@@ -1,0 +1,27 @@
+{{ define "main" }}
+{{- $group := partial "group-title.html" . -}}
+<div class="page">
+  <article class="doc" data-pagefind-body>
+    <div class="doc-top">
+      <span class="eyebrow" data-pagefind-ignore>{{ $group }}</span>
+      {{ partial "copy-page.html" . }}
+    </div>
+    <h1>{{ .Title }}</h1>
+    {{- if .Params.stale }}{{ partial "stale.html" . }}{{ end }}
+    <div class="prose">
+      {{ .Content }}
+    </div>
+    {{ partial "pager.html" . }}
+    <div class="page-meta" data-pagefind-ignore>
+      <span>{{ with .Lastmod }}{{ if not .IsZero }}{{ i18n "lastUpdated" }} {{ . | time.Format ":date_medium" }}{{ end }}{{ end }}</span>
+      {{- with .Params.editURL }}<a href="{{ . }}">{{ i18n "editPage" }}</a>{{ end }}
+    </div>
+  </article>
+  {{- if .Fragments.Headings }}
+  <aside class="toc" aria-label="{{ i18n "onThisPage" }}">
+    <h2>{{ i18n "onThisPage" }}</h2>
+    {{ .TableOfContents }}
+  </aside>
+  {{- end }}
+</div>
+{{ end }}

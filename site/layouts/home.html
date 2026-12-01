@@ -1,0 +1,46 @@
+{{ define "main" }}
+<div class="page">
+  <article class="doc hero" data-pagefind-body>
+    <h1>{{ i18n "tagline" }}</h1>
+    <p class="lead">{{ .Params.lead }}</p>
+
+    {{- $who := i18n "sampleRecipient" }}
+    {{- $msg := i18n "sampleMessage" }}
+    <div class="duo" data-pagefind-ignore>
+      <div class="code">
+        <div class="code-h"><span>{{ i18n "terminal" }}</span></div>
+        <pre><span class="prompt">$ </span>line send "{{ $who }}" --text "{{ $msg }}"
+<span class="out">Sent to {{ $who }} · </span><span class="ok">end-to-end encrypted</span></pre>
+      </div>
+      <div class="chat" aria-label="{{ i18n "recipientSees" }}">
+        <div class="chat-who"><span class="avatar" aria-hidden="true">{{ substr $who 0 1 }}</span>{{ i18n "recipientSees" }}</div>
+        <div class="bubble">{{ $msg }}</div>
+        <div class="sealed">{{ partial "icon.html" (dict "name" "lock" "size" 12) }}{{ i18n "letterSealing" }}</div>
+      </div>
+    </div>
+
+    <h2 class="section-title" id="install">{{ i18n "install" }}</h2>
+    <div class="code" data-install>
+      <div class="code-h">
+        <div class="tabs" role="tablist" aria-label="{{ i18n "install" }}">
+          <button type="button" role="tab" aria-selected="true" data-cmd="brew install kongesque/tap/line-cli">Homebrew</button>
+          <button type="button" role="tab" aria-selected="false" data-cmd="curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.sh | sh">macOS / Linux</button>
+          <button type="button" role="tab" aria-selected="false" data-cmd="irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex">Windows</button>
+        </div>
+        <button type="button" data-copy-code>{{ i18n "copy" }}</button>
+      </div>
+      <pre><span class="prompt">$ </span><code data-install-cmd>brew install kongesque/tap/line-cli</code></pre>
+    </div>
+
+    {{- with .Params.note }}
+    <div class="callout callout-important" role="note" style="margin-top:16px">
+      {{ partial "icon.html" (dict "name" "alert" "size" 20) }}
+      <div><p>{{ $.RenderString . }}</p></div>
+    </div>
+    {{- end }}
+
+    <h2 class="section-title">{{ i18n "commonTasks" }}</h2>
+    <div class="prose">{{ .Content }}</div>
+  </article>
+</div>
+{{ end }}
