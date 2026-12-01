@@ -69,8 +69,9 @@ line help
 ```
 
 <a id="sign-in-and-send-your-first-message"></a>
+<a id="sign-in"></a>
 
-### ログインして最初のメッセージを送信
+### ログイン
 
 環境に合うログイン方法を1つ選びます。
 
@@ -98,8 +99,9 @@ line send
 パスワードをオプションや環境変数で渡すことはできません。
 
 <a id="login-options-and-qr-help"></a>
+<a id="login-options"></a>
 
-### ログインのオプションとQRコードのトラブルシューティング
+### ログインのオプション
 
 | コマンド | 用途 |
 | --- | --- |
@@ -131,8 +133,9 @@ stdoutはリダイレクトできます。進行状況、QRコード、PIN、警
   QRログインの証明書、ログアウトされたセッション、別のアドレスの証明書は送らず、失敗したログインを証明書なしで自動的にやり直すこともありません。`--require-pin` は証明書を送りません。
 
 <a id="saved-sessions-and-cancellation"></a>
+<a id="timeouts-and-cancellation"></a>
 
-### 保存済みセッションとキャンセル
+### タイムアウトとキャンセル
 
 ログインはLINEへの接続前にローカルストレージを確認し、利用可能な保存済みセッションを置き換える前に確認します。
 **no** と答えると保持します。`--force` が省略するのはこの確認だけです。
@@ -166,8 +169,9 @@ Ctrl-Cで入力待ち、QRのポーリング、通常のリクエストを中止
 ## 日常のコマンド
 
 <a id="let-the-cli-guide-you"></a>
+<a id="interactive-mode"></a>
 
-### 案内に従って操作する
+### 対話モード
 
 対話式ターミナルでは、一部の引数を省略できます。
 
@@ -186,8 +190,9 @@ line unsend
 スクリプトでは必要な引数をすべて指定してください。
 
 <a id="find-chats-and-people"></a>
+<a id="chats-and-contacts"></a>
 
-### トークやユーザーを探す
+### トークと連絡先
 
 ```sh
 line chats
@@ -284,8 +289,9 @@ line --error-format=json messages "Chat name" --diagnostics --json --limit 50
 IDがないことは、この応答に含まれていないことだけを意味します。[診断フィールド](JSON.md#history-diagnostics)を参照してください。
 
 <a id="history-pagination-json"></a>
+<a id="older-history-json"></a>
 
-### 履歴のページ分割JSON
+### 過去の履歴（JSON）
 
 ```sh
 line messages CHAT_ID --page --json --limit 50
@@ -308,8 +314,9 @@ line messages CHAT_ID --page --json --limit 50 --cursor 'NEXT_CURSOR'
 続行前に各メッセージの状態を確認してください。通常の `--json` は引き続き配列を返します。
 
 <a id="detailed-content-and-chat-json"></a>
+<a id="detailed-json"></a>
 
-### 詳細コンテンツ JSON
+### 詳細JSON
 
 ```sh
 line chats --details --json
@@ -323,8 +330,9 @@ line messages CHAT_ID --details --page --json --limit 50
 フィールド、状態、制限は[詳細出力仕様](JSON.md#detailed-content)を参照してください。
 
 <a id="list-group-members-and-mention-someone"></a>
+<a id="members-and-mentions"></a>
 
-### グループメンバーの確認とメンション
+### メンバーとメンション
 
 ```sh
 line members "Family group" --json
@@ -363,8 +371,9 @@ printf '%s' '😀 @Alex' | line send "Family group" --stdin --reply-to MESSAGE_I
 ```
 
 <a id="accept-or-reject-group-invitations"></a>
+<a id="group-invitations"></a>
 
-### グループ招待の承認・拒否
+### グループ招待
 
 ```sh
 line invites
@@ -442,8 +451,9 @@ line send CHAT_ID --image ./screenshot.png --json
 > 作成される場合があり、構造化エラーには確認済みIDが残ります。結果が不明な場合は再試行前にLINEを確認してください。
 
 <a id="download-or-change-a-message"></a>
+<a id="download-react-unsend"></a>
 
-### 添付ファイルのダウンロードとメッセージ操作
+### ダウンロード・リアクション・送信取消
 
 `line messages CHAT --show-ids` または `--json` でメッセージIDを確認します。
 
@@ -518,8 +528,9 @@ line download CHAT_ID --message MESSAGE_ID --output - | consumer
 シェルの `>` では、CLIが動く前に既存ファイルが切り詰められることがあります。
 
 <a id="mark-a-chat-as-read"></a>
+<a id="mark-as-read"></a>
 
-### トークを既読にする
+### 既読にする
 
 閲覧、イベントの受信、ダウンロードでは既読になりません。既読通知を送るには `line read` を
 実行します。相手には **既読** と表示されます。
@@ -540,8 +551,9 @@ line read CHAT_ID --message MESSAGE_ID --json
 `action: "read"`、`chat_id`、`message_id`、`request_sequence` です。
 
 <a id="watch-new-events"></a>
+<a id="watch-events"></a>
 
-### 新しいイベントを受信する
+### イベントの受信
 
 ```sh
 line watch
@@ -580,8 +592,9 @@ stdoutに1行1件のJSONイベントを、stderrに状態メッセージを出�
 プロセスが止まると、最後のイベントが再び出る可能性があります。同時に動かせるwatcherは1つです。
 
 <a id="updating-line-cli"></a>
+<a id="update"></a>
 
-## LINE CLIの更新
+## アップデート
 
 ```sh
 line update --check
@@ -634,8 +647,9 @@ Windowsの更新コマンドは、検出したディレクトリを `LINE_CLI_IN
 キャンセル時は通常のシグナル終了コードを使います。
 
 <a id="use-from-scripts"></a>
+<a id="scripting"></a>
 
-## スクリプトから使う
+## スクリプト
 
 <a id="json-output-and-exit-codes"></a>
 
@@ -721,8 +735,9 @@ line --read-only --error-format=json send CHAT_ID --text "hi"   # 拒否され�
 でもヘルプは表示できます。
 
 <a id="json-lookup-results"></a>
+<a id="contact-lookup-json"></a>
 
-### JSONのユーザー検索結果
+### 連絡先検索のJSON
 
 `contacts --mid MID --json` は、IDが1つでも配列を返します。各レコードには既存の
 `mid`、`displayName`、`displayNameOverridden`、`statusMessage`、`picturePath` と、
@@ -746,8 +761,9 @@ stderrに件数を報告して、終了コード1で終了します。スクリ�
 ## アカウントとセッション
 
 <a id="where-your-session-is-stored"></a>
+<a id="storage-and-sign-out"></a>
 
-### セッションの保存先
+### 保存先とログアウト
 
 保存できるLINEアカウントは、OSユーザーごとに1つです。
 
@@ -813,12 +829,14 @@ watcherは必要に応じて保存済み認証情報で再接続します。
 [トークンとセッションの監査](SESSION.md#token-refresh)を参照してください。
 
 <a id="linux-servers-and-headless-storage"></a>
+<a id="linux-servers"></a>
 
-## Linuxサーバーとヘッドレスストレージ
+## Linuxサーバー
 
 <a id="enroll-without-an-unlocked-keyring"></a>
+<a id="headless-sign-in"></a>
 
-### キーリングなしで初期設定する
+### ヘッドレスログイン
 
 通常のUnixユーザーと対話式ターミナルを使います。SSH接続には `ssh -t user@host` を使えます。
 信頼できる `/usr/bin/systemd-creds`（systemd 256–259）と、動作するユーザー認証情報ブローカーが必要です。
@@ -846,8 +864,9 @@ Debian 13/systemd 257とUbuntu 26.04/systemd 259では、使い捨てVMで検証
 他の対応バージョンもローカルでの検査が必要です。UniPiと物理TPMの動作は未確認です。
 
 <a id="move-an-existing-linux-session"></a>
+<a id="move-an-existing-session"></a>
 
-### 既存のLinuxセッションを移行する
+### 既存セッションの移行
 
 アクセス可能なネイティブLinuxセッションをヘッドレスストレージへ移すには：
 
@@ -865,8 +884,9 @@ watchのチェックポイントを保持し、LINEへの接続やパスワー�
 復旧手順は[ヘッドレスストレージの内部仕様](SESSION.md#headless-storage-engine)を参照してください。
 
 <a id="run-a-watcher-without-a-login-session"></a>
+<a id="run-a-watcher-service"></a>
 
-### OSへのログインなしでwatcherを動かす
+### watcherをサービスで動かす
 
 専用の一般ユーザーで対話式の初期登録を行います。再起動後、サービスで使うものと同じユーザー・環境で
 `line auth status --check` を実行してください。`HOME` と `XDG_CONFIG_HOME` は統一します。
@@ -920,8 +940,9 @@ watchの出力には非公開のメッセージが含まれます。ジャーナ
 cronでも同じアカウントとパスを使い、`umask 077` を設定します。
 
 <a id="diagnose-a-headless-service"></a>
+<a id="diagnose-a-service"></a>
 
-### ヘッドレスサービスの問題を調べる
+### サービスの問題を調べる
 
 [issue #3](https://github.com/kongesque/line-cli/issues/3)のユーザーサービス環境では、
 次のsystemd設定で失敗しました。
@@ -973,8 +994,9 @@ systemd-run --user --wait --collect \
 終了コード69ではwatcherの自動再起動を抑止します。この再起動設定を送信やほかのリモート変更に適用することはありません。
 
 <a id="linux-session-files-and-upgrades"></a>
+<a id="session-files-and-upgrades"></a>
 
-### Linuxのセッションファイルとアップグレード
+### セッションファイルとアップグレード
 
 Linuxでは暗号化セッションファイルと2つのプロセスロックを `$XDG_CONFIG_HOME/line-cli`
 （通常は `~/.config/line-cli`）に保存します。`XDG_CACHE_HOME` を変えてもロックの場所は変わりません。
@@ -1057,8 +1079,9 @@ watcherの確認ではロックを一瞬だけ試してすぐに解放します�
 ## リファレンス
 
 <a id="command-help"></a>
+<a id="built-in-help"></a>
 
-### コマンドのヘルプ
+### 組み込みヘルプ
 
 最新のオプション一覧は組み込みヘルプで確認できます。
 
@@ -1140,8 +1163,9 @@ go build -trimpath -o .\bin\line.exe ./cmd/line
 実際のLINEを使うテストには明示的な許可が必要です。
 
 <a id="current-limitations"></a>
+<a id="limitations"></a>
 
-### 現在の制限
+### 制限事項
 
 - LINEがE2EE非対応と明示した場合はHTTPS/TLSで送信しますが、LINEは内容を読めます。
   `--require-e2ee` でこの送信を防げます。詳しくは[LINE暗号化レポート2025（英語）](https://www.lycorp.co.jp/en/privacy-security/security/transparency/encryption-report/2025/)を参照してください。

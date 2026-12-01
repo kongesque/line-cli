@@ -67,8 +67,9 @@ line help
 ```
 
 <a id="sign-in-and-send-your-first-message"></a>
+<a id="sign-in"></a>
 
-### 登入並傳送第一則訊息
+### 登入
 
 依使用環境選擇一種登入方式：
 
@@ -95,8 +96,9 @@ line send
 也不接受透過指令選項或環境變數提供密碼。
 
 <a id="login-options-and-qr-help"></a>
+<a id="login-options"></a>
 
-### 登入選項與 QR 碼疑難排解
+### 登入選項
 
 | 指令 | 用途 |
 | --- | --- |
@@ -128,8 +130,9 @@ line send
   CLI 不會傳送來自 QR 登入、已登出工作階段或其他地址的憑證，也不會在登入失敗後自動不帶憑證重試。`--require-pin` 一律不傳送憑證。
 
 <a id="saved-sessions-and-cancellation"></a>
+<a id="timeouts-and-cancellation"></a>
 
-### 已儲存的工作階段與取消操作
+### 逾時與取消
 
 登入會先檢查本機儲存，再連線至 LINE。取代可用的已儲存工作階段前會先詢問；回答 **no** 可保留。
 `--force` 只略過這個問題，不會略過儲存檢查、無頭環境儲存同意、工作階段鎖定或協定錯誤。
@@ -162,8 +165,9 @@ CLI 不會自動重試登入。若儲存結果不確定，請執行 `line auth s
 ## 日常指令
 
 <a id="let-the-cli-guide-you"></a>
+<a id="interactive-mode"></a>
 
-### 跟著提示操作
+### 互動模式
 
 在互動式終端機中，可以省略部分資訊：
 
@@ -181,8 +185,9 @@ line unsend
 Ctrl-C 可中止。`--json`、`--error-format=json` 與 `--stdin` 會停用提示，請提供所有必要參數。
 
 <a id="find-chats-and-people"></a>
+<a id="chats-and-contacts"></a>
 
-### 尋找聊天室與聯絡人
+### 聊天室與聯絡人
 
 ```sh
 line chats
@@ -273,8 +278,9 @@ line --error-format=json messages "Chat name" --diagnostics --json --limit 50
 找不到 ID 只表示它不在這次回應中。詳見[診斷欄位](JSON.md#history-diagnostics)。
 
 <a id="history-pagination-json"></a>
+<a id="older-history-json"></a>
 
-### 歷史分頁 JSON
+### 較舊的歷史紀錄（JSON）
 
 ```sh
 line messages CHAT_ID --page --json --limit 50
@@ -297,8 +303,9 @@ line messages CHAT_ID --page --json --limit 50 --cursor 'NEXT_CURSOR'
 繼續前請檢查每則訊息的狀態。一般 `--json` 仍回傳陣列。
 
 <a id="detailed-content-and-chat-json"></a>
+<a id="detailed-json"></a>
 
-### 詳細內容 JSON
+### 詳細 JSON
 
 ```sh
 line chats --details --json
@@ -312,8 +319,9 @@ line messages CHAT_ID --details --page --json --limit 50
 欄位、狀態與限制詳見[詳細輸出規格](JSON.md#detailed-content)。
 
 <a id="list-group-members-and-mention-someone"></a>
+<a id="members-and-mentions"></a>
 
-### 查看群組成員並標註
+### 成員與提及
 
 ```sh
 line members "Family group" --json
@@ -348,8 +356,9 @@ printf '%s' '😀 @Alex' | line send "Family group" --stdin --reply-to MESSAGE_I
 ```
 
 <a id="accept-or-reject-group-invitations"></a>
+<a id="group-invitations"></a>
 
-### 接受或拒絕群組邀請
+### 群組邀請
 
 ```sh
 line invites
@@ -423,8 +432,9 @@ line send CHAT_ID --image ./screenshot.png --json
 > 結構化錯誤會保留已確認的 ID。若結果不明，請先到 LINE 確認再重試。
 
 <a id="download-or-change-a-message"></a>
+<a id="download-react-unsend"></a>
 
-### 下載附件或操作訊息
+### 下載、回應與收回
 
 使用 `line messages CHAT --show-ids` 或 `--json` 找出訊息 ID：
 
@@ -491,8 +501,9 @@ line download CHAT_ID --message MESSAGE_ID --output - | consumer
 存成檔案時，建議使用 `--output PATH`；shell 的 `>` 重新導向可能在 CLI 執行前就清空既有檔案。
 
 <a id="mark-a-chat-as-read"></a>
+<a id="mark-as-read"></a>
 
-### 將聊天室標為已讀
+### 標為已讀
 
 讀取、接收事件與下載都不會標為已讀。要傳送已讀回條，請執行 `line read`；聊天室中的其他人會看到 **已讀**。
 
@@ -511,8 +522,9 @@ line read CHAT_ID --message MESSAGE_ID --json
 `request_sequence`。
 
 <a id="watch-new-events"></a>
+<a id="watch-events"></a>
 
-### 接收新事件
+### 接收事件
 
 ```sh
 line watch
@@ -548,8 +560,9 @@ JSON 事件，狀態訊息則寫入 stderr。在終端機中執行 `watch` 的�
 最後一個事件可能再次出現。同一時間只能執行一個 watcher。
 
 <a id="updating-line-cli"></a>
+<a id="update"></a>
 
-## 更新 LINE CLI
+## 更新
 
 ```sh
 line update --check
@@ -599,8 +612,9 @@ line update --check --json
 取消操作使用一般訊號結束代碼。
 
 <a id="use-from-scripts"></a>
+<a id="scripting"></a>
 
-## 用於指令稿
+## 腳本
 
 <a id="json-output-and-exit-codes"></a>
 
@@ -681,8 +695,9 @@ line --read-only --error-format=json send CHAT_ID --text "hi"   # 會被拒絕
 `attempted: false` 與 `outcome: "not_attempted"`。唯讀模式下仍可顯示指令說明。
 
 <a id="json-lookup-results"></a>
+<a id="contact-lookup-json"></a>
 
-### JSON 查詢結果
+### 聯絡人查詢 JSON
 
 `contacts --mid MID --json` 即使只查一個 ID，也會回傳陣列。
 每筆資料包含原有的 `mid`、`displayName`、`displayNameOverridden`、`statusMessage`、
@@ -705,8 +720,9 @@ line --read-only --error-format=json send CHAT_ID --text "hi"   # 會被拒絕
 ## 帳號與工作階段
 
 <a id="where-your-session-is-stored"></a>
+<a id="storage-and-sign-out"></a>
 
-### 工作階段的儲存位置
+### 儲存位置與登出
 
 CLI 為每位作業系統使用者儲存一個 LINE 帳號。
 
@@ -765,12 +781,14 @@ line logout --local-only
 更新時機、重試規則與呼叫路徑證據，請見[權杖與工作階段稽核](SESSION.md#token-refresh)。
 
 <a id="linux-servers-and-headless-storage"></a>
+<a id="linux-servers"></a>
 
-## Linux 伺服器與無頭環境儲存
+## Linux 伺服器
 
 <a id="enroll-without-an-unlocked-keyring"></a>
+<a id="headless-sign-in"></a>
 
-### 沒有已解鎖金鑰圈時的首次設定
+### 無頭模式登入
 
 請使用一般 Unix 帳號與互動式終端機；SSH 連線可用 `ssh -t user@host`。
 主機需要可信任的 `/usr/bin/systemd-creds`（systemd 256–259）與可運作的使用者憑證代理服務。
@@ -797,8 +815,9 @@ Debian 13／systemd 257 與 Ubuntu 26.04／systemd 259 已在拋棄式 VM 驗證
 其他支援版本仍須通過本機檢查；UniPi 與實體 TPM 行為尚未驗證。
 
 <a id="move-an-existing-linux-session"></a>
+<a id="move-an-existing-session"></a>
 
-### 移轉既有 Linux 工作階段
+### 移轉現有工作階段
 
 將可存取的原生 Linux 工作階段移至無頭環境儲存：
 
@@ -815,8 +834,9 @@ line auth migrate --storage=headless
 復原流程請見[無頭環境儲存內部機制](SESSION.md#headless-storage-engine)。
 
 <a id="run-a-watcher-without-a-login-session"></a>
+<a id="run-a-watcher-service"></a>
 
-### 未登入作業系統時執行 watcher
+### 以服務執行 watcher
 
 請用專用的無特權帳號互動式完成首次設定。重新開機後，以服務將使用的同一個使用者與環境
 執行 `line auth status --check`。保持 `HOME` 與 `XDG_CONFIG_HOME` 一致。
@@ -869,8 +889,9 @@ watch 輸出包含私人訊息，請限制 journal 或輸出檔案的存取權�
 cron 同樣應使用相同帳號與路徑，並設定 `umask 077`。
 
 <a id="diagnose-a-headless-service"></a>
+<a id="diagnose-a-service"></a>
 
-### 無頭環境服務疑難排解
+### 診斷服務
 
 以下 systemd 設定曾在 [issue #3](https://github.com/kongesque/line-cli/issues/3)
 的使用者服務環境中失敗：
@@ -919,8 +940,9 @@ systemd-run --user --wait --collect \
 結束代碼 69 會阻止 watcher 自動重啟。此重啟規則不適用於傳送或其他遠端變更。
 
 <a id="linux-session-files-and-upgrades"></a>
+<a id="session-files-and-upgrades"></a>
 
-### Linux 工作階段檔案與升級
+### 工作階段檔案與升級
 
 Linux 的加密工作階段檔案與兩個程序鎖定都位於 `$XDG_CONFIG_HOME/line-cli`
 （通常是 `~/.config/line-cli`）。改變 `XDG_CACHE_HOME` 不會改變鎖定位置。
@@ -996,8 +1018,9 @@ line doctor --json
 ## 參考資訊
 
 <a id="command-help"></a>
+<a id="built-in-help"></a>
 
-### 指令說明
+### 內建說明
 
 內建說明提供目前的選項清單：
 
@@ -1075,8 +1098,9 @@ go build -trimpath -o .\bin\line.exe ./cmd/line
 一般測試使用合成資料與模擬 API；實際 LINE 測試需要明確授權。
 
 <a id="current-limitations"></a>
+<a id="limitations"></a>
 
-### 目前限制
+### 限制
 
 - LINE 回報不支援 E2EE 時，會透過 HTTPS/TLS 傳送，但 LINE 可讀取內容。
   使用 `--require-e2ee` 可阻止這類傳送。詳見[LINE 2025 年加密報告（英文）](https://www.lycorp.co.jp/en/privacy-security/security/transparency/encryption-report/2025/)。

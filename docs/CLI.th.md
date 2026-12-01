@@ -67,8 +67,9 @@ line help
 ```
 
 <a id="sign-in-and-send-your-first-message"></a>
+<a id="sign-in"></a>
 
-### เข้าสู่ระบบและส่งข้อความแรก
+### เข้าสู่ระบบ
 
 เลือกวิธีเข้าสู่ระบบให้ตรงกับสภาพแวดล้อม:
 
@@ -95,8 +96,9 @@ line send
 ไม่สามารถส่งรหัสผ่านผ่านตัวเลือกคำสั่งหรือตัวแปรสภาพแวดล้อมได้
 
 <a id="login-options-and-qr-help"></a>
+<a id="login-options"></a>
 
-### ตัวเลือกการเข้าสู่ระบบและการแก้ปัญหา QR code
+### ตัวเลือกการเข้าสู่ระบบ
 
 | คำสั่ง | การใช้งาน |
 | --- | --- |
@@ -128,8 +130,9 @@ line send
   CLI ไม่ส่งใบรับรองจากการเข้าสู่ระบบด้วย QR จากเซสชันที่ถูกออกจากระบบ หรือจากอีเมลอื่น และไม่ลองเข้าสู่ระบบที่ล้มเหลวซ้ำโดยไม่มีใบรับรอง `--require-pin` จะไม่ส่งใบรับรองเลย
 
 <a id="saved-sessions-and-cancellation"></a>
+<a id="timeouts-and-cancellation"></a>
 
-### เซสชันที่บันทึกไว้และการยกเลิก
+### การหมดเวลาและการยกเลิก
 
 ก่อนติดต่อ LINE ระบบจะตรวจที่เก็บข้อมูลในเครื่องและถามก่อนแทนที่เซสชันเดิมที่ยังใช้งานได้ ตอบ **no** เพื่อเก็บไว้
 `--force` ข้ามเฉพาะคำถามนี้ ไม่ข้ามการตรวจที่เก็บข้อมูล การยอมรับ headless การล็อกเซสชัน หรือข้อผิดพลาดของโปรโตคอล
@@ -162,8 +165,9 @@ Ctrl-C ยกเลิกคำถาม การตรวจสถานะ QR
 ## คำสั่งที่ใช้ประจำ
 
 <a id="let-the-cli-guide-you"></a>
+<a id="interactive-mode"></a>
 
-### ให้ CLI ช่วยเลือก
+### โหมดโต้ตอบ
 
 ในเทอร์มินัลแบบโต้ตอบ ละรายละเอียดบางอย่างได้:
 
@@ -182,8 +186,9 @@ line unsend
 สคริปต์จึงต้องระบุอาร์กิวเมนต์ที่จำเป็นให้ครบ
 
 <a id="find-chats-and-people"></a>
+<a id="chats-and-contacts"></a>
 
-### ค้นหาห้องแชทและผู้ใช้
+### แชทและรายชื่อติดต่อ
 
 ```sh
 line chats
@@ -280,8 +285,9 @@ line --error-format=json messages "Chat name" --diagnostics --json --limit 50
 ID ที่หายไปหมายถึงไม่มีในคำตอบครั้งนี้เท่านั้น ดู[ฟิลด์สำหรับวินิจฉัย](JSON.md#history-diagnostics)
 
 <a id="history-pagination-json"></a>
+<a id="older-history-json"></a>
 
-### JSON แบบแบ่งหน้าประวัติ
+### ประวัติย้อนหลัง (JSON)
 
 ```sh
 line messages CHAT_ID --page --json --limit 50
@@ -304,8 +310,9 @@ line messages CHAT_ID --page --json --limit 50 --cursor 'NEXT_CURSOR'
 ตรวจสถานะแต่ละข้อความก่อนอ่านต่อ ส่วน `--json` ปกติยังคืนอาร์เรย์เช่นเดิม
 
 <a id="detailed-content-and-chat-json"></a>
+<a id="detailed-json"></a>
 
-### JSON พร้อมรายละเอียดเนื้อหา
+### JSON แบบละเอียด
 
 ```sh
 line chats --details --json
@@ -319,8 +326,9 @@ line messages CHAT_ID --details --page --json --limit 50
 ดูฟิลด์ สถานะ และข้อจำกัดใน[ข้อกำหนดผลลัพธ์แบบละเอียด](JSON.md#detailed-content)
 
 <a id="list-group-members-and-mention-someone"></a>
+<a id="members-and-mentions"></a>
 
-### ดูสมาชิกกลุ่มและส่งเมนชัน
+### สมาชิกและการเมนชัน
 
 ```sh
 line members "Family group" --json
@@ -356,8 +364,9 @@ printf '%s' '😀 @Alex' | line send "Family group" --stdin --reply-to MESSAGE_I
 ```
 
 <a id="accept-or-reject-group-invitations"></a>
+<a id="group-invitations"></a>
 
-### ยอมรับหรือปฏิเสธคำเชิญเข้ากลุ่ม
+### คำเชิญเข้ากลุ่ม
 
 ```sh
 line invites
@@ -437,8 +446,9 @@ line send CHAT_ID --image ./screenshot.png --json
 > หากไม่ทราบผล ให้ตรวจสอบใน LINE ก่อนลองใหม่
 
 <a id="download-or-change-a-message"></a>
+<a id="download-react-unsend"></a>
 
-### ดาวน์โหลดไฟล์แนบหรือจัดการข้อความ
+### ดาวน์โหลด รีแอคชัน และยกเลิกการส่ง
 
 หา ID ข้อความด้วย `line messages CHAT --show-ids` หรือ `--json`:
 
@@ -509,6 +519,7 @@ CLI จะไม่เขียนข้อมูลไบนารีลงเ�
 เพราะการเปลี่ยนเส้นทางด้วย `>` อาจล้างไฟล์เดิมก่อน CLI เริ่มทำงาน
 
 <a id="mark-a-chat-as-read"></a>
+<a id="mark-as-read"></a>
 
 ### ทำเครื่องหมายว่าอ่านแล้ว
 
@@ -531,8 +542,9 @@ line read CHAT_ID --message MESSAGE_ID --json
 `action: "read"` `chat_id` `message_id` และ `request_sequence`
 
 <a id="watch-new-events"></a>
+<a id="watch-events"></a>
 
-### รับเหตุการณ์ใหม่
+### รับเหตุการณ์
 
 ```sh
 line watch
@@ -571,8 +583,9 @@ line watch --json | your-program
 เหตุการณ์สุดท้ายอาจปรากฏซ้ำได้ เปิด watcher ได้ครั้งละหนึ่งตัวเท่านั้น
 
 <a id="updating-line-cli"></a>
+<a id="update"></a>
 
-## อัปเดต LINE CLI
+## อัปเดต
 
 ```sh
 line update --check
@@ -625,8 +638,9 @@ line update --check --json
 แต่ถ้าติดตั้งล้มเหลวจะเขียนผลลัพธ์ก่อนจบด้วยข้อผิดพลาด การยกเลิกใช้รหัสสัญญาณตามปกติ
 
 <a id="use-from-scripts"></a>
+<a id="scripting"></a>
 
-## ใช้งานผ่านสคริปต์
+## การใช้ในสคริปต์
 
 <a id="json-output-and-exit-codes"></a>
 
@@ -708,8 +722,9 @@ line --read-only --error-format=json send CHAT_ID --text "hi"   # ถูกป�
 `outcome: "not_attempted"` วิธีใช้คำสั่งยังแสดงได้ในโหมดนี้
 
 <a id="json-lookup-results"></a>
+<a id="contact-lookup-json"></a>
 
-### ผลการค้นหาผู้ใช้แบบ JSON
+### JSON ผลการค้นหารายชื่อ
 
 `contacts --mid MID --json` คืนอาร์เรย์แม้ขอเพียง ID เดียว แต่ละรายการมีฟิลด์เดิม
 `mid`, `displayName`, `displayNameOverridden`, `statusMessage`, `picturePath` และฟิลด์เพิ่ม:
@@ -733,8 +748,9 @@ line --read-only --error-format=json send CHAT_ID --text "hi"   # ถูกป�
 ## บัญชีและเซสชัน
 
 <a id="where-your-session-is-stored"></a>
+<a id="storage-and-sign-out"></a>
 
-### ที่เก็บเซสชัน
+### ที่เก็บเซสชันและการออกจากระบบ
 
 CLI บันทึกบัญชี LINE ได้หนึ่งบัญชีต่อผู้ใช้ระบบปฏิบัติการ
 
@@ -797,12 +813,14 @@ LINE เป็นผู้กำหนดว่าเมื่อใดต้อ
 [การตรวจสอบโทเค็นและเซสชัน](SESSION.md#token-refresh)
 
 <a id="linux-servers-and-headless-storage"></a>
+<a id="linux-servers"></a>
 
-## เซิร์ฟเวอร์ Linux และที่เก็บข้อมูลแบบ headless
+## เซิร์ฟเวอร์ Linux
 
 <a id="enroll-without-an-unlocked-keyring"></a>
+<a id="headless-sign-in"></a>
 
-### ตั้งค่าครั้งแรกโดยไม่ใช้ keyring ของเดสก์ท็อป
+### เข้าสู่ระบบแบบ headless
 
 ใช้บัญชี Unix ปกติและเทอร์มินัลแบบโต้ตอบ หากเชื่อมต่อผ่าน SSH ใช้ `ssh -t user@host`
 ต้องมี `/usr/bin/systemd-creds` ที่เชื่อถือได้จาก systemd 256–259 และบริการ user credential broker ที่ทำงานได้
@@ -829,8 +847,9 @@ Debian 13/systemd 257 และ Ubuntu 26.04/systemd 259 ผ่านการ�
 เวอร์ชันอื่นที่รองรับยังต้องผ่านการตรวจในเครื่อง ส่วน UniPi และ TPM จริงยังไม่ได้ยืนยัน
 
 <a id="move-an-existing-linux-session"></a>
+<a id="move-an-existing-session"></a>
 
-### ย้ายเซสชัน Linux เดิม
+### ย้ายเซสชันเดิม
 
 ย้ายเซสชันแบบ native ที่ยังเข้าถึงได้ไปยังที่เก็บข้อมูลแบบ headless:
 
@@ -849,8 +868,9 @@ line auth migrate --storage=headless
 [การทำงานภายในของที่เก็บข้อมูลแบบ headless](SESSION.md#headless-storage-engine)
 
 <a id="run-a-watcher-without-a-login-session"></a>
+<a id="run-a-watcher-service"></a>
 
-### เรียก watcher โดยไม่ต้องล็อกอินเข้าระบบปฏิบัติการ
+### รัน watcher เป็นบริการ
 
 ลงทะเบียนแบบโต้ตอบด้วยบัญชีเฉพาะที่ไม่มีสิทธิ์ผู้ดูแล หลังรีบูตให้เรียก
 `line auth status --check` ด้วยผู้ใช้และสภาพแวดล้อมเดียวกับที่บริการจะใช้
@@ -905,8 +925,9 @@ systemctl --user enable line-watch.service
 cron ควรใช้บัญชีและพาธเดียวกัน พร้อม `umask 077`
 
 <a id="diagnose-a-headless-service"></a>
+<a id="diagnose-a-service"></a>
 
-### ตรวจหาปัญหาบริการ headless
+### วินิจฉัยบริการ
 
 การตั้งค่า systemd ต่อไปนี้ทำงานไม่สำเร็จในสภาพแวดล้อม user service ของ
 [issue #3](https://github.com/kongesque/line-cli/issues/3):
@@ -958,8 +979,9 @@ systemd-run --user --wait --collect \
 นโยบายเปิดใหม่นี้ไม่ใช้กับการส่งหรือการเปลี่ยนแปลงข้อมูลบนเซิร์ฟเวอร์
 
 <a id="linux-session-files-and-upgrades"></a>
+<a id="session-files-and-upgrades"></a>
 
-### ไฟล์เซสชัน Linux และการอัปเกรด
+### ไฟล์เซสชันและการอัปเกรด
 
 บน Linux ไฟล์เซสชันเข้ารหัสและ lock ของโปรเซสทั้งสองอยู่ใน `$XDG_CONFIG_HOME/line-cli`
 โดยปกติคือ `~/.config/line-cli` การเปลี่ยน `XDG_CACHE_HOME` ไม่เปลี่ยนตำแหน่ง lock
@@ -1040,8 +1062,9 @@ line doctor --json
 ## ข้อมูลอ้างอิง
 
 <a id="command-help"></a>
+<a id="built-in-help"></a>
 
-### ดูวิธีใช้คำสั่ง
+### วิธีใช้ในตัว
 
 help ในโปรแกรมมีรายการตัวเลือกปัจจุบัน:
 
@@ -1122,8 +1145,9 @@ go build -trimpath -o .\bin\line.exe ./cmd/line
 การทดสอบกับ LINE จริงต้องได้รับอนุญาตอย่างชัดเจน
 
 <a id="current-limitations"></a>
+<a id="limitations"></a>
 
-### ข้อจำกัดปัจจุบัน
+### ข้อจำกัด
 
 - เมื่อ LINE ระบุว่าไม่รองรับ E2EE จะส่งผ่าน HTTPS/TLS แต่ LINE ยังอ่านเนื้อหาได้
   ใช้ `--require-e2ee` เพื่อป้องกันการส่งแบบนี้ ดู[รายงานการเข้ารหัสของ LINE ปี 2025 (ภาษาอังกฤษ)](https://www.lycorp.co.jp/en/privacy-security/security/transparency/encryption-report/2025/)
