@@ -1,11 +1,11 @@
 {{- with .OutputFormats.Get "markdown" }}
 <div class="copy-page" data-copy-page data-md="{{ .RelPermalink }}" data-copied="{{ i18n "copied" }}" data-failed="{{ i18n "copyFailed" }}" data-pagefind-ignore>
   <button class="cp-main" type="button" data-act="copy">
-    <span class="cp-icon">{{ partial "icon.html" (dict "name" "copy" "size" 15) }}</span>
+    <span class="cp-icon">{{ partial "icon.html" (dict "name" "copy" "size" 16) }}</span>
     <span class="cp-label">{{ i18n "copyPage" }}</span>
   </button>
   <button class="cp-more" type="button" aria-label="{{ i18n "copyMore" }}" aria-haspopup="menu" aria-expanded="false">
-    {{ partial "icon.html" (dict "name" "chevron" "size" 13) }}
+    {{ partial "icon.html" (dict "name" "chevron" "size" 14) }}
   </button>
   <div class="cp-menu" role="menu" hidden>
     <button type="button" role="menuitem" data-act="copy">

@@ -1,4 +1,7 @@
-<div class="stale" role="note" data-pagefind-ignore>
-  {{ partial "icon.html" (dict "name" "alert" "size" 20) }}
-  <div><strong>{{ i18n "staleTitle" }}</strong> {{ i18n "staleBody" }} <a href="{{ relURL .Params.englishURL }}" hreflang="en">{{ i18n "readEnglish" }}</a></div>
+<div class="callout callout-warning doc-callout" role="note" data-pagefind-ignore>
+  {{ partial "icon.html" (dict "name" "alert" "size" 18) }}
+  <div class="callout-body">
+    <p class="callout-title">{{ i18n "staleTitle" }}</p>
+    <p>{{ i18n "staleBody" }} <a href="{{ relURL .Params.englishURL }}" hreflang="en">{{ i18n "readEnglish" }}</a></p>
+  </div>
 </div>

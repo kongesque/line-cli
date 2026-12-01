@@ -1,26 +1,68 @@
-{{- /* Usage: partial "icon.html" (dict "name" "copy" "size" 16) */ -}}
+{{- /*
+Interface icons from Lucide v1.85.0 (https://lucide.dev), inlined.
+Name mapping: search -> search, copy -> copy, check -> check,
+chevron -> chevron-down, file -> file-text, link -> link, lock -> lock,
+info -> info, alert -> circle-alert, menu -> menu, close -> x,
+moon -> moon, sun -> sun, globe -> globe.
+The "github" mark is a brand icon and is not from Lucide.
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+Portions derived from Feather (check, chevron-down, file-text, info, link,
+lock, menu, moon, search, sun, x):
+MIT License — Copyright (c) 2013-present Cole Bemis
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Usage: partial "icon.html" (dict "name" "copy" "size" 16)
+*/ -}}
 {{- $s := .size | default 16 -}}
 {{- $n := .name -}}
-{{- if eq $n "bubble" -}}
-<svg aria-hidden="true" width="{{ $s }}" height="{{ $s }}" viewBox="0 0 32 32"><path d="M16 4C8.8 4 3 8.9 3 15c0 3.4 1.8 6.4 4.6 8.4-.2 1.8-1.1 3.4-2.4 4.6 2.6.1 5-.8 6.8-2.3 1.3.3 2.6.5 4 .5 7.2 0 13-4.9 13-11S23.2 4 16 4z" fill="#1DBF73"/></svg>
-{{- else if eq $n "github" -}}
+{{- if eq $n "github" -}}
 <svg aria-hidden="true" width="{{ $s }}" height="{{ $s }}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
 {{- else -}}
 <svg aria-hidden="true" width="{{ $s }}" height="{{ $s }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-{{- if eq $n "search" }}<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
-{{- else if eq $n "copy" }}<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>
-{{- else if eq $n "check" }}<path d="M5 12.5l4.5 4.5L19 7.5"/>
-{{- else if eq $n "chevron" }}<path d="M6 9l6 6 6-6"/>
-{{- else if eq $n "file" }}<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>
-{{- else if eq $n "link" }}<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>
-{{- else if eq $n "lock" }}<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>
-{{- else if eq $n "info" }}<circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.5h.01"/>
-{{- else if eq $n "alert" }}<circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5M12 16.5h.01"/>
-{{- else if eq $n "menu" }}<path d="M4 7h16M4 12h16M4 17h16"/>
-{{- else if eq $n "close" }}<path d="M6 6l12 12M18 6L6 18"/>
-{{- else if eq $n "moon" }}<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>
-{{- else if eq $n "sun" }}<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>
-{{- else if eq $n "globe" }}<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>
+{{- if eq $n "search" }}<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>
+{{- else if eq $n "copy" }}<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+{{- else if eq $n "check" }}<path d="M20 6 9 17l-5-5"/>
+{{- else if eq $n "chevron" }}<path d="m6 9 6 6 6-6"/>
+{{- else if eq $n "file" }}<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
+{{- else if eq $n "link" }}<path d="m11 6 1.5-1.5a5 5 0 018.415 3.51A5 5 0 0119.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 01-8.415-3.51A5 5 0 014.5 12.5L6 11"/><path d="m9 15 6-6"/>
+{{- else if eq $n "lock" }}<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+{{- else if eq $n "info" }}<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+{{- else if eq $n "alert" }}<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+{{- else if eq $n "menu" }}<path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>
+{{- else if eq $n "close" }}<path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+{{- else if eq $n "moon" }}<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>
+{{- else if eq $n "sun" }}<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+{{- else if eq $n "globe" }}<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>
 {{- end -}}
 </svg>
 {{- end -}}

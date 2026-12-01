@@ -2,7 +2,7 @@
      data-bundle="{{ "pagefind/" | relURL }}" data-base="{{ "" | relURL }}" data-empty="{{ i18n "searchEmpty" }}" data-failed="{{ i18n "searchFailed" }}">
   <div class="search-panel">
     <div class="search-field">
-      {{ partial "icon.html" (dict "name" "search" "size" 20) }}
+      {{ partial "icon.html" (dict "name" "search" "size" 18) }}
       <input type="search" placeholder="{{ i18n "searchDocs" }}" aria-label="{{ i18n "searchDocs" }}" autocomplete="off" spellcheck="false"
              role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" data-search-input>
       <button class="key" type="button" data-close-search aria-label="{{ i18n "close" }}">Esc</button>

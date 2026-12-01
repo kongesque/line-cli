@@ -2,8 +2,8 @@
 {{- $t := lower .AlertType -}}
 {{- $icon := cond (in (slice "note" "tip") $t) "info" "alert" -}}
 <div class="callout callout-{{ $t }}" role="note">
-  {{ partial "icon.html" (dict "name" $icon "size" 20) }}
-  <div><p class="callout-title">{{ with .AlertTitle }}{{ . }}{{ else }}{{ i18n (printf "alert_%s" $t) }}{{ end }}</p>{{ .Text }}</div>
+  {{ partial "icon.html" (dict "name" $icon "size" 18) }}
+  <div class="callout-body"><p class="callout-title">{{ with .AlertTitle }}{{ . }}{{ else }}{{ i18n (printf "alert_%s" $t) }}{{ end }}</p>{{ .Text }}</div>
 </div>
 {{- else -}}
 <blockquote>{{ .Text }}</blockquote>
