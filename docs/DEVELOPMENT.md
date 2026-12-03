@@ -38,7 +38,7 @@ disposable booted-VM checks remain manual.
 ### Documentation site
 
 The documentation site in `site/` is generated from `docs/`, the READMEs,
-`CHANGELOG.md`, and `line help` output; see [site/README.md](../site/README.md).
+`CHANGELOG.md`, and `line help` output; see [the site README](https://github.com/kongesque/line-cli/blob/main/site/README.md).
 Documentation changes need no site edits, but run the strict build when you change
 headings, anchors, or links:
 

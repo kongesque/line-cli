@@ -186,7 +186,7 @@ come before the command and may appear in any order: `line --read-only
 --error-format=json send ...` and `line --error-format=json --read-only send ...`
 are the same. Each global option may appear once. This option supports
 `whoami`, `contacts`, `chats`, `members`, `invites`, `messages`, `send`, `download`, `read`, `react`, `unsend`,
-`auth status`, help, and version. Login, logout, migration, watch, and update keep
+`auth status`, `doctor`, `completion`, help, and version. Login, logout, migration, watch, and update keep
 their existing diagnostic contracts; requesting JSON errors for them fails
 locally before doing work. An invalid error-format option itself uses text.
 
