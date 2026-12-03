@@ -76,6 +76,9 @@ line version
 ## Quick start: send your first LINE message
 
 > [!IMPORTANT]
+> line-cli depends on LINE for Chrome, which ends on 2027-01-26.
+> See [LINE's official notice](https://help.line.me/line/smartphone?contentId=200001456).
+>
 > Signing in may replace your existing LINE Chrome extension or another
 > Chrome-style client session. LINE CLI saves one account per operating-system user.
 

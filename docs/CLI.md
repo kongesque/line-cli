@@ -1336,6 +1336,10 @@ It checks the installed version and any other copies on `PATH`, local storage,
 the saved session, whether LINE accepts it, your Letter Sealing keys, clock
 skew, and the watcher, and suggests a next step for anything that's wrong.
 
+The text report warns that LINE for Chrome ends on 2027-01-26. From that date
+in UTC, if the sign-in check would say “Could not reach LINE”, it reports that
+LINE for Chrome has ended. The notice appears only in the text report.
+
 Each check reports `pass`, `warn`, `fail`, or `skipped` with a stable ID:
 `version`, `install`, `storage`, `session`, `line_auth`, `e2ee_keys`, `clock`,
 and `watch`. The command exits 1 only when a check fails. The sign-in check is a
