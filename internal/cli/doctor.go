@@ -32,6 +32,8 @@ const (
 	clockFailSkew = 5 * time.Minute
 )
 
+var lineChromeEnd = time.Date(2027, time.January, 26, 0, 0, 0, 0, time.UTC)
+
 type doctorCheck struct {
 	ID       string            `json:"id"`
 	Status   string            `json:"status"`
@@ -55,6 +57,7 @@ type doctorState struct {
 	server, local   time.Time
 	clockOK         bool
 	authChecked     bool
+	showChromeEnded bool
 }
 
 func (a *App) doctorCommand(args []string) error {
@@ -78,7 +81,11 @@ func (a *App) doctorCommand(args []string) error {
 	}
 	defer restore()
 	a.errorStage = "preparation"
-	st := &doctorState{offline: *offline}
+	showChromeNotice := a.StdoutIsTerminal && !*jsonOutput && !a.JSONErrors
+	st := &doctorState{
+		offline:         *offline,
+		showChromeEnded: showChromeNotice && !a.Manager.Now().Before(lineChromeEnd),
+	}
 	checks := []doctorCheck{a.doctorVersion(st), a.doctorInstall()}
 	checks = append(checks, a.doctorSession(st)...)
 	checks = append(checks, a.doctorClock(st), a.doctorWatch(st))
@@ -92,7 +99,7 @@ func (a *App) doctorCommand(args []string) error {
 	if *jsonOutput {
 		err = a.json(report)
 	} else {
-		err = a.renderDoctor(report)
+		err = a.renderDoctor(report, showChromeNotice && !st.showChromeEnded)
 	}
 	if err != nil {
 		return err
@@ -104,9 +111,14 @@ func (a *App) doctorCommand(args []string) error {
 	return nil
 }
 
-func (a *App) renderDoctor(r doctorReport) error {
+func (a *App) renderDoctor(r doctorReport, showChromeEndDate bool) error {
 	if _, err := fmt.Fprintln(a.Out, "LINE CLI doctor"); err != nil {
 		return err
+	}
+	if showChromeEndDate {
+		if _, err := fmt.Fprintf(a.Out, "Warning: This version depends on LINE for Chrome, which ends on %s. Update line-cli before then.\n", lineChromeEnd.Format(time.DateOnly)); err != nil {
+			return err
+		}
 	}
 	for _, c := range r.Checks {
 		marker := map[string]string{doctorPass: "ok  ", doctorWarn: "warn", doctorFail: "FAIL", doctorSkipped: "skip"}[c.Status]
@@ -356,6 +368,8 @@ func (a *App) doctorAuth(st *doctorState) doctorCheck {
 	case session.StorageReason(err) != "ok" && session.StorageReason(err) != "storage_error":
 		c.Status, c.Message = doctorFail, "Session storage failed during the check ("+session.StorageReason(err)+")"
 		c.NextStep = "Run line auth status --check --json."
+	case st.showChromeEnded:
+		c.Status, c.Message, c.NextStep = doctorWarn, "LINE has ended the Chrome service", "Update line-cli. Run line update --check for upgrade steps."
 	default:
 		c.Status, c.Message, c.NextStep = doctorWarn, "Could not reach LINE", "Check your connection and try again."
 	}

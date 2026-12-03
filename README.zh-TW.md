@@ -78,6 +78,11 @@ line version
 ## 快速上手：傳送第一則 LINE 訊息
 
 > [!IMPORTANT]
+> line-cli 目前依賴 LINE for Chrome。LINE 將於 2027 年 1 月 26 日終止這項服務。
+> 我們預計在服務終止前發布已從 Chrome 閘道遷移的版本。
+> 詳情請見 [LINE 官方公告](https://help.line.me/line/smartphone?contentId=200001456)
+> 與 [issue #46](https://github.com/kongesque/line-cli/issues/46)。
+>
 > 登入可能會取代現有的 LINE Chrome 擴充功能或其他 Chrome 類型用戶端工作階段。
 > LINE CLI 會為每位作業系統使用者儲存一個帳號。
 

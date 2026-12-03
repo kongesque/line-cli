@@ -81,6 +81,11 @@ line version
 ## クイックスタート：最初のLINEメッセージを送信
 
 > [!IMPORTANT]
+> 現在、line-cli は LINE for Chrome に依存しています。LINE は2027年1月26日にこのサービスを終了します。
+> 終了前に、Chrome ゲートウェイから移行したバージョンを公開する予定です。
+> 詳しくは[LINEの公式案内](https://help.line.me/line/smartphone?contentId=200001456)と
+> [Issue #46](https://github.com/kongesque/line-cli/issues/46)をご覧ください。
+>
 > ログインすると、既存のLINE Chrome拡張機能や、Chrome形式を使う別のクライアントの
 > セッションが置き換えられる場合があります。保存できるアカウントはOSユーザーごとに1つです。
 

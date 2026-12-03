@@ -6,23 +6,80 @@ and the documentation at your installed version's tag.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-03
+
+This release improves watch and Letter Sealing reliability, expands contact
+management, and adds a multilingual documentation website.
+
+### Upgrade notes
+
+- Stop running commands and watchers before replacing the binary. Source
+  builds use the reviewed Go 1.27.4 compiler. See the
+  [upgrade guide](docs/CLI.md#updating-line-cli).
+- `line logout` now attempts server-side revocation. Use `line logout --local-only`
+  to remove local credentials without contacting LINE. If revocation cannot be
+  confirmed, such as after a bare HTTP 401/403 or a network failure, the CLI
+  keeps the saved credentials.
+- In a terminal, `line doctor` shows the shutdown date beforehand and asks
+  you to update. Starting that day in UTC, it identifies the shutdown when
+  the sign-in check would otherwise report a generic connection failure.
+
+> **Heads-up:** LINE ends LINE for Chrome on 2027-01-26. 0.8 is the last release on the Chrome transport; the next release moves to LEGY and will require logging in again. See [#46](https://github.com/kongesque/line-cli/issues/46).
+
 ### Added
 
-- **Documentation website:** The CLI guide, references, changelog, and a command reference generated from `line help` are published as a searchable site on GitHub Pages in English, Japanese, Thai, and Traditional Chinese, with a **Copy page** button that copies each page as Markdown. Translated pages say when they are behind the English version.
-- **Notes & Albums (`POSTNOTIFICATION`):** Decode Notes and Albums (native content type `16` and plaintext wrappers) in `line messages`, `line messages --details --json`, and readable `line watch`, and download same-chat Album preview thumbnails via `line download CHAT --message ID [--preview N]` ([#40](https://github.com/kongesque/line-cli/pull/40)).
-- **Contact discovery & blocking:** Added `line contacts --userid HANDLE`, `line contacts --phone +CCNUMBER`, `line contacts --blocked` (including blocked recommendations), `line contacts block USER_MID`, and `line contacts unblock USER_MID` with `--read-only` guards, persisted single-attempt request sequences, JSON schemas, and shell completions ([#43](https://github.com/kongesque/line-cli/pull/43)).
-- **Legacy multi-person rooms (`r...`) & official-account name fallback:** Resolved legacy `r...` rooms via `TalkService/getRoomsV2` in `chats`, `members`, and `watch`, and added `BuddyService/getBuddyProfile` display-name fallback when regular contact lookup omits an official/business account ([#43](https://github.com/kongesque/line-cli/pull/43)).
-- **Server-side session revocation on logout:** `line logout` now revokes the device session via `AuthService/logoutV2` before deleting local credentials, with `--local-only` for offline local deletion and `--timeout` (default `15s`) ([#43](https://github.com/kongesque/line-cli/pull/43)).
-- **SSRF-hardened external `DOWNLOAD_URL` downloads:** `line download` now supports non-encrypted messages carrying an external `DOWNLOAD_URL` via a public-network transport that pins validated public IPs, blocks private/loopback/NAT64 ranges, caps redirects (3) and size (20 MiB), strips LINE auth headers, and runs outside LINE session auth recovery ([#43](https://github.com/kongesque/line-cli/pull/43)).
+- The [documentation website](https://kongesque.github.io/line-cli/) has a searchable
+  CLI guide in English, Japanese, Thai, and Traditional Chinese. It includes
+  English reference pages and command help generated from `line help`.
+  **Copy page** copies Markdown, and outdated translations are flagged.
+  ([#45](https://github.com/kongesque/line-cli/pull/45))
+- `line messages`, `line messages --details --json`, and readable `line watch`
+  show Notes and Albums from native `POSTNOTIFICATION` messages and plaintext
+  wrappers. Use `line download CHAT --message ID [--preview N]` to download a
+  same-chat Album thumbnail. ([#40](https://github.com/kongesque/line-cli/pull/40))
+- Look up contacts with `line contacts --userid HANDLE` or
+  `line contacts --phone +CCNUMBER`. List blocked contacts and blocked
+  recommendations with `line contacts --blocked`, and change the block status
+  with `line contacts block USER_MID` or `line contacts unblock USER_MID`.
+  The commands support JSON, and block and unblock honor `--read-only` and make
+  a single attempt with a persisted request sequence.
+  ([#43](https://github.com/kongesque/line-cli/pull/43))
+- `chats`, `members`, and readable `watch` resolve legacy `r...` rooms via
+  `getRoomsV2`. `chats`, `contacts --mid`, history name resolution, and readable
+  `watch` fall back to BuddyService for missing official-account display names.
+  ([#43](https://github.com/kongesque/line-cli/pull/43))
+- `line logout` calls `logoutV2` with a default `--timeout` of `15s`. It clears
+  local credentials after LINE confirms revocation or reports the session
+  already signed out. ([#43](https://github.com/kongesque/line-cli/pull/43))
+- `line download` supports `DOWNLOAD_URL` on non-encrypted media messages,
+  including official-account media. External fetches pin validated public IPs,
+  send no LINE credentials, and cap downloads at 20 MiB and three redirects.
+  See the [security record](docs/SECURITY.md#transport-and-response-limits).
+  ([#43](https://github.com/kongesque/line-cli/pull/43))
 
 ### Fixed
 
-- **Letter Sealing group-key handling & safety:**
-  - Handle explicit HTTP 200/400 Letter Sealing group-key rejections (`exceed max member` / `member settings off`) cleanly before sending, without downgrading on 5xx gateway failures ([#39](https://github.com/kongesque/line-cli/pull/39), [#43](https://github.com/kongesque/line-cli/pull/43)).
-  - Switch group-key registration to LINE's authoritative `TalkService/getLastE2EEPublicKeys(chatMid)` snapshot, guard against destructive group-key rotation from stale sessions (`MissingOwnKeyError`), release temporary native handles cleanly, and require explicit `"code"` fields in E2EE key envelopes ([#43](https://github.com/kongesque/line-cli/pull/43)).
-  - Add bounded transient retries (with cooldown) on read-only E2EE key fetches and clearer `group_member_mismatch` / `e2ee_receiver_key_rejected` JSON error codes ([#43](https://github.com/kongesque/line-cli/pull/43)).
-- **Watch SSE, locations, OBS & LTSM resilience:** Handle `open`, payload-free `ping`, `reconnect`, and `talkException` SSE frames cleanly; accept quoted coordinates in encrypted `MessageLocation`; fall back from OBS `/original` 404 to the default variant; isolate request signing onto a dedicated LTSM runtime with abort/reset epoch synchronization in `e2ee.Manager`; scope `obsTokenCache` per client; and classify expired LF1/JQ email login polls (`10052`/`410`) while preserving long-poll timeouts ([#43](https://github.com/kongesque/line-cli/pull/43)).
-- **Logout & auth diagnostics:** Surface safe bounded `LogoutReason` labels (including `TalkException 7` `NOT_AVAILABLE_USER`) and safe `QRError` reasons on login failures, and retain local credentials when `logoutV2` returns a bare HTTP 401/403 ([#43](https://github.com/kongesque/line-cli/pull/43)).
+- Handle explicit HTTP 200/400 group Letter Sealing rejections for member limits
+  or settings. Plaintext fallback requires an explicit lack of Letter Sealing
+  support and is blocked by `--require-e2ee`.
+  ([#39](https://github.com/kongesque/line-cli/pull/39), [#43](https://github.com/kongesque/line-cli/pull/43))
+- Register group keys using LINE's authoritative member key set. Stale saved
+  credentials cannot rotate the group key. Read-only key fetches now retry
+  transient failures with bounded backoff and a cooldown. JSON errors identify
+  member-count mismatches and rejected recipient keys. Mutations are attempted
+  once. ([#43](https://github.com/kongesque/line-cli/pull/43))
+- `line watch` handles stream opens, empty pings, reconnect requests, and LINE
+  exceptions. Encrypted locations accept quoted coordinates, and OBS downloads
+  try the default variant when `/original` returns 404.
+  ([#43](https://github.com/kongesque/line-cli/pull/43))
+- Isolate LTSM request signing, recover from runtime aborts, bound native key
+  and channel caches, and release temporary group-key handles. OBS token
+  caches are scoped to each client. ([#43](https://github.com/kongesque/line-cli/pull/43))
+- Explain known LINE logout and QR PIN failures with safe messages. Recognize
+  expired email login polls and preserve the long-poll timeout.
+  ([#43](https://github.com/kongesque/line-cli/pull/43))
+- Clarify standalone Windows installation, `PATH`, and Smart App Control
+  troubleshooting. ([#36](https://github.com/kongesque/line-cli/pull/36))
 
 ## [0.7.0] - 2026-11-16
 
@@ -233,7 +290,8 @@ agents a read-only switch.
 
 For earlier versions, see [GitHub Releases](https://github.com/kongesque/line-cli/releases).
 
-[Unreleased]: https://github.com/kongesque/line-cli/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/kongesque/line-cli/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/kongesque/line-cli/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/kongesque/line-cli/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/kongesque/line-cli/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/kongesque/line-cli/compare/v0.4.0...v0.5.0
