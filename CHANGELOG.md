@@ -8,8 +8,7 @@ and the documentation at your installed version's tag.
 
 ## [0.8.0] - 2026-12-03
 
-This is the last feature release using the LINE for Chrome transport. The
-release also improves watch and Letter Sealing reliability, expands contact
+This release improves watch and Letter Sealing reliability, expands contact
 management, and adds a multilingual documentation website.
 
 ### Upgrade notes
@@ -21,10 +20,11 @@ management, and adds a multilingual documentation website.
   to remove local credentials without contacting LINE. If revocation cannot be
   confirmed, such as after a bare HTTP 401/403 or a network failure, the CLI
   keeps the saved credentials.
-- LINE for Chrome ends on 2027-01-26. The READMEs link to the official notice in
-  all four languages. The text `line doctor` report shows the date beforehand.
-  Starting that day in UTC, it identifies the shutdown when the sign-in check
-  would otherwise report a generic connection failure.
+- In a terminal, `line doctor` shows the shutdown date beforehand and asks
+  you to update. Starting that day in UTC, it identifies the shutdown when
+  the sign-in check would otherwise report a generic connection failure.
+
+> **Heads-up:** LINE ends LINE for Chrome on 2027-01-26. 0.8 is the last release on the Chrome transport; the next release moves to LEGY and will require logging in again. See [#46](https://github.com/kongesque/line-cli/issues/46).
 
 ### Added
 
