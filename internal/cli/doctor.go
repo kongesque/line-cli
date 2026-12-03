@@ -81,9 +81,10 @@ func (a *App) doctorCommand(args []string) error {
 	}
 	defer restore()
 	a.errorStage = "preparation"
+	showChromeNotice := a.StdoutIsTerminal && !*jsonOutput && !a.JSONErrors
 	st := &doctorState{
 		offline:         *offline,
-		showChromeEnded: !*jsonOutput && !a.Manager.Now().Before(lineChromeEnd),
+		showChromeEnded: showChromeNotice && !a.Manager.Now().Before(lineChromeEnd),
 	}
 	checks := []doctorCheck{a.doctorVersion(st), a.doctorInstall()}
 	checks = append(checks, a.doctorSession(st)...)
@@ -98,7 +99,7 @@ func (a *App) doctorCommand(args []string) error {
 	if *jsonOutput {
 		err = a.json(report)
 	} else {
-		err = a.renderDoctor(report, !st.showChromeEnded)
+		err = a.renderDoctor(report, showChromeNotice && !st.showChromeEnded)
 	}
 	if err != nil {
 		return err
@@ -115,7 +116,7 @@ func (a *App) renderDoctor(r doctorReport, showChromeEndDate bool) error {
 		return err
 	}
 	if showChromeEndDate {
-		if _, err := fmt.Fprintf(a.Out, "Warning: This version depends on LINE for Chrome, which ends on %s.\n", lineChromeEnd.Format(time.DateOnly)); err != nil {
+		if _, err := fmt.Fprintf(a.Out, "Warning: This version depends on LINE for Chrome, which ends on %s. Update line-cli before then.\n", lineChromeEnd.Format(time.DateOnly)); err != nil {
 			return err
 		}
 	}
@@ -368,7 +369,7 @@ func (a *App) doctorAuth(st *doctorState) doctorCheck {
 		c.Status, c.Message = doctorFail, "Session storage failed during the check ("+session.StorageReason(err)+")"
 		c.NextStep = "Run line auth status --check --json."
 	case st.showChromeEnded:
-		c.Status, c.Message, c.NextStep = doctorWarn, "LINE for Chrome has ended", "Run line update --check to look for a newer version."
+		c.Status, c.Message, c.NextStep = doctorWarn, "LINE has ended the Chrome service", "Update line-cli. Run line update --check for upgrade steps."
 	default:
 		c.Status, c.Message, c.NextStep = doctorWarn, "Could not reach LINE", "Check your connection and try again."
 	}

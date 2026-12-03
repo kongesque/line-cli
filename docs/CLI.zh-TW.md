@@ -1269,9 +1269,8 @@ line doctor --json
 此指令會檢查已安裝的版本與 `PATH` 上的其他副本、本機儲存、已儲存的工作階段、LINE 是否接受
 該工作階段、Letter Sealing 金鑰、時鐘誤差與 watcher，並針對有問題的項目建議下一步。
 
-文字報告會提醒你 LINE for Chrome 將於 2027 年 1 月 26 日終止服務。
-從當天起（以 UTC 為準），若登入檢查原本會顯示「Could not reach LINE」，就會改為顯示 LINE for Chrome 已終止服務。
-這項通知只會顯示在文字報告中。
+在終端機執行 `line doctor` 時，指令會提醒你 LINE for Chrome 將於 2027 年 1 月 26 日終止服務，並請你在這之前更新 line-cli。
+從當天起（以 UTC 為準），若登入檢查原本會顯示「Could not reach LINE」，指令會顯示 LINE 已終止 Chrome 服務，並請你更新 line-cli。
 
 每項檢查都會以固定的 ID 回報 `pass`、`warn`、`fail` 或 `skipped`：`version`、`install`、
 `storage`、`session`、`line_auth`、`e2ee_keys`、`clock` 與 `watch`。只有在檢查失敗時，

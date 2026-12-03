@@ -346,8 +346,8 @@ func TestDoctorValidation(t *testing.T) {
 
 func TestDoctorChromeShutdown(t *testing.T) {
 	const (
-		upcoming = "LINE for Chrome, which ends on 2027-01-26"
-		ended    = "LINE for Chrome has ended"
+		upcoming = "LINE for Chrome, which ends on 2027-01-26. Update line-cli before then."
+		ended    = "LINE has ended the Chrome service"
 		generic  = "Could not reach LINE"
 	)
 	for _, tt := range []struct {
@@ -364,29 +364,50 @@ func TestDoctorChromeShutdown(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newDoctorFixture(t)
+			f.app.StdoutIsTerminal = true
 			f.app.Manager.Now = func() time.Time { return tt.at }
 			f.api.profileErr = tt.profileErr
 			if err := f.app.Run([]string{"doctor"}); err != nil {
 				t.Fatal(err)
 			}
 			if out := f.out.String(); !strings.Contains(out, tt.want) || strings.Contains(out, tt.absent) ||
-				(!tt.at.Before(lineChromeEnd) && strings.Contains(out, upcoming)) {
+				(!tt.at.Before(lineChromeEnd) && strings.Contains(out, upcoming)) ||
+				(tt.want == ended && !strings.Contains(out, "Update line-cli. Run line update --check")) {
 				t.Fatalf("human report %q, want %q and no %q", out, tt.want, tt.absent)
 			}
 			_, checks, err := f.report(t)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if out := f.out.String() + f.diag.String(); strings.Contains(out, "LINE for Chrome") {
+			if out := f.out.String() + f.diag.String(); strings.Contains(out, "Chrome") {
 				t.Fatalf("JSON included the shutdown notice: %q", out)
 			}
 			if tt.profileErr != nil && checks["line_auth"].Message != generic {
 				t.Fatalf("JSON sign-in message = %q, want %q", checks["line_auth"].Message, generic)
 			}
+			for _, run := range []struct {
+				terminal bool
+				args     []string
+			}{
+				{false, []string{"doctor"}},
+				{true, []string{"--error-format=json", "doctor"}},
+			} {
+				f.app.StdoutIsTerminal = run.terminal
+				f.out.Reset()
+				f.diag.Reset()
+				if err := f.app.Run(run.args); err != nil {
+					t.Fatal(err)
+				}
+				if out := f.out.String(); strings.Contains(out, "Chrome") ||
+					(tt.profileErr != nil && !strings.Contains(out, generic)) {
+					t.Fatalf("script report %q for %v", out, run.args)
+				}
+			}
 		})
 	}
 
 	f := newDoctorFixture(t)
+	f.app.StdoutIsTerminal = true
 	f.app.Manager.Now = func() time.Time { return lineChromeEnd.Add(-time.Second) }
 	f.app.Manager.NewClient = func(string) session.API { t.Fatal("offline doctor contacted LINE"); return nil }
 	if err := f.app.Run([]string{"doctor", "--offline"}); err != nil || !strings.Contains(f.out.String(), upcoming) {
