@@ -2,8 +2,10 @@
 
 ## Project
 
-A standalone Go CLI for a personal LINE account. It identifies as a LINE Chrome
-Extension client, so logging in can replace an existing Chrome-style session.
+A standalone Go CLI for a personal LINE account. New sign-ins use LEGY as a
+secondary Android device, which may sign out another session of that kind.
+`--transport chrome` signs in as a LINE Chrome Extension client until LINE ends
+that service on 2027-01-26; saved sessions keep their transport.
 This repository contains no Matrix connector or homeserver integration.
 
 ## Build and checks
