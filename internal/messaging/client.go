@@ -86,7 +86,7 @@ type Client struct {
 }
 
 func New(manager *session.Manager) (*Client, error) {
-	return newClient(manager, func() (Crypto, error) { return e2ee.NewManager() })
+	return newClient(manager, nil)
 }
 
 func newClient(manager *session.Manager, factory func() (Crypto, error)) (*Client, error) {
@@ -104,6 +104,9 @@ func newClient(manager *session.Manager, factory func() (Crypto, error)) (*Clien
 	if len(s.ExportedKeys) == 0 {
 		c.keyError = errors.New("saved Letter Sealing keys are missing; run line login")
 		return c, nil
+	}
+	if factory == nil {
+		factory = func() (Crypto, error) { return e2ee.NewManagerForKeys(s.ExportedKeys) }
 	}
 	c.crypto, err = factory()
 	if err == nil {

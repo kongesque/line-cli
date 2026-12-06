@@ -105,7 +105,7 @@ func (m *Manager) refresh(ctx context.Context, s *State, api API) (API, error) {
 		return nil, err
 	}
 	*s = next
-	return m.NewClient(s.AccessToken), nil
+	return m.ClientFor(s.AccessToken, s.Transport), nil
 }
 
 func waitRefresh(ctx context.Context, delay time.Duration) error {

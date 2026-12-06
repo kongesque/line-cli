@@ -396,7 +396,7 @@ func (a *App) doctorKeys(s *session.State) doctorCheck {
 	load := a.LoadKeys
 	if load == nil {
 		load = func(keys map[string]string) error {
-			m, err := e2ee.NewManager()
+			m, err := e2ee.NewManagerForKeys(keys)
 			if err != nil {
 				return err
 			}

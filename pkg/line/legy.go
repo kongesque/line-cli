@@ -98,6 +98,12 @@ const (
 
 func (c *Client) legy() bool { return c.Transport == TransportLEGY }
 
+// SetTransport selects the transport for later requests.
+func (c *Client) SetTransport(t Transport) { c.Transport = t }
+
+// UsesLEGY reports whether the client speaks LEGY.
+func (c *Client) UsesLEGY() bool { return c.legy() }
+
 func (c *Client) device() DeviceProfile {
 	if c.Device.Name != "" {
 		return c.Device
