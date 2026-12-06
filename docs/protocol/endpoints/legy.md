@@ -96,3 +96,9 @@ against the LTSM runtime in `pkg/ltsm/unsalted_crosscheck_test.go`.
 - Whether saved-certificate rejection on LEGY returns the same
   `VERIFICATION_FAILED` (code 2) as an empty certificate. Only the
   empty-certificate case falls back to a PIN.
+- beeper/line and linejs moved their operation streams to HTTP/2
+  `/PUSH/1/subs`. line-cli keeps `/SYNC4` long polls, pacing replies that make
+  no progress. Its global and individual sync cursors restart at zero with
+  each stream, which `line watch` reopens every 30 seconds.
+- `issueChannelToken` may return the token in field 1 instead of field 5;
+  beeper/line falls back to field 1, line-cli reads only field 5.
