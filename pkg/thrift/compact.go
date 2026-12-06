@@ -41,6 +41,13 @@ const (
 	compactVersion    byte = 0x01
 
 	maxNestingDepth = 64
+
+	// maxValues bounds the values one decode may allocate, so a small
+	// hostile reply (for example a list of empty structs) cannot expand into
+	// gigabytes of maps. LINE replies line-cli reads stay far below it.
+	maxValues = 1 << 20
+	// maxPrealloc caps capacity reserved from an untrusted collection size.
+	maxPrealloc = 1024
 )
 
 // ErrMalformed marks input that is not valid compact-protocol data.
@@ -445,8 +452,27 @@ func toInt64(v any) (int64, bool) {
 // --- reader ---
 
 type reader struct {
-	data []byte
-	pos  int
+	data   []byte
+	pos    int
+	values int
+}
+
+// spend charges n decoded values against the budget.
+func (r *reader) spend(n uint64) error {
+	if n > maxValues || uint64(r.values)+n > maxValues {
+		return fmt.Errorf("%w: too many values", ErrMalformed)
+	}
+	r.values += int(n)
+	return nil
+}
+
+// minWireSize is the fewest bytes one encoded value of t can occupy.
+func minWireSize(t Type) uint64 {
+	switch t {
+	case TypeDouble:
+		return 8
+	}
+	return 1
 }
 
 // ReadMessage decodes a compact-protocol message. An exception message is
@@ -530,6 +556,9 @@ func (r *reader) bytes() ([]byte, error) {
 func (r *reader) readStruct(depth int) (Struct, error) {
 	if depth > maxNestingDepth {
 		return nil, fmt.Errorf("%w: nesting too deep", ErrMalformed)
+	}
+	if err := r.spend(1); err != nil {
+		return nil, err
 	}
 	out := make(Struct)
 	var last int16
@@ -649,11 +678,13 @@ func (r *reader) readValue(t Type, depth int) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		// Every element occupies at least one byte.
-		if size > r.remaining() {
+		if size > r.remaining()/minWireSize(et) {
 			return nil, fmt.Errorf("%w: collection size %d exceeds input", ErrMalformed, size)
 		}
-		items := make([]any, 0, size)
+		if err := r.spend(size); err != nil {
+			return nil, err
+		}
+		items := make([]any, 0, min(size, maxPrealloc))
 		for range size {
 			v, err := r.readValue(et, depth+1)
 			if err != nil {
@@ -682,10 +713,13 @@ func (r *reader) readValue(t Type, depth int) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		if size > r.remaining()/2 {
+		if size > r.remaining()/(minWireSize(kt)+minWireSize(vt)) {
 			return nil, fmt.Errorf("%w: map size %d exceeds input", ErrMalformed, size)
 		}
-		entries := make([]MapEntry, 0, size)
+		if err := r.spend(2 * size); err != nil {
+			return nil, err
+		}
+		entries := make([]MapEntry, 0, min(size, maxPrealloc))
 		for range size {
 			k, err := r.readValue(kt, depth+1)
 			if err != nil {

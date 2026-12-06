@@ -2,6 +2,7 @@ package thrift
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"math"
@@ -106,4 +107,21 @@ func FuzzReadMessage(f *testing.F) {
 	f.Fuzz(func(t *testing.T, data []byte) {
 		_, _, _, _ = ReadMessage(data)
 	})
+}
+
+func TestReadBoundsValueCount(t *testing.T) {
+	// A list of 2M empty structs fits in ~2 MiB of input.
+	const n = 2 << 20
+	data := []byte{0x19, 0xfc}
+	var tmp [10]byte
+	data = append(data, tmp[:binary.PutUvarint(tmp[:], n)]...)
+	data = append(data, make([]byte, n)...)
+	data = append(data, 0)
+	if _, err := ReadStruct(data); !errors.Is(err, ErrMalformed) {
+		t.Fatalf("err = %v", err)
+	}
+	// Doubles need eight bytes each.
+	if _, err := ReadStruct([]byte{0x19, 0xf7, 0x10, 1, 2, 3, 4, 5, 6, 7, 8}); !errors.Is(err, ErrMalformed) {
+		t.Fatalf("double list err = %v", err)
+	}
 }

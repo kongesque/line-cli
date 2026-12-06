@@ -617,7 +617,7 @@ func fromThrift(t *schemaType, v any, path string) (any, error) {
 		if !ok {
 			return bad()
 		}
-		out := make(map[string]any, len(t.st.fields))
+		out := make(map[string]any, min(len(st), len(t.st.fields)))
 		for id, fv := range st {
 			f, known := t.st.byID[id]
 			if !known {
