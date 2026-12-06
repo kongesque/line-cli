@@ -1366,6 +1366,10 @@ line doctor --json
 It checks the installed version and any other copies on `PATH`, local storage,
 the saved session, whether LINE accepts it, your Letter Sealing keys, clock
 skew, and the watcher, and suggests a next step for anything that's wrong.
+With `--json`, the `line_auth` check also reports when the access token was
+issued (`token_issued_at`) and when line-cli will refresh it (`refresh_due`),
+in UTC. On LEGY, `next_access_header` is `seen` or `absent`: whether LINE's
+response carried an `x-line-next-access` header. Token values are never shown.
 
 In a terminal, `line doctor` warns that LINE for Chrome ends on 2027-01-26
 and tells you to update line-cli before then. From that date in UTC, a sign-in

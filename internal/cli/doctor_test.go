@@ -49,7 +49,10 @@ type doctorAPI struct {
 	profileErr    error
 	server, local time.Time
 	calls         int
+	nextAccess    bool
 }
+
+func (f *doctorAPI) NextAccessHeaderSeen() bool { return f.nextAccess }
 
 func (f *doctorAPI) GetProfileContext(context.Context) (*line.Profile, error) {
 	f.calls++
@@ -444,5 +447,35 @@ func TestDoctorLEGYSessionHasNoChromeNotice(t *testing.T) {
 	_ = f.app.Run([]string{"doctor"})
 	if out := f.out.String(); strings.Contains(out, "Chrome") {
 		t.Fatalf("invalidated LEGY session report = %q", out)
+	}
+}
+
+func TestDoctorReportsTokenTimingWithoutValues(t *testing.T) {
+	f := newDoctorFixture(t)
+	f.store.state.TokenIssueTimeEpochSec = "1796588446"
+	f.store.state.DurationUntilRefreshSec = "367582"
+	_, checks, _ := f.report(t)
+	d := checks["line_auth"].Details
+	if d["token_issued_at"] != "2026-12-06T20:20:46Z" || d["refresh_due"] != "2026-12-11T02:26:38Z" {
+		t.Fatalf("timing = %v", d)
+	}
+	if _, ok := d["next_access_header"]; ok {
+		t.Fatalf("gateway session reported LEGY header details: %v", d)
+	}
+	for _, secret := range []string{secretToken, secretMID, secretKey} {
+		if strings.Contains(f.out.String(), secret) {
+			t.Fatal("report leaked a credential")
+		}
+	}
+
+	for _, seen := range []bool{false, true} {
+		f := newDoctorFixture(t)
+		f.store.state.Transport = line.TransportLEGY
+		f.api.nextAccess = seen
+		_, checks, _ := f.report(t)
+		want := map[bool]string{false: "absent", true: "seen"}[seen]
+		if got := checks["line_auth"].Details["next_access_header"]; got != want {
+			t.Fatalf("next_access_header = %q, want %q", got, want)
+		}
 	}
 }

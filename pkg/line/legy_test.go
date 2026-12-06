@@ -523,3 +523,28 @@ func TestLEGYLogoutUsesLogoutZ(t *testing.T) {
 		t.Fatalf("already logged out = %v", err)
 	}
 }
+
+func TestLEGYRecordsNextAccessHeaderPresenceOnly(t *testing.T) {
+	c := NewClient("synthetic-token")
+	c.Transport = TransportLEGY
+	headers := []http.Header{{}, {"X-Line-Next-Access": []string{"synthetic-next"}}}
+	call := 0
+	c.HTTPClient = &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		out, err := thrift.WriteMessage("getProfile", thrift.MessageReply, 0, success(thrift.TypeStruct, []thrift.Field{{ID: 1, Type: thrift.TypeString, Value: "u-self"}}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		h := headers[call]
+		call++
+		return &http.Response{StatusCode: 200, Header: h, Body: io.NopCloser(bytes.NewReader(out))}, nil
+	})}
+	if _, err := c.GetProfileContext(context.Background()); err != nil || c.NextAccessHeaderSeen() {
+		t.Fatalf("first call: err %v, seen %t", err, c.NextAccessHeaderSeen())
+	}
+	if _, err := c.GetProfileContext(context.Background()); err != nil || !c.NextAccessHeaderSeen() {
+		t.Fatalf("second call: err %v, seen %t", err, c.NextAccessHeaderSeen())
+	}
+	if c.AccessToken != "synthetic-token" {
+		t.Fatal("x-line-next-access replaced the access token")
+	}
+}

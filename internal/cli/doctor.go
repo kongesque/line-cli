@@ -60,6 +60,8 @@ type doctorState struct {
 	showChromeEnded bool
 	// legy is true when the saved session does not use LINE for Chrome.
 	legy bool
+	// nextAccess is "seen" or "absent" once a LEGY check reached LINE.
+	nextAccess string
 }
 
 func (a *App) doctorCommand(args []string) error {
@@ -352,7 +354,37 @@ func (a *App) doctorSession(st *doctorState) []doctorCheck {
 		return []doctorCheck{storage, saved, auth, keys}
 	}
 	auth = a.doctorAuth(st)
+	a.doctorTokenTiming(st, &auth)
 	return []doctorCheck{storage, saved, auth, keys}
+}
+
+// doctorTokenTiming reports when the access token was issued and when line-cli
+// will refresh it, read after the check because the check itself may refresh.
+// Only times are reported, never token values.
+func (a *App) doctorTokenTiming(st *doctorState, c *doctorCheck) {
+	s, err := a.Manager.Store.Load()
+	if err != nil || s == nil || s.AccessToken == "" {
+		return
+	}
+	details := map[string]string{}
+	if epoch, err := strconv.ParseInt(s.TokenIssueTimeEpochSec, 10, 64); err == nil && epoch > 0 && epoch < 253402300800 {
+		details["token_issued_at"] = time.Unix(epoch, 0).UTC().Format(time.RFC3339)
+	}
+	if due := s.RefreshDeadline(); !due.IsZero() {
+		details["refresh_due"] = due.UTC().Format(time.RFC3339)
+	}
+	if st.nextAccess != "" {
+		details["next_access_header"] = st.nextAccess
+	}
+	if len(details) == 0 {
+		return
+	}
+	if c.Details == nil {
+		c.Details = map[string]string{}
+	}
+	for k, v := range details {
+		c.Details[k] = v
+	}
 }
 
 func (a *App) doctorAuth(st *doctorState) doctorCheck {
@@ -365,6 +397,12 @@ func (a *App) doctorAuth(st *doctorState) doctorCheck {
 			ResponseClock() (time.Time, time.Time, bool)
 		}); ok {
 			st.server, st.local, st.clockOK = clock.ResponseClock()
+		}
+		if header, ok := api.(interface{ NextAccessHeaderSeen() bool }); ok && st.legy {
+			st.nextAccess = "absent"
+			if header.NextAccessHeaderSeen() {
+				st.nextAccess = "seen"
+			}
 		}
 		return err
 	})

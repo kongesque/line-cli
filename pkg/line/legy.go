@@ -222,6 +222,7 @@ func (c *Client) callLEGY(ctx context.Context, call legyCall, exceptionName stri
 		return nil, requestFailure("transport", err)
 	}
 	c.recordClock(resp.Header)
+	c.recordNextAccess(resp.Header)
 	respBody, err := readResponseBody(resp, maxRPCResponseBytes)
 	if err != nil {
 		return nil, requestFailure("response_read", err)

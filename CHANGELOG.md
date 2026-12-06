@@ -14,7 +14,8 @@ and the documentation at your installed version's tag.
   LINE for Chrome remains the default for now. Sessions keep the transport
   they signed in with, so a LINE for Chrome session needs a new sign-in to use
   LEGY. See [LEGY transport](docs/CLI.md#legy-transport).
-- `line doctor` reports the session's transport.
+- `line doctor` reports the session's transport. `line doctor --json` also
+  reports when the access token was issued and when it will be refreshed.
 - `LINE_CLI_LEGY_APP_VERSION` overrides the LINE app version that LEGY
   sessions report, in case LINE stops accepting the built-in version before a
   line-cli update.
