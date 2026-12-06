@@ -262,11 +262,15 @@ the default for `line login`; `--transport` overrides the variable.
   name, and `line contacts --mid` reports it as unavailable. `line watch`
   long-polls LEGY instead of using the Chrome event stream. `line doctor`
   reports the transport, and on LEGY the LINE app version, under `session`.
+  LEGY responses carry no `Date` header, so `line doctor` skips the clock
+  check, and it doesn't show the LINE for Chrome shutdown notice for LEGY
+  sessions.
 - **App version.** LEGY sessions identify as LINE for Android 26.6.2. If LINE
   stops accepting that version before a line-cli update, set
   `LINE_CLI_LEGY_APP_VERSION` to a current version such as `26.7.1` for every
   command. A value that isn't `MAJOR.MINOR.PATCH` stops the command before it
-  contacts LINE. LINE for Chrome sessions ignore it.
+  contacts LINE, on either transport. LINE for Chrome sessions ignore a valid
+  value.
 - **Keys.** On LEGY, Letter Sealing keys are stored in the session as raw key
   pairs and handled in Go, without the LINE for Chrome crypto runtime.
 
@@ -1116,7 +1120,8 @@ saved credentials when needed.
 
 Only an explicit sign-out signal from LINE's servers invalidates the saved
 session. Token expiry, a generic HTTP 401 or 403, a rejected refresh, or a
-network failure alone don't. A sign-out signal doesn't necessarily tell you
+network failure alone don't. On LEGY, a refresh that LINE rejects as
+`INVALID_REQUEST` is such a sign-out signal. A sign-out signal doesn't necessarily tell you
 whether another client replaced the session. If storage fails after a token
 change, further requests stop, because the CLI can't be sure the new token was
 saved.
@@ -1371,8 +1376,8 @@ issued (`token_issued_at`) and when line-cli will refresh it (`refresh_due`),
 in UTC. On LEGY, `next_access_header` is `seen` or `absent`: whether LINE's
 response carried an `x-line-next-access` header. Token values are never shown.
 
-In a terminal, `line doctor` warns that LINE for Chrome ends on 2027-01-26
-and tells you to update line-cli before then. From that date in UTC, a sign-in
+For a LINE for Chrome session, `line doctor` in a terminal warns that LINE
+for Chrome ends on 2027-01-26 and tells you to update line-cli before then. From that date in UTC, a sign-in
 check that would report “Could not reach LINE” says LINE has ended the Chrome
 service and tells you to update line-cli.
 
