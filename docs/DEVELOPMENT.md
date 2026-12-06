@@ -221,6 +221,11 @@ inspect history and obtain retry authorization. `LINE_CLI_LIVE_SECURITY_TEXT_ID`
 can reference a confirmed text receipt for an authorized file-only retry.
 The test checks envelopes in memory and emits only status/allowlisted diagnostics.
 
+Each test uses the saved session's transport. On LEGY, the inspectors decode
+compact-Thrift calls into the gateway's JSON shape with
+`line.DecodeLEGYRequest`, so the same envelope checks apply, and
+`LINE_CLI_LEGY_APP_VERSION` is honored as in the CLI.
+
 Any future live mutation test must likewise have explicit authorization for its
 recipient, content, and actions. Do not print credentials, private message data, encrypted chunks,
 or raw server bodies.

@@ -1,12 +1,15 @@
 package line
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/kongesque/line-cli/pkg/thrift"
 )
 
 // Gateway methods line-cli defines but does not serve over LEGY. They are
@@ -86,5 +89,50 @@ func TestLEGYSchemaNamesMatchStructs(t *testing.T) {
 				t.Errorf("schema %s.%s has no matching JSON field in %s", name, f.name, rt.Name())
 			}
 		}
+	}
+}
+
+func TestDecodeLEGYRequestMatchesGatewayArguments(t *testing.T) {
+	schema, err := loadLEGYSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg := &Message{
+		To: "u-peer", ContentType: 0, ContentMetadata: map[string]string{"e2eeVersion": "2"},
+		Chunks: []string{"AAEC", "AwQF"}, RelatedMessageID: "777", MessageRelationType: 3,
+	}
+	fields, err := encodeLEGYArgs(schema.methods["TalkService/sendMessage"], []any{41, msg})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := thrift.WriteCall("sendMessage", fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	method, args, err := DecodeLEGYRequest("/S4", body)
+	if err != nil || method != "sendMessage" || len(args) != 2 {
+		t.Fatalf("method=%q args=%d err=%v", method, len(args), err)
+	}
+	var got Message
+	if string(args[0]) != "41" || json.Unmarshal(args[1], &got) != nil {
+		t.Fatalf("args = %s", args)
+	}
+	if got.To != msg.To || !reflect.DeepEqual(got.Chunks, msg.Chunks) || got.ContentMetadata["e2eeVersion"] != "2" || got.RelatedMessageID != "777" || got.MessageRelationType != 3 {
+		t.Fatalf("message = %+v", got)
+	}
+
+	// Routed login calls decode only on their own path.
+	login, err := thrift.WriteCall("loginV2", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := DecodeLEGYRequest("/api/v4p/rs", login); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := DecodeLEGYRequest("/AS4", login); err == nil {
+		t.Fatal("loginV2 decoded on the AuthService path")
+	}
+	if _, _, err := DecodeLEGYRequest("/S4", []byte{0x82}); err == nil {
+		t.Fatal("truncated body decoded")
 	}
 }

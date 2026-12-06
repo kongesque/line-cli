@@ -676,3 +676,46 @@ func fromThrift(t *schemaType, v any, path string) (any, error) {
 	}
 	return bad()
 }
+
+// DecodeLEGYRequest decodes a LEGY call posted to path into its method name
+// and gateway-style positional JSON arguments: IDL field names, i64 values as
+// decimal strings, and binary as base64. Absent arguments are null. Opt-in
+// live tests use it to inspect sealed envelopes the same way on both
+// transports; ordinary requests never call it.
+func DecodeLEGYRequest(path string, body []byte) (string, []json.RawMessage, error) {
+	schema, err := loadLEGYSchema()
+	if err != nil {
+		return "", nil, err
+	}
+	method, msgType, args, err := thrift.ReadMessage(body)
+	if err != nil {
+		return "", nil, err
+	}
+	if msgType != thrift.MessageCall {
+		return "", nil, fmt.Errorf("%w: message type %d is not a call", errLEGYSchema, msgType)
+	}
+	var m *schemaMethod
+	for service, svc := range legyServices {
+		key := service + "/" + method
+		route, routed := legyRoutes[key]
+		if routed && route.path == path || !routed && svc.path == path {
+			m = schema.methods[key]
+			break
+		}
+	}
+	if m == nil {
+		return "", nil, fmt.Errorf("%w: %s on %s is not in the schema", errLEGYSchema, method, path)
+	}
+	decoded, err := fromThrift(&schemaType{kind: kindStruct, st: m.args}, args, method)
+	if err != nil {
+		return "", nil, err
+	}
+	values := decoded.(map[string]any)
+	out := make([]json.RawMessage, len(m.args.fields))
+	for i, f := range m.args.fields {
+		if out[i], err = json.Marshal(values[f.name]); err != nil {
+			return "", nil, err
+		}
+	}
+	return method, out, nil
+}
