@@ -62,7 +62,7 @@ func isFatalLTSMError(err error) bool {
 This wraps the JS runner to perform storage init, key/channel handling, and e2ee encrypt/decrypt.
 */
 type Manager struct {
-	runner      *gen.Runner
+	runner      cryptoRunner
 	runnerEpoch uint64
 
 	mu            sync.Mutex
@@ -90,11 +90,59 @@ type Manager struct {
 	groupChannelLRU []groupChannelCacheID
 }
 
+// cryptoRunner is implemented by the LTSM runtime (LINE for Chrome sessions)
+// and the pure-Go runtime (LEGY sessions).
+type cryptoRunner interface {
+	ResetEpoch() uint64
+	KeyLoad(b64Key string) (int, error)
+	KeyGetID(keyID int) (int, error)
+	KeyGetPublic(keyID int) (string, error)
+	KeyGenerate() (int, error)
+	ReleaseGroupKey(keyID int) error
+	ReleaseChannel(channelID int) error
+	StorageInit(wrappedNonce, kdf1, kdf2 string) error
+	StorageDecrypt(ciphertext string) (string, error)
+	StorageEncrypt(plaintext string) (string, error)
+	LoginUnwrapKeyChain(serverPubB64, encryptedKeyChainB64 string) ([]gen.UnwrappedKey, error)
+	ChannelCreate(keyID int, peerPublicB64 string) (int, error)
+	ChannelUnwrapGroupSharedKey(channelID int, encryptedSharedKeyB64 string) (int, error)
+	ChannelWrapGroupSharedKey(channelID int, keyID int) (string, error)
+	ChannelEncryptV1(channelID int, plaintext string) (string, error)
+	ChannelEncryptV2(channelID int, to, from string, senderKeyID, receiverKeyID, contentType, seq int, plaintext string) (string, error)
+	ChannelDecryptV1(channelID, senderKeyID, receiverKeyID int, ciphertext string) (string, string, error)
+	ChannelDecryptV2(channelID int, to, from string, senderKeyID, receiverKeyID, contentType int, ciphertext string) (string, string, error)
+}
+
+var (
+	_ cryptoRunner = (*gen.Runner)(nil)
+	_ cryptoRunner = (*gen.GoRunner)(nil)
+)
+
+// NewManager uses the LTSM runtime that LINE for Chrome sessions need.
 func NewManager() (*Manager, error) {
 	r, err := gen.GetRunner()
 	if err != nil {
 		return nil, err
 	}
+	return newManager(r), nil
+}
+
+// NewGoManager uses the pure-Go runtime of LEGY sessions.
+func NewGoManager() *Manager {
+	return newManager(gen.GetGoRunner())
+}
+
+// NewManagerForKeys picks the runtime that can load the saved keys.
+func NewManagerForKeys(exported map[string]string) (*Manager, error) {
+	for _, key := range exported {
+		if gen.IsGoExportedKey(key) {
+			return NewGoManager(), nil
+		}
+	}
+	return NewManager()
+}
+
+func newManager(r cryptoRunner) *Manager {
 	return &Manager{
 		runner:               r,
 		runnerEpoch:          r.ResetEpoch(),
@@ -105,7 +153,7 @@ func NewManager() (*Manager, error) {
 		groupKeys:            make(map[string]map[int]int),
 		groupSessionChannels: make(map[string]map[int]map[int]int),
 		latestGroupKey:       make(map[string]int),
-	}, nil
+	}
 }
 
 // syncRunnerEpochLocked detects when the underlying LTSM Runner has reset its
