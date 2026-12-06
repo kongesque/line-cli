@@ -316,6 +316,12 @@ func (a *App) doctorSession(st *doctorState) []doctorCheck {
 	}
 
 	s, err := a.Manager.Store.Load()
+	if err == nil && s != nil && s.AccessToken != "" {
+		saved.Details = map[string]string{"transport": s.Transport.String()}
+		if s.Transport == line.TransportLEGY {
+			st.legy, st.showChromeEnded = true, false
+		}
+	}
 	switch {
 	case errors.Is(err, session.ErrNotFound) || err == nil && (s == nil || s.AccessToken == ""):
 		saved.Status, saved.Message, saved.NextStep = doctorWarn, "No saved session", "Run line login."
@@ -326,10 +332,8 @@ func (a *App) doctorSession(st *doctorState) []doctorCheck {
 		saved.Status, saved.Message, saved.NextStep = doctorFail, "The saved session was signed out by LINE", "Run line login."
 	default:
 		saved.Message = "Saved session found"
-		saved.Details = map[string]string{"transport": s.Transport.String()}
-		if s.Transport == line.TransportLEGY {
+		if st.legy {
 			saved.Message = "Saved session found (LEGY)"
-			st.legy, st.showChromeEnded = true, false
 		}
 		st.state, st.sessionReady = s, true
 	}

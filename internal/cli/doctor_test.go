@@ -437,4 +437,12 @@ func TestDoctorLEGYSessionHasNoChromeNotice(t *testing.T) {
 			t.Fatalf("session details = %v", checks["session"].Details)
 		}
 	}
+	f := newDoctorFixture(t)
+	f.store.state.Transport, f.store.state.Invalidated = line.TransportLEGY, true
+	f.app.StdoutIsTerminal = true
+	f.app.Manager.Now = func() time.Time { return lineChromeEnd.Add(-time.Hour) }
+	_ = f.app.Run([]string{"doctor"})
+	if out := f.out.String(); strings.Contains(out, "Chrome") {
+		t.Fatalf("invalidated LEGY session report = %q", out)
+	}
 }
