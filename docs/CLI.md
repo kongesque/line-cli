@@ -15,7 +15,8 @@ you through choices in a terminal, or return JSON for scripts.
 > [!IMPORTANT]
 > LINE allows one Chrome-style session at a time. Signing in with this CLI may
 > replace an existing LINE Chrome extension or another Chrome-style client
-> session.
+> session. With `--transport legy`, it signs in as a secondary Android device
+> instead; see [LEGY transport](#legy-transport).
 
 ## Get started
 
@@ -220,8 +221,8 @@ success message goes to stdout.
   numeric codes: no QR value, PIN, certificate, token, or raw server response.
 - **No Letter Sealing keys.** If LINE approves the login but returns no usable
   keys, the CLI saves no session and does not treat the account as non-E2EE.
-  LINE may already have replaced your previous Chrome-style session, and trying
-  again can replace it again. Try email login if your account has one. The
+  LINE may already have replaced your previous Chrome-style session (on LEGY,
+  another secondary-device session), and trying again can replace it again. Try email login if your account has one. The
   `Diagnostic: qrCodeLoginV2 metadata` line contains only fixed field states and
   a count: no key, token, or raw server response.
 
@@ -244,8 +245,9 @@ certificate is not repeated without it.
 
 LINE ends LINE for Chrome on 2027-01-26, and line-cli's default sign-in goes
 through LINE for Chrome. `--transport legy` signs in through LEGY, LINE's
-native endpoint, as a secondary Android device. The option is new, so for now
-LINE for Chrome remains the default. Set `LINE_CLI_TRANSPORT=legy` to make LEGY
+native endpoint, as a secondary Android device. The option is new and so far
+has been tested only against simulated LINE responses, so LINE for Chrome
+remains the default. Set `LINE_CLI_TRANSPORT=legy` to make LEGY
 the default for `line login`; `--transport` overrides the variable.
 
 - **Sign in again.** A session keeps the transport it signed in with. Sessions
@@ -255,7 +257,10 @@ the default for `line login`; `--transport` overrides the variable.
 - **Which sessions are replaced.** A LEGY sign-in doesn't use the Chrome-style
   session, so it leaves LINE for Chrome signed in. It may sign out another LINE
   session that runs as a secondary Android device.
-- **Commands.** All commands work the same on both transports. `line watch`
+- **Commands.** Commands work the same on both transports, with one known
+  difference: LEGY has no lookup for official and business account profiles.
+  If LINE leaves such an account out of your contacts, it is shown without a
+  name, and `line contacts --mid` reports it as unavailable. `line watch`
   long-polls LEGY instead of using the Chrome event stream. `line doctor`
   reports the transport under `session`.
 - **Keys.** On LEGY, Letter Sealing keys are stored in the session as raw key
@@ -305,8 +310,8 @@ this question; storage checks, headless consent, session contention, and
 protocol errors still apply.
 
 If you cancel before the new session is saved, your old local session stays.
-LINE may already have replaced the old Chrome-style session, though, and login
-is not retried automatically. If saving ends with an uncertain result, run
+LINE may already have replaced the old Chrome-style session (on LEGY, another
+secondary-device session), though, and login is not retried automatically. If saving ends with an uncertain result, run
 `line auth status --check`. Don't restore an old copy or simply log in again. A
 save that completed is still reported if a signal arrives afterwards.
 

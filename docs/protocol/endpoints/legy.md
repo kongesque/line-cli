@@ -15,7 +15,8 @@
       across transports.
 - [x] `line login --transport legy`, `LINE_CLI_TRANSPORT`, doctor, completion.
 - [ ] Authorized live validation of every command on LEGY.
-- [ ] Make LEGY the default and remove the LINE for Chrome transport before
+- [ ] Make LEGY the default before 2027-01-26.
+- [ ] Remove the LINE for Chrome transport and LTSM runtime after
       2027-01-26.
 
 Status: implemented behind `--transport legy`; all evidence is synthetic.
@@ -53,7 +54,8 @@ A declared exception becomes a `ResponseError` with the gateway's
 `{"code":10051,"message":"RESPONSE_ERROR","data":{"name","code","reason"}}`
 body and HTTP 400, so the existing classifiers apply. TalkException codes 1,
 13, 14, and 17 (authentication failed, not available/authorized session, not
-authenticated; beeper/line `c73ba0d`) use HTTP 401, and
+authenticated; beeper/line `c73ba0d`) and 119 (`MUST_REFRESH_V3_TOKEN`) use
+HTTP 401, which also marks a mutation as rejected before it ran, and
 `IsNoUsableE2EEGroupKey` excludes them.
 
 ## Endpoints
