@@ -177,3 +177,34 @@ func TestEncryptMessageRawVersionMatchesLabel(t *testing.T) {
 		t.Fatal("version 3 encrypted")
 	}
 }
+
+// failingV2Runner fails V2 encryption and fails the test if V1 is attempted.
+type failingV2Runner struct {
+	cryptoRunner
+	t *testing.T
+}
+
+func (r failingV2Runner) ChannelEncryptV2(int, string, string, int, int, int, int, string) (string, error) {
+	return "", errors.New("synthetic V2 failure")
+}
+
+func (r failingV2Runner) ChannelEncryptV1(int, string) (string, error) {
+	r.t.Fatal("V2 failure fell back to V1")
+	return "", nil
+}
+
+func TestEncryptMessageRawVersionNeverFallsBackToV1(t *testing.T) {
+	const aliceMid = "u11111111111111111111111111111111"
+	const bobMid = "u22222222222222222222222222222222"
+	alice, _, _ := goAccount(t, 1001)
+	_, _, bobPub := goAccount(t, 2002)
+	_, aliceRunnerKey, err := alice.MyKeyIDs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice.runner = failingV2Runner{cryptoRunner: alice.runner, t: t}
+	chunks, err := alice.EncryptMessageRawVersion(bobMid, aliceMid, aliceRunnerKey, bobPub, 1001, 2002, 2, 0, []byte(`{"text":"synthetic"}`))
+	if err == nil || chunks != nil {
+		t.Fatalf("V2 failure = %v, %d chunks", err, len(chunks))
+	}
+}
