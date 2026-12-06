@@ -102,7 +102,7 @@ notified the phone of a login by "the Android sub device version of LINE".
   decryption, `messages --page`/`--cursor`, `--resolve-names`, encrypted 1:1
   and group text, reply, mention, non-E2EE `--file` upload and byte-exact
   `download`, `react`/`react --remove`, `unsend`, `contacts block`/`unblock`,
-  `watch` for 12 minutes (15 events, one per action, decrypted, increasing
+  `read`, `invites accept` and `invites reject`, `watch` for 12 minutes (15 events, one per action, decrypted, increasing
   revisions, no duplicates across 30 s reopens), `TestLiveHistory`,
   `TestLiveWatch`, `TestLiveSecurityMediaFlow`.
 - Fixed: 1:1 sends ignored the negotiated `specVersion`; a V1-only peer
@@ -117,9 +117,9 @@ notified the phone of a login by "the Android sub device version of LINE".
   `INVALID_MID`). Serving `getBuddyProfile` from per-MID `getContact` cost
   12 s in `chats --details` for one name, so it was not kept; a single batch
   `getContacts` call is the candidate fix.
-- Not run: `read` (needs an incoming message), invitation accept/reject, token
-  refresh (not yet due), `logout`, encrypted file sends (both test chats
-  declare files non-E2EE).
+- Not run: token refresh (a 7-day session survival check started
+  2026-12-07), `logout`, encrypted file sends (both test chats declare files
+  non-E2EE).
 
 ## Open questions
 
