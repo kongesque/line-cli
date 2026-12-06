@@ -6,6 +6,16 @@ and the documentation at your installed version's tag.
 
 ## [Unreleased]
 
+### Added
+
+- `line login --transport legy` signs in through LEGY, LINE's native
+  endpoint, as a secondary Android device, ahead of the LINE for Chrome
+  shutdown on 2027-01-26. `LINE_CLI_TRANSPORT=legy` makes it the default.
+  LINE for Chrome remains the default for now. Sessions keep the transport
+  they signed in with, so a LINE for Chrome session needs a new sign-in to use
+  LEGY. See [LEGY transport](docs/CLI.md#legy-transport).
+- `line doctor` reports the session's transport.
+
 ## [0.8.0] - 2026-12-03
 
 This release improves watch and Letter Sealing reliability, expands contact

@@ -195,6 +195,7 @@ line send
 | `line login --headless --email ADDRESS` | Use email login with headless storage on Linux. |
 | `line login --qr-url` | Print the one-time QR value for a trusted local QR tool. |
 | `line login --force` | Skip the question before replacing a saved session. |
+| `line login --transport legy` | Sign in through LEGY as a secondary Android device instead of LINE for Chrome. See [LEGY transport](#legy-transport). |
 
 `--email` can't be combined with `--qr` or `--qr-url`, and `--require-pin` needs
 `--email`. Both QR modes need an interactive terminal for input, but stdout can
@@ -238,6 +239,27 @@ verification, you get the usual PIN.
 The certificate is never sent after a QR login, a logout, or for a different
 address, and `--require-pin` never sends it. A login that fails with the
 certificate is not repeated without it.
+
+#### LEGY transport
+
+LINE ends LINE for Chrome on 2027-01-26, and line-cli's default sign-in goes
+through LINE for Chrome. `--transport legy` signs in through LEGY, LINE's
+native endpoint, as a secondary Android device. The option is new, so for now
+LINE for Chrome remains the default. Set `LINE_CLI_TRANSPORT=legy` to make LEGY
+the default for `line login`; `--transport` overrides the variable.
+
+- **Sign in again.** A session keeps the transport it signed in with. Sessions
+  from LINE for Chrome can't move to LEGY, so run `line login --transport legy`.
+  The saved certificate and Letter Sealing keys are not reused across
+  transports.
+- **Which sessions are replaced.** A LEGY sign-in doesn't use the Chrome-style
+  session, so it leaves LINE for Chrome signed in. It may sign out another LINE
+  session that runs as a secondary Android device.
+- **Commands.** All commands work the same on both transports. `line watch`
+  long-polls LEGY instead of using the Chrome event stream. `line doctor`
+  reports the transport under `session`.
+- **Keys.** On LEGY, Letter Sealing keys are stored in the session as raw key
+  pairs and handled in Go, without the LINE for Chrome crypto runtime.
 
 <a id="saved-sessions-and-cancellation"></a>
 
