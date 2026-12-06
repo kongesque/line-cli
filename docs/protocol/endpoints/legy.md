@@ -117,9 +117,15 @@ notified the phone of a login by "the Android sub device version of LINE".
   `INVALID_MID`). Serving `getBuddyProfile` from per-MID `getContact` cost
   12 s in `chats --details` for one name, so it was not kept; a single batch
   `getContacts` call is the candidate fix.
+- A group with no shared key, whose members' keys LINE reported as E2EE
+  disabled (`getLastE2EEGroupSharedKey` not found, `getLastE2EEPublicKeys`
+  disabled), took a text send over HTTPS/TLS (`encrypted: false`,
+  `group_key_registered: false`). A file sent to a 1:1 chat that declares
+  files non-E2EE also went over HTTPS/TLS and downloaded byte-exact.
 - Not run: token refresh (a 7-day session survival check started
-  2026-12-07), `logout`, encrypted file sends (both test chats declare files
-  non-E2EE).
+  2026-12-07), `logout`, an encrypted file send (no test chat allows E2EE
+  files), and `registerE2EEGroupKey` (needs a keyless group whose members all
+  have Letter Sealing keys).
 
 ## Open questions
 
