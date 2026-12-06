@@ -17,10 +17,10 @@ func TestLoginTransportSelection(t *testing.T) {
 		want  line.Transport
 		legal bool
 	}{
-		{"default", nil, "", line.TransportChrome, true},
-		{"flag", []string{"--transport", "legy"}, "", line.TransportLEGY, true},
-		{"environment", nil, "legy", line.TransportLEGY, true},
-		{"flag overrides environment", []string{"--transport", "chrome"}, "legy", line.TransportChrome, true},
+		{"default", nil, "", line.TransportLEGY, true},
+		{"flag", []string{"--transport", "chrome"}, "", line.TransportChrome, true},
+		{"environment", nil, "chrome", line.TransportChrome, true},
+		{"flag overrides environment", []string{"--transport", "legy"}, "chrome", line.TransportLEGY, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			a, _, _, diagnostics, calls, _ := qrApp(t, "")
