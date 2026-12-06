@@ -15,6 +15,9 @@ and the documentation at your installed version's tag.
   they signed in with, so a LINE for Chrome session needs a new sign-in to use
   LEGY. See [LEGY transport](docs/CLI.md#legy-transport).
 - `line doctor` reports the session's transport.
+- `LINE_CLI_LEGY_APP_VERSION` overrides the LINE app version that LEGY
+  sessions report, in case LINE stops accepting the built-in version before a
+  line-cli update.
 
 ## [0.8.0] - 2026-12-03
 

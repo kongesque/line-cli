@@ -51,6 +51,12 @@ func (a *App) Run(args []string) (err error) {
 		}
 	}
 	a.readOnly = options.ReadOnly || envReadOnly
+	if err := a.applyLEGYAppVersion(); err != nil {
+		if a.JSONErrors {
+			return &MachineError{Detail: DescribeError(err, "validation", nil), cause: err}
+		}
+		return err
+	}
 	command := ""
 	if len(args) > 0 {
 		command = args[0]

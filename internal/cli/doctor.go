@@ -320,6 +320,11 @@ func (a *App) doctorSession(st *doctorState) []doctorCheck {
 		saved.Details = map[string]string{"transport": s.Transport.String()}
 		if s.Transport == line.TransportLEGY {
 			st.legy, st.showChromeEnded = true, false
+			version := a.Manager.LEGYAppVersion
+			if version == "" {
+				version = line.DeviceAndroidSecondary.AppVersion
+			}
+			saved.Details["app_version"] = version
 		}
 	}
 	switch {

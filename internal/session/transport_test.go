@@ -78,3 +78,25 @@ func TestChromeLoginDoesNotReuseLEGYCredentials(t *testing.T) {
 		t.Fatalf("LEGY certificate sent to Chrome: %q", f.loginCerts)
 	}
 }
+
+// versionAPI records the LEGY app version ClientFor applies.
+type versionAPI struct {
+	transportAPI
+	versions *[]string
+}
+
+func (a versionAPI) SetLEGYAppVersion(v string) { *a.versions = append(*a.versions, v) }
+
+func TestClientForAppliesLEGYAppVersionOnlyToLEGY(t *testing.T) {
+	var transports []line.Transport
+	var versions []string
+	m := testManager(&memoryStore{}, &fakeAPI{})
+	m.NewClient = func(string) API { return versionAPI{transportAPI{&fakeAPI{}, &transports}, &versions} }
+	m.ClientFor("t", line.TransportLEGY)
+	m.LEGYAppVersion = "26.7.1"
+	m.ClientFor("t", line.TransportChrome)
+	m.ClientFor("t", line.TransportLEGY)
+	if strings.Join(versions, ",") != "26.7.1" {
+		t.Fatalf("versions = %v", versions)
+	}
+}

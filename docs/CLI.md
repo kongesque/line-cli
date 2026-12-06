@@ -262,7 +262,12 @@ the default for `line login`; `--transport` overrides the variable.
   If LINE leaves such an account out of your contacts, it is shown without a
   name, and `line contacts --mid` reports it as unavailable. `line watch`
   long-polls LEGY instead of using the Chrome event stream. `line doctor`
-  reports the transport under `session`.
+  reports the transport, and on LEGY the LINE app version, under `session`.
+- **App version.** LEGY sessions identify as LINE for Android 26.6.2. If LINE
+  stops accepting that version before a line-cli update, set
+  `LINE_CLI_LEGY_APP_VERSION` to a current version such as `26.7.1` for every
+  command. A value that isn't `MAJOR.MINOR.PATCH` stops the command before it
+  contacts LINE. LINE for Chrome sessions ignore it.
 - **Keys.** On LEGY, Letter Sealing keys are stored in the session as raw key
   pairs and handled in Go, without the LINE for Chrome crypto runtime.
 

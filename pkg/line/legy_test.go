@@ -443,3 +443,45 @@ func TestLEGYOBSUsesDeviceIdentity(t *testing.T) {
 		t.Fatalf("headers = %v", got)
 	}
 }
+
+func TestLEGYAppVersionOverride(t *testing.T) {
+	for _, tt := range []struct {
+		in, want string
+		ok       bool
+	}{
+		{"", "", true},
+		{" 26.7.1 ", "26.7.1", true},
+		{"26.6", "", false},
+		{"26.6.2.1", "", false},
+		{"26.6.x", "", false},
+		{"26.6.2\tiOS", "", false},
+		{"26.6.2\r\nx-hmac: 1", "", false},
+	} {
+		got, err := ParseLEGYAppVersion(tt.in)
+		if (err == nil) != tt.ok || got != tt.want {
+			t.Errorf("ParseLEGYAppVersion(%q) = %q, %v", tt.in, got, err)
+		}
+	}
+
+	var headers http.Header
+	c := NewClient("synthetic-token")
+	c.SetTransport(TransportLEGY)
+	c.SetLEGYAppVersion("26.7.1")
+	c.HTTPClient = &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		headers = req.Header.Clone()
+		out, _ := thrift.WriteMessage("getProfile", thrift.MessageReply, 0, success(thrift.TypeStruct, []thrift.Field{{ID: 1, Type: thrift.TypeString, Value: "u-self"}}))
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(bytes.NewReader(out))}, nil
+	})}
+	if _, err := c.GetProfileContext(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := headers.Get("x-line-application"); got != "ANDROIDSECONDARY\t26.7.1\tAndroid OS\t16" {
+		t.Fatalf("x-line-application = %q", got)
+	}
+	if got := headers.Get("User-Agent"); got != "Line/26.7.1" {
+		t.Fatalf("User-Agent = %q", got)
+	}
+	if DeviceAndroidSecondary.AppVersion != "26.6.2" {
+		t.Fatal("override changed the built-in profile")
+	}
+}

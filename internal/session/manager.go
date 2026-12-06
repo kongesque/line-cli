@@ -95,6 +95,9 @@ type Manager struct {
 	NewClient func(string) API
 	// LoginTransport is the transport a new login uses.
 	LoginTransport line.Transport
+	// LEGYAppVersion, when set, replaces the LINE app version that LEGY
+	// clients report. It has no effect on LINE for Chrome clients.
+	LEGYAppVersion string
 	ExportKeys     func(context.Context, API, *line.LoginResult) (map[string]string, error)
 	// CheckSavedKeys confirms that saved Letter Sealing keys hold the account's
 	// current key before a certificate login reuses them.
@@ -131,6 +134,11 @@ func (m *Manager) ClientFor(token string, transport line.Transport) API {
 	api := m.NewClient(token)
 	if t, ok := api.(interface{ SetTransport(line.Transport) }); ok {
 		t.SetTransport(transport)
+	}
+	if transport == line.TransportLEGY && m.LEGYAppVersion != "" {
+		if v, ok := api.(interface{ SetLEGYAppVersion(string) }); ok {
+			v.SetLEGYAppVersion(m.LEGYAppVersion)
+		}
 	}
 	return api
 }

@@ -433,7 +433,7 @@ func TestDoctorLEGYSessionHasNoChromeNotice(t *testing.T) {
 			t.Fatalf("report = %q", out)
 		}
 		_, checks, _ := f.report(t)
-		if checks["session"].Details["transport"] != "legy" {
+		if d := checks["session"].Details; d["transport"] != "legy" || d["app_version"] != line.DeviceAndroidSecondary.AppVersion {
 			t.Fatalf("session details = %v", checks["session"].Details)
 		}
 	}

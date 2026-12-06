@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -66,5 +67,41 @@ func TestLoginReplacementPromptNamesTransportSession(t *testing.T) {
 				t.Fatalf("prompt = %q", got)
 			}
 		})
+	}
+}
+
+func TestLEGYAppVersionEnvironment(t *testing.T) {
+	env := func(value string) func(string) string {
+		return func(name string) string {
+			if name == LEGYAppVersionEnv {
+				return value
+			}
+			return ""
+		}
+	}
+	a, _, _, _, calls, _ := qrApp(t, "")
+	a.Getenv = env("26.6.2\tiOS")
+	a.Lock = func() (func(), error) { t.Fatal("invalid app version took the session lock"); return nil, nil }
+	a.Manager.NewClient = func(string) session.API { t.Fatal("invalid app version reached a client"); return nil }
+	err := a.Run([]string{"--error-format=json", "whoami", "--json"})
+	var machine *MachineError
+	if !errors.As(err, &machine) || machine.Detail.Code != "invalid_arguments" || machine.Detail.Stage != "validation" {
+		t.Fatalf("err = %v", err)
+	}
+	if *calls != 0 {
+		t.Fatal("invalid app version logged in")
+	}
+
+	a, _, _, _, _, _ = qrApp(t, "")
+	a.Getenv = env("26.7.1")
+	if err := a.Run([]string{"login", "--qr-url", "--transport", "legy"}); err != nil {
+		t.Fatal(err)
+	}
+	if a.Manager.LEGYAppVersion != "26.7.1" {
+		t.Fatalf("LEGYAppVersion = %q", a.Manager.LEGYAppVersion)
+	}
+	a.Getenv = env("")
+	if err := a.Run([]string{"version"}); err != nil || a.Manager.LEGYAppVersion != "" {
+		t.Fatalf("unset variable kept %q (%v)", a.Manager.LEGYAppVersion, err)
 	}
 }

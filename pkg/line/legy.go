@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/kongesque/line-cli/pkg/thrift"
@@ -96,6 +97,29 @@ const (
 	talkExceptionNotAuthenticated     = 17
 	talkExceptionMustRefreshV3Token   = 119
 )
+
+var legyAppVersionPattern = regexp.MustCompile(`^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,6}$`)
+
+// ParseLEGYAppVersion validates a LINE for Android version such as 26.6.2,
+// used when LINE stops accepting the built-in version before a release
+// updates it. Empty means the built-in version.
+func ParseLEGYAppVersion(v string) (string, error) {
+	v = strings.TrimSpace(v)
+	if v == "" || legyAppVersionPattern.MatchString(v) {
+		return v, nil
+	}
+	return "", fmt.Errorf("invalid LINE app version %q (use MAJOR.MINOR.PATCH, such as %s)", v, DeviceAndroidSecondary.AppVersion)
+}
+
+// SetLEGYAppVersion overrides the app version this client reports to LEGY.
+func (c *Client) SetLEGYAppVersion(v string) {
+	if v == "" {
+		return
+	}
+	dev := c.device()
+	dev.AppVersion = v
+	c.Device = dev
+}
 
 func (c *Client) legy() bool { return c.Transport == TransportLEGY }
 
