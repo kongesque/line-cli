@@ -7,12 +7,15 @@ import (
 	"crypto/rsa"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
+	"math"
 	"net/http"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	gen "github.com/kongesque/line-cli/pkg"
 	"github.com/kongesque/line-cli/pkg/thrift"
@@ -82,7 +85,7 @@ func TestLEGYEmailLogin(t *testing.T) {
 				}
 				return 200, success(thrift.TypeStruct, []thrift.Field{{ID: 3, Type: thrift.TypeString, Value: "verifier-1"}}), nil
 			}
-			if r.I32(1) != 1 || r.Str(9) != "verifier-2" || r.Has(10) {
+			if r.I32(1) != 1 || r.Str(9) != "verifier-2" || r.Has(10) || !r.Has(3) || !r.Has(4) {
 				t.Errorf("verifier loginV2 request = %#v", r)
 			}
 			return 200, success(thrift.TypeStruct, []thrift.Field{
@@ -203,6 +206,9 @@ func TestLEGYQRLogin(t *testing.T) {
 		}
 		switch method {
 		case "createSession":
+			if len(args) != 0 {
+				t.Errorf("createSession args = %#v", args)
+			}
 			return 200, success(thrift.TypeStruct, []thrift.Field{{ID: 1, Type: thrift.TypeString, Value: "sq-1"}}), nil
 		case "createQrCodeForSecure":
 			return 200, success(thrift.TypeStruct, []thrift.Field{
@@ -259,7 +265,7 @@ func TestLEGYQRLogin(t *testing.T) {
 	if challenge.LongPollMaxCount != 3 || challenge.LongPollIntervalSec != 30 {
 		t.Fatalf("challenge = %+v", challenge)
 	}
-	if err := c.WaitForQRScan(ctx, challenge); err != nil {
+	if err := c.waitForQRScan(ctx, challenge, noQRSleep); err != nil {
 		t.Fatal(err)
 	}
 	if err := c.VerifyQRCertificate(ctx, "sq-1", ""); !errors.Is(err, ErrQRCertificateRejected) {
@@ -288,7 +294,7 @@ func TestLEGYQRScanExpiresAndBadMetadata(t *testing.T) {
 	c := newLEGYFlowClient(t, func(*testing.T, *http.Request, string, thrift.Struct) (int, []thrift.Field, []byte) {
 		return http.StatusRequestTimeout, nil, nil
 	})
-	err := c.WaitForQRScan(context.Background(), &QRChallenge{AuthSessionID: "sq", LongPollIntervalSec: 1, LongPollMaxCount: 2})
+	err := c.waitForQRScan(context.Background(), &QRChallenge{AuthSessionID: "sq", LongPollIntervalSec: 1, LongPollMaxCount: 2}, noQRSleep)
 	if !errors.Is(err, ErrQRCodeExpired) {
 		t.Fatalf("scan = %v", err)
 	}
@@ -344,5 +350,113 @@ func TestLEGYListenSync(t *testing.T) {
 		!strings.Contains(events[1], `"revision":"11"`) || !strings.Contains(events[1], `"id":"501"`) ||
 		events[2] != "ping " || events[3] != `fullSync {"nextRevision":"500"}` {
 		t.Fatalf("events = %q", events)
+	}
+}
+
+func noQRSleep(context.Context, time.Duration) error { return nil }
+
+func TestLEGYReviewFixes(t *testing.T) {
+	ctx := context.Background()
+
+	// MUST_REFRESH_V3_TOKEN is an authoritative rejection and refresh-required.
+	c := newLEGYFlowClient(t, func(*testing.T, *http.Request, string, thrift.Struct) (int, []thrift.Field, []byte) {
+		return 200, talkException(119, "MUST_REFRESH_V3_TOKEN"), nil
+	})
+	_, err := c.SendMessageContext(ctx, 1, &Message{To: "u-peer", Text: "x"})
+	if !IsAuthoritativeRejection(err) || !IsRefreshRequired(err) || !IsAuthError(err) {
+		t.Errorf("119: rejection=%t refresh=%t", IsAuthoritativeRejection(err), IsRefreshRequired(err))
+	}
+
+	// LEGY POSTs are never replayable, and contact ID lists send syncReason 2.
+	c = newLEGYFlowClient(t, nil)
+	c.HTTPClient = &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		if req.GetBody != nil {
+			t.Error("LEGY request body is replayable")
+		}
+		body, _ := io.ReadAll(req.Body)
+		method, _, args, _ := thrift.ReadMessage(body)
+		if args.I32(1) != 2 {
+			t.Errorf("%s syncReason = %d", method, args.I32(1))
+		}
+		out, _ := thrift.WriteMessage(method, thrift.MessageReply, 0, success(thrift.TypeList, thrift.List{ElemType: thrift.TypeString, Items: []any{"u-a"}}))
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(bytes.NewReader(out))}, nil
+	})}
+	for _, call := range []func(context.Context) ([]string, error){c.GetAllContactIdsContext, c.GetBlockedContactIdsContext, c.GetBlockedRecommendationIdsContext} {
+		if ids, err := call(ctx); err != nil || len(ids) != 1 {
+			t.Errorf("ids = %v, %v", ids, err)
+		}
+	}
+
+	// A non-finite retry policy is stored as zero, so the session stays encodable.
+	c = newLEGYFlowClient(t, func(*testing.T, *http.Request, string, thrift.Struct) (int, []thrift.Field, []byte) {
+		return 200, success(thrift.TypeStruct, []thrift.Field{
+			{ID: 1, Type: thrift.TypeString, Value: "access"},
+			{ID: 3, Type: thrift.TypeStruct, Value: []thrift.Field{{ID: 3, Type: thrift.TypeDouble, Value: math.NaN()}, {ID: 4, Type: thrift.TypeDouble, Value: math.Inf(1)}}},
+		}), nil
+	})
+	tok, err := c.RefreshAccessTokenContext(ctx, "r", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := json.Marshal(tok); err != nil {
+		t.Fatalf("token is not encodable: %v", err)
+	}
+
+	// INVALID_CONTEXT on a poll is expiry: the scan retries and the PIN poll times out.
+	polls := 0
+	c = newLEGYFlowClient(t, func(*testing.T, *http.Request, string, thrift.Struct) (int, []thrift.Field, []byte) {
+		polls++
+		return 200, []thrift.Field{{ID: 1, Type: thrift.TypeStruct, Value: []thrift.Field{{ID: 1, Type: thrift.TypeI32, Value: int32(100)}}}}, nil
+	})
+	if err := c.waitForQRScan(ctx, &QRChallenge{AuthSessionID: "sq", LongPollIntervalSec: 1, LongPollMaxCount: 3}, noQRSleep); !errors.Is(err, ErrQRCodeExpired) || polls != 3 {
+		t.Errorf("scan = %v after %d polls", err, polls)
+	}
+	if err := c.WaitForQRPin(ctx, "sq"); !errors.Is(err, ErrQRPinTimeout) {
+		t.Errorf("pin = %v", err)
+	}
+
+	// Cancellation before the final QR login is not reported as dispatched.
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	_, err = newLEGYFlowClient(t, nil).CompleteQRLogin(canceled, "sq")
+	var completion *QRCompleteError
+	if !errors.As(err, &completion) || completion.Dispatched {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestLEGYListenRoutesTalkExceptionsAndPaces(t *testing.T) {
+	saved := legySyncIdleDelay
+	legySyncIdleDelay = 20 * time.Millisecond
+	defer func() { legySyncIdleDelay = saved }()
+
+	var events []string
+	c := newLEGYFlowClient(t, func(*testing.T, *http.Request, string, thrift.Struct) (int, []thrift.Field, []byte) {
+		return 200, talkException(4, "EXCESSIVE_ACCESS"), nil
+	})
+	if err := c.ListenSSE(context.Background(), 1, func(kind, data string) { events = append(events, kind) }); err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 1 || events[0] != SSEEventTalkException {
+		t.Fatalf("events = %v", events)
+	}
+
+	c = newLEGYFlowClient(t, func(*testing.T, *http.Request, string, thrift.Struct) (int, []thrift.Field, []byte) {
+		return 200, talkException(1, "AUTHENTICATION_FAILED"), nil
+	})
+	if err := c.ListenSSE(context.Background(), 1, func(string, string) {}); !IsAuthError(err) {
+		t.Fatalf("auth err = %v", err)
+	}
+
+	polls := 0
+	ctx, cancel := context.WithTimeout(context.Background(), 70*time.Millisecond)
+	defer cancel()
+	c = newLEGYFlowClient(t, func(*testing.T, *http.Request, string, thrift.Struct) (int, []thrift.Field, []byte) {
+		polls++
+		return 200, success(thrift.TypeStruct, nil), nil
+	})
+	_ = c.ListenSSE(ctx, 1, func(string, string) {})
+	if polls < 2 || polls > 5 {
+		t.Fatalf("empty replies polled %d times in 70ms", polls)
 	}
 }

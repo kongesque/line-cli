@@ -22,6 +22,7 @@ import (
 const (
 	legyQRDefaultPollCount    = 12
 	legyQRDefaultPollInterval = 30
+	legyQRInvalidContext      = 100
 )
 
 func sessionArg(sessionID string, extra ...thrift.Field) []thrift.Field {
@@ -52,7 +53,14 @@ func (c *Client) legyQRCall(ctx context.Context, method, sessionID string, wait 
 			return nil, &QRServiceError{Method: method, HTTPStatus: response.Status, Code: gatewayResponseHTTPError, StatusCode: http.StatusGone}
 		}
 		if response.code != 0 {
-			return nil, parseQREnvelope(method, response.Status, []byte(response.body), nil)
+			qrErr := parseQREnvelope(method, response.Status, []byte(response.body), nil)
+			// INVALID_CONTEXT (100) ends a long poll like 410; beeper/line
+			// PR #372 treats it as expiry.
+			var service *QRServiceError
+			if wait > 0 && errors.As(qrErr, &service) && service.ServiceCode != nil && *service.ServiceCode == legyQRInvalidContext {
+				return nil, &QRServiceError{Method: method, HTTPStatus: response.Status, Code: gatewayResponseHTTPError, StatusCode: http.StatusGone}
+			}
+			return nil, qrErr
 		}
 		return nil, &QRServiceError{Method: method, HTTPStatus: response.Status}
 	}
@@ -60,7 +68,7 @@ func (c *Client) legyQRCall(ctx context.Context, method, sessionID string, wait 
 }
 
 func (c *Client) legyBeginQRLogin(ctx context.Context) (*QRChallenge, error) {
-	reply, err := c.legyQRCall(ctx, "createSession", "", 0, []thrift.Field{{ID: 1, Type: thrift.TypeStruct, Value: []thrift.Field{}}})
+	reply, err := c.legyQRCall(ctx, "createSession", "", 0, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -92,15 +100,23 @@ func (c *Client) legyBeginQRLogin(ctx context.Context) (*QRChallenge, error) {
 	return &QRChallenge{AuthSessionID: sessionID, CallbackURL: callback, LongPollIntervalSec: interval, LongPollMaxCount: count}, nil
 }
 
-// legyWaitForQRScan repeats expired long polls up to the advertised count.
-// The server holds each poll, so no extra backoff is added.
-func (c *Client) legyWaitForQRScan(ctx context.Context, challenge *QRChallenge) error {
+// legyWaitForQRScan repeats expired long polls up to the advertised count,
+// with the gateway flow's backoff so an immediate expiry cannot spin.
+func (c *Client) legyWaitForQRScan(ctx context.Context, challenge *QRChallenge, sleep func(context.Context, time.Duration) error) error {
 	wait := time.Duration(challenge.LongPollIntervalSec) * time.Second
-	for range challenge.LongPollMaxCount {
+	delay := qrRetryInitialDelay
+	for attempt := range challenge.LongPollMaxCount {
 		_, err := c.legyQRCall(ctx, "checkQrCodeVerified", challenge.AuthSessionID, wait, sessionArg(challenge.AuthSessionID))
 		if err == nil || !isQRWrappedExpiry(err) {
 			return err
 		}
+		if attempt+1 == challenge.LongPollMaxCount {
+			break
+		}
+		if err := sleep(ctx, delay); err != nil {
+			return err
+		}
+		delay = min(delay*2, qrRetryMaxDelay)
 	}
 	return ErrQRCodeExpired
 }
@@ -148,6 +164,9 @@ func (c *Client) legyCompleteQRLogin(ctx context.Context, sessionID string) (*Lo
 	if c.qrSession == sessionID && c.qrNonce != "" {
 		method = "qrCodeLoginV2ForSecure"
 		extra = append(extra, thrift.Field{ID: 5, Type: thrift.TypeString, Value: c.qrNonce})
+	}
+	if err := ctx.Err(); err != nil {
+		return fail(false, err)
 	}
 	reply, err := c.legyQRCall(ctx, method, "", 0, sessionArg(sessionID, extra...))
 	if err != nil {
@@ -261,14 +280,7 @@ func legyTokenV3(st thrift.Struct) *TokenV3IssueResult {
 		LoginSessionID:          st.Str(5),
 		TokenIssueTimeEpochSec:  fmt.Sprint(st.I64(6)),
 	}
-	if rp := st.Struct(4); rp != nil {
-		mult, _ := rp[3].(float64)
-		jitter, _ := rp[4].(float64)
-		res.RefreshApiRetryPolicy = &RefreshApiRetryPolicy{
-			InitialDelayInMillis: fmt.Sprint(rp.I64(1)), MaxDelayInMillis: fmt.Sprint(rp.I64(2)),
-			Multiplier: mult, JitterRate: jitter,
-		}
-	}
+	res.RefreshApiRetryPolicy = legyRetryPolicy(st.Struct(4))
 	return res
 }
 

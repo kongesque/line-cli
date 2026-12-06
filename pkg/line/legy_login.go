@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -16,13 +17,13 @@ import (
 	"github.com/kongesque/line-cli/pkg/thrift"
 )
 
-// legyLoginRequest omits empty optional strings, as beeper/line does, instead
-// of sending the gateway's empty values.
+// legyLoginRequest omits an empty certificate, verifier, and secret, as
+// beeper/line does; identifier and password are always sent.
 type legyLoginRequest struct {
 	Type             int    `json:"type"`
 	IdentityProvider int    `json:"identityProvider"`
-	Identifier       string `json:"identifier,omitempty"`
-	Password         string `json:"password,omitempty"`
+	Identifier       string `json:"identifier"`
+	Password         string `json:"password"`
 	KeepLoggedIn     bool   `json:"keepLoggedIn"`
 	AccessLocation   string `json:"accessLocation"`
 	SystemName       string `json:"systemName"`
@@ -190,15 +191,27 @@ func (c *Client) legyRefreshAccessToken(ctx context.Context, refreshToken string
 		TokenIssueTimeEpochSec:  fmt.Sprint(st.I64(4)),
 		RefreshToken:            st.Str(5),
 	}
-	if rp := st.Struct(3); rp != nil {
-		mult, _ := rp[3].(float64)
-		jitter, _ := rp[4].(float64)
-		res.RefreshApiRetryPolicy = &RefreshApiRetryPolicy{
-			InitialDelayInMillis: fmt.Sprint(rp.I64(1)),
-			MaxDelayInMillis:     fmt.Sprint(rp.I64(2)),
-			Multiplier:           mult,
-			JitterRate:           jitter,
-		}
-	}
+	res.RefreshApiRetryPolicy = legyRetryPolicy(st.Struct(3))
 	return res, nil
+}
+
+// legyRetryPolicy decodes a RetryPolicy. Non-finite doubles become zero so
+// the saved session stays encodable as JSON.
+func legyRetryPolicy(rp thrift.Struct) *RefreshApiRetryPolicy {
+	if rp == nil {
+		return nil
+	}
+	finite := func(v any) float64 {
+		f, _ := v.(float64)
+		if math.IsNaN(f) || math.IsInf(f, 0) {
+			return 0
+		}
+		return f
+	}
+	return &RefreshApiRetryPolicy{
+		InitialDelayInMillis: fmt.Sprint(rp.I64(1)),
+		MaxDelayInMillis:     fmt.Sprint(rp.I64(2)),
+		Multiplier:           finite(rp[3]),
+		JitterRate:           finite(rp[4]),
+	}
 }

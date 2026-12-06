@@ -94,6 +94,7 @@ const (
 	talkExceptionNotAvailableSession  = 13
 	talkExceptionNotAuthorizedSession = 14
 	talkExceptionNotAuthenticated     = 17
+	talkExceptionMustRefreshV3Token   = 119
 )
 
 func (c *Client) legy() bool { return c.Transport == TransportLEGY }
@@ -167,6 +168,8 @@ func (c *Client) callLEGY(ctx context.Context, call legyCall, exceptionName stri
 	if err != nil {
 		return nil, err
 	}
+	// Never let a transport replay a call; a mutation is attempted once.
+	req.GetBody = nil
 	c.setClientIdentity(req, "")
 	req.Header.Set("Content-Type", "application/x-thrift")
 	req.Header.Set("Accept", "application/x-thrift")
@@ -230,7 +233,10 @@ func legyException(name string, exc thrift.Struct) error {
 	if name == "TalkException" {
 		switch code {
 		case talkExceptionAuthenticationFailed, talkExceptionNotAvailableSession,
-			talkExceptionNotAuthorizedSession, talkExceptionNotAuthenticated:
+			talkExceptionNotAuthorizedSession, talkExceptionNotAuthenticated,
+			talkExceptionMustRefreshV3Token:
+			// The server did not run the call; 401 also marks it as an
+			// authoritative rejection for mutation outcomes.
 			status = http.StatusUnauthorized
 		}
 	}
@@ -271,6 +277,14 @@ var legyRoutes = map[string]struct{ path, access string }{
 	"AuthService/confirmE2EELogin": {legyAuthPath, "-"},
 }
 
+// legyDefaultArgs fills arguments the gateway did not need. beeper/line PR
+// #372 sends syncReason 2 on these LEGY calls.
+var legyDefaultArgs = map[string][]any{
+	"TalkService/getAllContactIds":            {2},
+	"TalkService/getBlockedContactIds":        {2},
+	"TalkService/getBlockedRecommendationIds": {2},
+}
+
 // callLEGYRPC serves a gateway-style call over LEGY and returns the gateway
 // JSON envelope, so method code and its validation stay transport-neutral.
 func (c *Client) callLEGYRPC(ctx context.Context, service, method string, args []any) ([]byte, error) {
@@ -291,6 +305,9 @@ func (c *Client) callLEGYRPC(ctx context.Context, service, method string, args [
 	call := legyCall{path: svc.path, method: method}
 	if route, ok := legyRoutes[service+"/"+method]; ok {
 		call.path, call.access = route.path, route.access
+	}
+	if len(args) == 0 {
+		args = legyDefaultArgs[service+"/"+method]
 	}
 	if call.fields, err = encodeLEGYArgs(m, args); err != nil {
 		return nil, err

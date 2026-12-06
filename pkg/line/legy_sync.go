@@ -21,6 +21,10 @@ const (
 	legySyncTimeout = 180 * time.Second
 )
 
+// legySyncIdleDelay paces polls that made no progress, so a server that
+// answers at once cannot make watch spin (evex-dev/linejs#223).
+var legySyncIdleDelay = time.Second
+
 func (c *Client) legySyncClient() *http.Client {
 	client := http.Client{}
 	if c.HTTPClient != nil {
@@ -59,6 +63,14 @@ func (c *Client) legyListen(ctx context.Context, localRev int64, callback func(e
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return ctxErr
 			}
+			// A non-authentication TalkException ends the stream the way the
+			// gateway's talkException event does; authentication failures
+			// (HTTP 401) return directly for recovery.
+			var response *ResponseError
+			if errors.As(err, &response) && response.Status == http.StatusBadRequest && response.code == 10051 {
+				callback(SSEEventTalkException, response.body)
+				return nil
+			}
 			return err
 		}
 		if !opened {
@@ -83,9 +95,11 @@ func (c *Client) legyListen(ctx context.Context, localRev int64, callback func(e
 		if err := json.Unmarshal(raw, &res); err != nil {
 			return requestFailure("response_decode", err)
 		}
+		start := rev
+		progressed := len(res.OperationResponse.Operations) > 0
 		if fs := res.FullSyncResponse; fs != nil {
 			if next, err := fs.NextRevision.Int64(); err == nil && next > rev {
-				rev = next
+				rev, progressed = next, true
 				callback("fullSync", `{"nextRevision":"`+strconv.FormatInt(next, 10)+`"}`)
 			}
 		}
@@ -111,5 +125,14 @@ func (c *Client) legyListen(ctx context.Context, localRev int64, callback func(e
 			}
 		}
 		callback(SSEEventPing, "")
+		if !progressed || rev == start {
+			timer := time.NewTimer(legySyncIdleDelay)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return ctx.Err()
+			case <-timer.C:
+			}
+		}
 	}
 }

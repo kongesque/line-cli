@@ -312,7 +312,7 @@ func (c *Client) waitForQRScan(ctx context.Context, challenge *QRChallenge, slee
 		return err
 	}
 	if c.legy() {
-		return c.legyWaitForQRScan(ctx, challenge)
+		return c.legyWaitForQRScan(ctx, challenge, sleep)
 	}
 	// Bounds were checked before duration conversion, avoiding overflow.
 	wait := time.Duration(challenge.LongPollIntervalSec) * time.Second
