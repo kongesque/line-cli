@@ -16,6 +16,7 @@ import (
 	"github.com/kongesque/line-cli/internal/fault"
 	"github.com/kongesque/line-cli/internal/session"
 	"github.com/kongesque/line-cli/pkg/line"
+	"github.com/kongesque/line-cli/pkg/thrift"
 )
 
 // TestLiveSecuritySend sends a synthetic text and file (or only the file when
@@ -237,6 +238,8 @@ var legyHost = strings.TrimPrefix(line.LEGYBaseURL, "https://")
 // inspectLiveCall reads a request body for inspection without replay support:
 // LEGY requests deliberately have no GetBody. It returns a copy of r that
 // still carries the body for forwarding.
+const legyTokenRefreshPath = "/EXT/auth/tokenrefresh/v1"
+
 func inspectLiveCall(r *http.Request) (liveCall, *http.Request, error) {
 	var call liveCall
 	if r.Body != nil && r.Body != http.NoBody {
@@ -254,6 +257,16 @@ func inspectLiveCall(r *http.Request) (liveCall, *http.Request, error) {
 	case r.URL.Host == legyHost:
 		if r.Method != http.MethodPost {
 			return call, r, nil // login polling
+		}
+		if r.URL.Path == legyTokenRefreshPath {
+			// Token refresh is the one LEGY call outside the Talk schema. Accept
+			// only a refresh call on this path, so no send can hide behind it.
+			method, typ, _, err := thrift.ReadMessage(call.raw)
+			if err != nil || typ != thrift.MessageCall || method != "refresh" {
+				return call, nil, errors.New("cannot decode LEGY request")
+			}
+			call.method = method
+			return call, r, nil
 		}
 		method, args, err := line.DecodeLEGYRequest(r.URL.Path, call.raw)
 		if err != nil {
@@ -384,5 +397,20 @@ func TestInspectLiveCallReadsBothTransports(t *testing.T) {
 	var got line.Message
 	if seen.method != "sendMessage" || len(seen.args) != 2 || json.Unmarshal(seen.args[1], &got) != nil || got.To != "u-peer" || len(got.Chunks) != 1 {
 		t.Fatalf("LEGY call = %q %s", seen.method, seen.args)
+	}
+
+	// Token refresh passes inspection, but only as a refresh call.
+	seen = liveCall{}
+	_, _ = client.RefreshAccessTokenContext(context.Background(), "synthetic-refresh", 0)
+	if seen.method != "refresh" {
+		t.Fatalf("LEGY refresh call = %q", seen.method)
+	}
+	disguised, err := thrift.WriteMessage("sendMessage", thrift.MessageCall, 0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, _ := http.NewRequest(http.MethodPost, line.LEGYBaseURL+legyTokenRefreshPath, bytes.NewReader(disguised))
+	if _, _, err := inspectLiveCall(r); err == nil {
+		t.Fatal("a send on the refresh path passed inspection")
 	}
 }
