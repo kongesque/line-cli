@@ -135,7 +135,10 @@ notified the phone of a login by "the Android sub device version of LINE".
   fallback) revoked it, so LEGY now sends `logoutZ` only (`cb28451`).
 - A group created on the phone already had a shared key when the CLI first
   sent to it, so the encrypted send used that key.
-- Not run: token refresh (the session was signed out on day 0), an
+- Email login (`/LF1` keychain and `confirmE2EELogin`) then gave a LEGY
+  session whose Letter Sealing key decrypted group history and sent an
+  encrypted 1:1 message.
+- Not run: token refresh (a 7-day check restarted on the email session), an
   encrypted file send (no test chat allows E2EE files), and
   `registerE2EEGroupKey` (needs a keyless group whose members all have
   Letter Sealing keys).
