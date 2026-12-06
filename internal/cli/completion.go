@@ -22,7 +22,7 @@ var completionShells = []string{"bash", "zsh", "fish", "powershell"}
 var (
 	completionValueFlags = map[string]bool{"timeout": true, "email": true, "search": true, "limit": true, "mid": true, "userid": true, "phone": true, "cursor": true,
 		"mentions": true, "text": true, "file": true, "image": true, "reply-to": true, "message": true, "preview": true, "reaction": true,
-		"output": true, "storage": true, "error-format": true}
+		"output": true, "storage": true, "error-format": true, "transport": true}
 	completionFileFlags = []string{"file", "image", "output"}
 	completionValues    = []struct {
 		flag   string
@@ -31,6 +31,7 @@ var (
 		{"error-format", []string{"text", "json"}},
 		{"reaction", []string{"like", "love", "laugh", "surprise", "sad", "angry"}},
 		{"storage", []string{"headless"}},
+		{"transport", []string{"chrome", "legy"}},
 	}
 	completionGlobal = []struct{ flag, about string }{
 		{"error-format", "Structured errors on stderr (text or json)"},
@@ -43,7 +44,7 @@ var (
 func completionSpec() []completionCommand {
 	invite := []string{"timeout", "json"}
 	commands := []completionCommand{
-		{name: "login", about: "Sign in by QR code or email", flags: []string{"email", "qr", "qr-url", "require-pin", "force", "headless"}},
+		{name: "login", about: "Sign in by QR code or email", flags: []string{"email", "qr", "qr-url", "require-pin", "transport", "force", "headless"}},
 		{name: "whoami", about: "Show your signed-in account", flags: []string{"timeout", "show-ids", "json"}},
 		{name: "contacts", about: "Find friends, look up people, or manage blocks", flags: []string{"timeout", "search", "limit", "mid", "userid", "phone", "blocked", "show-ids", "json"}, subs: []completionCommand{
 			{name: "block", about: "Block a LINE user by full user ID", flags: invite},

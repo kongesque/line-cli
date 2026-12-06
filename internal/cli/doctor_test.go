@@ -418,3 +418,23 @@ func TestDoctorChromeShutdown(t *testing.T) {
 		t.Fatalf("version: %v, output %q", err, f.out.String())
 	}
 }
+
+func TestDoctorLEGYSessionHasNoChromeNotice(t *testing.T) {
+	for _, at := range []time.Time{lineChromeEnd.Add(-time.Hour), lineChromeEnd.AddDate(0, 0, 1)} {
+		f := newDoctorFixture(t)
+		f.store.state.Transport = line.TransportLEGY
+		f.app.StdoutIsTerminal = true
+		f.app.Manager.Now = func() time.Time { return at }
+		f.api.profileErr = errors.New("connection refused")
+		if err := f.app.Run([]string{"doctor"}); err != nil {
+			t.Fatal(err)
+		}
+		if out := f.out.String(); strings.Contains(out, "Chrome") || !strings.Contains(out, "Saved session found (LEGY)") {
+			t.Fatalf("report = %q", out)
+		}
+		_, checks, _ := f.report(t)
+		if checks["session"].Details["transport"] != "legy" {
+			t.Fatalf("session details = %v", checks["session"].Details)
+		}
+	}
+}

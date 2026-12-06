@@ -58,6 +58,8 @@ type doctorState struct {
 	clockOK         bool
 	authChecked     bool
 	showChromeEnded bool
+	// legy is true when the saved session does not use LINE for Chrome.
+	legy bool
 }
 
 func (a *App) doctorCommand(args []string) error {
@@ -99,7 +101,7 @@ func (a *App) doctorCommand(args []string) error {
 	if *jsonOutput {
 		err = a.json(report)
 	} else {
-		err = a.renderDoctor(report, showChromeNotice && !st.showChromeEnded)
+		err = a.renderDoctor(report, showChromeNotice && !st.showChromeEnded && !st.legy)
 	}
 	if err != nil {
 		return err
@@ -324,6 +326,11 @@ func (a *App) doctorSession(st *doctorState) []doctorCheck {
 		saved.Status, saved.Message, saved.NextStep = doctorFail, "The saved session was signed out by LINE", "Run line login."
 	default:
 		saved.Message = "Saved session found"
+		saved.Details = map[string]string{"transport": s.Transport.String()}
+		if s.Transport == line.TransportLEGY {
+			saved.Message = "Saved session found (LEGY)"
+			st.legy, st.showChromeEnded = true, false
+		}
 		st.state, st.sessionReady = s, true
 	}
 	if !st.sessionReady {

@@ -49,7 +49,7 @@ func TestQRLoginSelectionAndStreams(t *testing.T) {
 }
 
 func TestLoginInvalidFlagsAndNoninteractiveQRNeverOpenStorage(t *testing.T) {
-	for _, flags := range [][]string{{"--qr", "--email", "you@example.com"}, {"--qr-url", "--email", "you@example.com"}, {"--email", ""}, {"--email", "   "}, {"--password", "secret"}, {"extra"}, nil, {"--qr-url", "--force"}, {"--qr", "--force"}, {"--require-pin"}, {"--qr", "--require-pin"}} {
+	for _, flags := range [][]string{{"--qr", "--email", "you@example.com"}, {"--qr-url", "--email", "you@example.com"}, {"--email", ""}, {"--email", "   "}, {"--password", "secret"}, {"extra"}, nil, {"--qr-url", "--force"}, {"--qr", "--force"}, {"--require-pin"}, {"--qr", "--require-pin"}, {"--transport", "gopher"}} {
 		t.Run(strings.Join(flags, " "), func(t *testing.T) {
 			a, _, _, _, calls, _ := qrApp(t, "")
 			a.Interactive = false
