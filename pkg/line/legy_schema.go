@@ -699,8 +699,9 @@ func DecodeLEGYRequest(path string, body []byte) (string, []json.RawMessage, err
 		key := service + "/" + method
 		route, routed := legyRoutes[key]
 		if routed && route.path == path || !routed && svc.path == path {
-			m = schema.methods[key]
-			break
+			if m = schema.methods[key]; m != nil {
+				break
+			}
 		}
 	}
 	if m == nil {

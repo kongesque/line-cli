@@ -691,8 +691,9 @@ func (m *Manager) ReserveSequence() (int64, error) {
 	return next, nil
 }
 
-// LogoutContext revokes the saved session remotely via AuthService/logoutV2 once.
-// Only explicit logoutV2 success or a confirmed forced-logout response
+// LogoutContext revokes the saved session remotely once: AuthService/logoutV2
+// on the Chrome gateway, logoutZ on LEGY. Only explicit success or a confirmed
+// forced-logout response
 // (line.IsLoggedOut) returns nil so the caller can remove local credentials.
 // Bare HTTP 401/403 (e.g. an expired access token), network, and transient
 // failures retain local credentials and return an error so the caller can retry

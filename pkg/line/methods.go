@@ -95,11 +95,13 @@ func (c *Client) LogoutContext(ctx context.Context) error {
 	// LINE did not revoke a live LEGY session with logoutV2 (2026-12-07).
 	// linejs signs LEGY sessions out with logoutZ alone, and beeper/line uses
 	// it when logoutV2 fails. Each transport sends exactly one call.
-	method := "logoutV2"
-	if c.Transport == TransportLEGY {
-		method = "logoutZ"
+	var resp []byte
+	var err error
+	if c.legy() {
+		resp, err = c.callRPCContext(ctx, "AuthService", "logoutZ")
+	} else {
+		resp, err = c.callRPCContext(ctx, "AuthService", "logoutV2")
 	}
-	resp, err := c.callRPCContext(ctx, "AuthService", method)
 	if err != nil {
 		return err
 	}
