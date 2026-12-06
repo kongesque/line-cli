@@ -19,6 +19,12 @@ and the documentation at your installed version's tag.
   sessions report, in case LINE stops accepting the built-in version before a
   line-cli update.
 
+### Fixed
+
+- Encrypted 1:1 messages and files now use the Letter Sealing version LINE
+  negotiates with the recipient. Sends to a contact whose LINE app supports
+  only the older version previously failed with an encryption error.
+
 ## [0.8.0] - 2026-12-03
 
 This release improves watch and Letter Sealing reliability, expands contact
