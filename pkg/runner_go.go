@@ -149,6 +149,7 @@ func (k *GoQRLoginKey) Generate() (string, error) {
 	if r.qrLoginOwner != k {
 		return "", ErrQRLoginKeyClosed
 	}
+	clear(r.loginPrivKey)
 	priv, pub, err := ltsm.GenerateKeyPair()
 	if err != nil {
 		r.loginPrivKey = nil
@@ -199,12 +200,15 @@ func (r *GoRunner) GenerateE2EESecret() (*SecretResult, error) {
 	}
 	pin, err := generateLoginPIN()
 	if err != nil {
+		clear(priv)
 		return nil, err
 	}
 	secret, err := buildLoginSecret(pin, pub)
 	if err != nil {
+		clear(priv)
 		return nil, err
 	}
+	clear(r.loginPrivKey)
 	r.loginPrivKey = priv
 	return &SecretResult{Secret: secret, Pin: pin, PublicKeyHex: hex.EncodeToString(pub)}, nil
 }
@@ -256,6 +260,8 @@ func (r *GoRunner) LoginUnwrapKeyChain(serverPubB64, encryptedKeyChainB64 string
 	if err != nil {
 		return nil, fmt.Errorf("decrypt key chain: %w", err)
 	}
+	// Keys below are cloned out of plain before it is cleared.
+	defer clear(plain)
 	root, err := thrift.ReadStruct(plain)
 	if err != nil {
 		return nil, fmt.Errorf("decode key chain: %w", err)
@@ -340,7 +346,10 @@ func (r *GoRunner) ReleaseGroupKey(keyID int) error {
 func (r *GoRunner) ReleaseChannel(channelID int) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	delete(r.channels, channelID)
+	if ch, ok := r.channels[channelID]; ok {
+		clear(ch.SharedSecret[:])
+		delete(r.channels, channelID)
+	}
 	return nil
 }
 
