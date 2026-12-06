@@ -538,11 +538,20 @@ func TestLEGYRecordsNextAccessHeaderPresenceOnly(t *testing.T) {
 		call++
 		return &http.Response{StatusCode: 200, Header: h, Body: io.NopCloser(bytes.NewReader(out))}, nil
 	})}
-	if _, err := c.GetProfileContext(context.Background()); err != nil || c.NextAccessHeaderSeen() {
-		t.Fatalf("first call: err %v, seen %t", err, c.NextAccessHeaderSeen())
+	if seen, ok := c.NextAccessHeader(); seen || ok {
+		t.Fatalf("before any response: seen %t, ok %t", seen, ok)
 	}
-	if _, err := c.GetProfileContext(context.Background()); err != nil || !c.NextAccessHeaderSeen() {
-		t.Fatalf("second call: err %v, seen %t", err, c.NextAccessHeaderSeen())
+	if _, err := c.GetProfileContext(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if seen, ok := c.NextAccessHeader(); seen || !ok {
+		t.Fatalf("first call: seen %t, ok %t", seen, ok)
+	}
+	if _, err := c.GetProfileContext(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if seen, ok := c.NextAccessHeader(); !seen || !ok {
+		t.Fatalf("second call: seen %t, ok %t", seen, ok)
 	}
 	if c.AccessToken != "synthetic-token" {
 		t.Fatal("x-line-next-access replaced the access token")

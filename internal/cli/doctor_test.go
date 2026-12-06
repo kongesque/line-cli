@@ -50,9 +50,10 @@ type doctorAPI struct {
 	server, local time.Time
 	calls         int
 	nextAccess    bool
+	unreached     bool
 }
 
-func (f *doctorAPI) NextAccessHeaderSeen() bool { return f.nextAccess }
+func (f *doctorAPI) NextAccessHeader() (bool, bool) { return f.nextAccess, !f.unreached }
 
 func (f *doctorAPI) GetProfileContext(context.Context) (*line.Profile, error) {
 	f.calls++
@@ -477,5 +478,14 @@ func TestDoctorReportsTokenTimingWithoutValues(t *testing.T) {
 		if got := checks["line_auth"].Details["next_access_header"]; got != want {
 			t.Fatalf("next_access_header = %q, want %q", got, want)
 		}
+	}
+
+	// LINE never answered: no claim about the header either way.
+	f = newDoctorFixture(t)
+	f.store.state.Transport = line.TransportLEGY
+	f.api.unreached, f.api.profileErr = true, errors.New("connection refused")
+	_, checks, _ = f.report(t)
+	if got, ok := checks["line_auth"].Details["next_access_header"]; ok {
+		t.Fatalf("unreached LINE reported next_access_header = %q", got)
 	}
 }

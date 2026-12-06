@@ -71,9 +71,10 @@ type Client struct {
 	clockMu     sync.Mutex
 	serverClock time.Time
 	localClock  time.Time
-	// nextAccess records only that a LEGY response carried x-line-next-access.
-	// The header's value is never read or kept.
-	nextAccess bool
+	// nextAccess records only that a LEGY response carried x-line-next-access;
+	// nextAccessChecked, that any LEGY response arrived. The header's value is
+	// never read or kept.
+	nextAccess, nextAccessChecked bool
 }
 
 // ResponseClock returns the Date header of the latest gateway response and
@@ -85,22 +86,23 @@ func (c *Client) ResponseClock() (server, local time.Time, ok bool) {
 	return c.serverClock, c.localClock, !c.serverClock.IsZero()
 }
 
-// NextAccessHeaderSeen reports whether any LEGY response to this client carried
-// an x-line-next-access header. linejs switches to that token; line-cli does
-// not, and records the header's presence to learn whether LEGY sends it.
-func (c *Client) NextAccessHeaderSeen() bool {
+// NextAccessHeader reports whether any LEGY response to this client carried an
+// x-line-next-access header. ok is false until a LEGY response arrives. linejs
+// switches to that token; line-cli does not, and records the header's presence
+// to learn whether LEGY sends it.
+func (c *Client) NextAccessHeader() (seen, ok bool) {
 	c.clockMu.Lock()
 	defer c.clockMu.Unlock()
-	return c.nextAccess
+	return c.nextAccess, c.nextAccessChecked
 }
 
 func (c *Client) recordNextAccess(h http.Header) {
-	if h.Get("x-line-next-access") == "" {
-		return
-	}
 	c.clockMu.Lock()
-	c.nextAccess = true
-	c.clockMu.Unlock()
+	defer c.clockMu.Unlock()
+	c.nextAccessChecked = true
+	if h.Get("x-line-next-access") != "" {
+		c.nextAccess = true
+	}
 }
 
 func (c *Client) recordClock(h http.Header) {

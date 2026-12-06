@@ -398,10 +398,14 @@ func (a *App) doctorAuth(st *doctorState) doctorCheck {
 		}); ok {
 			st.server, st.local, st.clockOK = clock.ResponseClock()
 		}
-		if header, ok := api.(interface{ NextAccessHeaderSeen() bool }); ok && st.legy {
-			st.nextAccess = "absent"
-			if header.NextAccessHeaderSeen() {
+		// Authentication recovery calls this again with a new client; a header
+		// seen on any attempt stays seen.
+		if header, ok := api.(interface{ NextAccessHeader() (bool, bool) }); ok && st.legy {
+			switch seen, arrived := header.NextAccessHeader(); {
+			case seen:
 				st.nextAccess = "seen"
+			case arrived && st.nextAccess == "":
+				st.nextAccess = "absent"
 			}
 		}
 		return err
