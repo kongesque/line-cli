@@ -80,6 +80,7 @@ const (
 	legySyncPath         = "/SYNC4"
 	legyChannelPath      = "/CH4"
 	legyAuthServicePath  = "/AS4"
+	legyLogoutPath       = "/RS4"
 	legyAuthPath         = "/api/v4p/rs"
 	legyRSAKeyPath       = "/api/v4/TalkService.do"
 	legyTokenRefreshPath = "/EXT/auth/tokenrefresh/v1"
@@ -294,8 +295,10 @@ var legyServices = map[string]struct{ path, exception string }{
 	"SyncService":    {legySyncPath, "TalkException"},
 }
 
-// legyRoutes overrides the service path for unauthenticated login calls.
+// legyRoutes overrides the service path for unauthenticated login calls and
+// for logoutZ, which LINE serves on its own path (linejs AuthService.logoutZ).
 var legyRoutes = map[string]struct{ path, access string }{
+	"AuthService/logoutZ":          {legyLogoutPath, ""},
 	"TalkService/getRSAKeyInfo":    {legyRSAKeyPath, "-"},
 	"AuthService/loginV2":          {legyAuthPath, "-"},
 	"AuthService/confirmE2EELogin": {legyAuthPath, "-"},

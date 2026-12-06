@@ -490,3 +490,36 @@ func TestLEGYAppVersionOverride(t *testing.T) {
 		t.Fatal("override changed the built-in profile")
 	}
 }
+
+func TestLEGYLogoutUsesLogoutZ(t *testing.T) {
+	ok := &legyRoundTrip{t: t, path: "/RS4", method: "logoutZ", reply: func(args thrift.Struct) []thrift.Field {
+		if len(args) != 0 {
+			t.Errorf("logoutZ args = %#v", args)
+		}
+		return nil
+	}}
+	c := newLEGYTestClient(ok)
+	if err := c.LogoutContext(context.Background()); err != nil || !ok.called {
+		t.Fatalf("logout = %v, called %t", err, ok.called)
+	}
+	if ok.headers.Get("x-line-access") != "synthetic-token" {
+		t.Error("logoutZ was sent without the access token")
+	}
+	// One call per logout: a rejected logoutZ is reported, never followed by logoutV2.
+	rejected := &legyRoundTrip{t: t, path: "/RS4", method: "logoutZ", reply: func(thrift.Struct) []thrift.Field {
+		return talkException(20, "synthetic rejection")
+	}}
+	c = newLEGYTestClient(rejected)
+	// A follow-up request would fail as an unexpected round trip instead of
+	// returning the logoutZ TalkException.
+	var response *ResponseError
+	if err := c.LogoutContext(context.Background()); !errors.As(err, &response) || IsLoggedOut(err) || !strings.Contains(err.Error(), "code 10051") {
+		t.Fatalf("rejected logout = %v", err)
+	}
+	c = newLEGYTestClient(&legyRoundTrip{t: t, path: "/RS4", method: "logoutZ", reply: func(thrift.Struct) []thrift.Field {
+		return talkException(8, "V3_TOKEN_CLIENT_LOGGED_OUT")
+	}})
+	if err := c.LogoutContext(context.Background()); !IsLoggedOut(err) {
+		t.Fatalf("already logged out = %v", err)
+	}
+}

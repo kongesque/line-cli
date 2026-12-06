@@ -378,6 +378,7 @@ service ChannelService {
 
 service AuthService {
     void logoutV2();
+    void logoutZ();
     LoginResult loginV2(2: LoginRequest loginRequest);
     string confirmE2EELogin(1: string verifier, 2: binary deviceSecret);
 }

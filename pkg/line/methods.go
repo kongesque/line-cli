@@ -89,9 +89,17 @@ func (c *Client) LoginV2WithVerifier(verifier string) (*LoginResult, error) {
 	return &wrapper.Data, nil
 }
 
-// LogoutContext revokes the current session on LINE's servers via AuthService/logoutV2.
+// LogoutContext revokes the current session on LINE's servers: AuthService/logoutV2
+// on the gateway, AuthService/logoutZ on LEGY.
 func (c *Client) LogoutContext(ctx context.Context) error {
-	resp, err := c.callRPCContext(ctx, "AuthService", "logoutV2")
+	// LINE did not revoke a live LEGY session with logoutV2 (2026-12-07).
+	// linejs signs LEGY sessions out with logoutZ alone, and beeper/line uses
+	// it when logoutV2 fails. Each transport sends exactly one call.
+	method := "logoutV2"
+	if c.Transport == TransportLEGY {
+		method = "logoutZ"
+	}
+	resp, err := c.callRPCContext(ctx, "AuthService", method)
 	if err != nil {
 		return err
 	}
