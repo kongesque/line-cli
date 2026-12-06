@@ -94,7 +94,7 @@ func (a *App) performLogin(options loginOptions) (bool, error) {
 	if err := a.prepareLogin(); err != nil {
 		return false, loginLocalError(err)
 	}
-	keep, err := a.confirmLoginReplacement(options.force)
+	keep, err := a.confirmLoginReplacement(options.force, options.transport)
 	if err != nil {
 		return false, loginLocalError(err)
 	}
@@ -120,7 +120,7 @@ func (a *App) performLogin(options loginOptions) (bool, error) {
 
 // The snapshot precedes all input, including confirmation. Even --force checks
 // for session creation or storage changes before remote authentication.
-func (a *App) confirmLoginReplacement(force bool) (bool, error) {
+func (a *App) confirmLoginReplacement(force bool, transport line.Transport) (bool, error) {
 	unlock, err := a.Lock()
 	if err != nil {
 		return false, err
@@ -150,7 +150,11 @@ func (a *App) confirmLoginReplacement(force bool) (bool, error) {
 	if s.Email != "" {
 		label = "A LINE session for " + terminalText(s.Email) + " is already saved on this device."
 	}
-	if _, err := fmt.Fprintln(a.Err, label+"\n\nSigning in again may replace the active LINE Chrome-style session."); err != nil {
+	replaced := "Signing in again may replace the active LINE Chrome-style session."
+	if transport == line.TransportLEGY {
+		replaced = "Signing in again may sign out another LINE secondary-device session."
+	}
+	if _, err := fmt.Fprintln(a.Err, label+"\n\n"+replaced); err != nil {
 		return false, err
 	}
 	answer, err := a.ask("Continue? [y/N]: ")

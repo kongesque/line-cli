@@ -248,7 +248,7 @@ func (m *Manager) finishLogin(ctx context.Context, email, token string, noE2EE b
 	stage := LoginSetup
 	defer func() {
 		if err != nil {
-			err = &LoginError{Stage: stage, Dispatched: true, Approved: true, SaveUncertain: errors.Is(err, ErrDurabilityUncertain), cause: err}
+			err = &LoginError{Stage: stage, Dispatched: true, Approved: true, SaveUncertain: errors.Is(err, ErrDurabilityUncertain), Transport: m.LoginTransport, cause: err}
 		}
 	}()
 	if err := ctx.Err(); err != nil {

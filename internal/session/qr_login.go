@@ -70,7 +70,7 @@ func (m *Manager) LoginQR(ctx context.Context, notify func(QRLoginEvent) error) 
 	defer func() {
 		var outcome *LoginError
 		if err != nil && !errors.As(err, &outcome) {
-			err = &LoginError{Stage: stage, Dispatched: dispatched, Approved: approved, cause: err}
+			err = &LoginError{Stage: stage, Dispatched: dispatched, Approved: approved, Transport: m.LoginTransport, cause: err}
 		}
 	}()
 	if err = m.readOnly("login"); err != nil {
