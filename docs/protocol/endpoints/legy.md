@@ -13,13 +13,13 @@
       against the LTSM runtime.
 - [x] Sessions keep their transport; certificates and keys are never reused
       across transports.
-- [x] `line login --transport legy`, `LINE_CLI_TRANSPORT`, doctor, completion.
+- [x] `line login` (LEGY by default; `--transport chrome` until removal), `LINE_CLI_TRANSPORT`, doctor, completion.
 - [ ] Authorized live validation of every command on LEGY.
 - [ ] Make LEGY the default before 2027-01-26.
 - [ ] Remove the LINE for Chrome transport and LTSM runtime after
       2027-01-26.
 
-Status: implemented behind `--transport legy`. First authorized live run on
+Status: the default for new sign-ins; `--transport chrome` remains until LINE for Chrome is removed. First authorized live run on
 2026-12-07 (one account, one test friend and one test group); see
 [Live validation](#live-validation).
 
