@@ -19,8 +19,9 @@
 - [ ] Remove the LINE for Chrome transport and LTSM runtime after
       2027-01-26.
 
-Status: implemented behind `--transport legy`; all evidence is synthetic.
-No live LEGY traffic has been sent from line-cli.
+Status: implemented behind `--transport legy`. First authorized live run on
+2026-12-07 (one account, one test friend and one test group); see
+[Live validation](#live-validation).
 
 ## Why
 
@@ -90,10 +91,41 @@ LEGY keychains decrypt to raw Curve25519 key pairs. Saved keys use base64 of
 for them. The keychain layout, confirm hash, and group-key wrapping are tested
 against the LTSM runtime in `pkg/ltsm/unsalted_crosscheck_test.go`.
 
+## Live validation
+
+2026-12-07, line-cli `7cfceae`, QR login as `ANDROIDSECONDARY` 26.6.2. LINE
+notified the phone of a login by "the Android sub device version of LINE".
+
+- Passed: QR login with PIN, `doctor`, `whoami`, `chats` (473),
+  `chats --details`, `contacts`, `contacts --blocked`, `contacts --mid`,
+  `invites`, `members` (group and room), `messages` with 1:1 and group
+  decryption, `messages --page`/`--cursor`, `--resolve-names`, encrypted 1:1
+  and group text, reply, mention, non-E2EE `--file` upload and byte-exact
+  `download`, `react`/`react --remove`, `unsend`, `contacts block`/`unblock`,
+  `watch` for 12 minutes (15 events, one per action, decrypted, increasing
+  revisions, no duplicates across 30 s reopens), `TestLiveHistory`,
+  `TestLiveWatch`, `TestLiveSecurityMediaFlow`.
+- Fixed: 1:1 sends ignored the negotiated `specVersion`; a V1-only peer
+  rejected V2 with TalkException 86 (`7cfceae`). Not LEGY-specific.
+- LEGY responses carry no `Date` header, so `doctor` skips the clock check.
+  OBS responses do carry one.
+- `getMessageBoxes` reported 8 active chats for the new device; chats without
+  recent activity return no history.
+- 80 of 473 chats have no name. LEGY's `getContactsV2` returns them with a
+  status but no profile; `getContact` and `getContacts` return a profile for
+  only one of them (the rest fail with TalkException 3 `INVALID_STATE` or 9
+  `INVALID_MID`). Serving `getBuddyProfile` from per-MID `getContact` cost
+  12 s in `chats --details` for one name, so it was not kept; a single batch
+  `getContacts` call is the candidate fix.
+- Not run: `read` (needs an incoming message), invitation accept/reject, token
+  refresh (not yet due), `logout`, encrypted file sends (both test chats
+  declare files non-E2EE).
+
 ## Open questions
 
 - Whether LEGY sends `x-line-next-access` to rotate V3 tokens; line-cli
-  ignores it and relies on refresh.
+  ignores it and relies on refresh. Not seen in the first live run, which
+  did not reach a refresh.
 - Which other session types a LEGY `ANDROIDSECONDARY` sign-in replaces.
 - Whether saved-certificate rejection on LEGY returns the same
   `VERIFICATION_FAILED` (code 2) as an empty certificate. Only the

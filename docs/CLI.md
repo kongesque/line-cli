@@ -245,9 +245,8 @@ certificate is not repeated without it.
 
 LINE ends LINE for Chrome on 2027-01-26, and line-cli's default sign-in goes
 through LINE for Chrome. `--transport legy` signs in through LEGY, LINE's
-native endpoint, as a secondary Android device. The option is new and so far
-has been tested only against simulated LINE responses, so LINE for Chrome
-remains the default. Set `LINE_CLI_TRANSPORT=legy` to make LEGY
+native endpoint, as a secondary Android device. The option is new and has had
+only limited live testing, so LINE for Chrome remains the default. Set `LINE_CLI_TRANSPORT=legy` to make LEGY
 the default for `line login`; `--transport` overrides the variable.
 
 - **Sign in again.** A session keeps the transport it signed in with. Sessions
