@@ -340,6 +340,11 @@ func IsNoUsableE2EEGroupKey(err error) bool {
 	if errors.Is(err, ErrNoUsableE2EEGroupKey) {
 		return true
 	}
+	// LEGY reports authentication failures as TalkException code 1 with
+	// HTTP 401; they are never a missing group key.
+	if IsUnauthorizedStatus(err) {
+		return false
+	}
 	msg := strings.ToLower(protocolMessage(err))
 	if strings.Contains(msg, "no group key found") ||
 		strings.Contains(msg, "no group shared key returned") {

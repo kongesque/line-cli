@@ -50,6 +50,13 @@ type Client struct {
 	PublicMediaClient *http.Client
 	AccessToken       string
 
+	// Transport selects the LINE for Chrome gateway (default) or LEGY.
+	Transport Transport
+	// Device overrides the LEGY device profile; LEGYBaseURL overrides the
+	// LEGY host (tests only).
+	Device      DeviceProfile
+	LEGYBaseURL string
+
 	channelTokenMu    sync.Mutex
 	channelTokenCache map[string]cachedChannelAccessToken
 
@@ -446,6 +453,12 @@ func (c *Client) callRPCWithBaseURL(baseURL, service, method string, args ...int
 func (c *Client) callRPCWithBaseURLContext(ctx context.Context, baseURL, service, method string, args ...interface{}) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
+	}
+	if c.legy() {
+		if baseURL != BaseURL {
+			return nil, fmt.Errorf("%s/%s is not available over LEGY", service, method)
+		}
+		return c.callLEGYRPC(ctx, service, method, args)
 	}
 	url := fmt.Sprintf("%s/%s/%s", baseURL, service, method)
 
