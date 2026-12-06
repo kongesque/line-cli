@@ -31,8 +31,10 @@ const (
 	rpcClientTimeout      = 30 * time.Second
 	obsMaxRetries         = 5
 	lineApplicationHeader = "CHROMEOS\t" + ExtensionVersion + "\tChrome_OS\t"
-	albumPreviewChannelID = "1341209850"
-	albumPreviewTID       = "f482x482"
+	// OBS uploads have always sent the header without the trailing tab.
+	chromeOBSUploadApplication = "CHROMEOS\t3.7.2\tChrome_OS"
+	albumPreviewChannelID      = "1341209850"
+	albumPreviewTID            = "f482x482"
 )
 
 var (
@@ -711,8 +713,7 @@ func (c *Client) UploadOBSPlainContext(ctx context.Context, data []byte, oid str
 	obsParamsJSON, _ := json.Marshal(obsParams)
 	obsParamsB64 := base64.StdEncoding.EncodeToString(obsParamsJSON)
 
-	req.Header.Set("User-Agent", UserAgent)
-	req.Header.Set("x-line-application", "CHROMEOS\t3.7.2\tChrome_OS")
+	c.setClientIdentity(req, chromeOBSUploadApplication)
 	req.Header.Set("x-lal", "en_US")
 	req.Header.Set("Content-Type", "application/octet-stream")
 	req.Header.Set("X-Obs-Params", obsParamsB64)
@@ -779,8 +780,7 @@ func (c *Client) UploadOBSWithSIDContext(ctx context.Context, data []byte, sid s
 	obsParamsJSON, _ := json.Marshal(obsParams)
 	obsParamsB64 := base64.StdEncoding.EncodeToString(obsParamsJSON)
 
-	req.Header.Set("User-Agent", UserAgent)
-	req.Header.Set("x-line-application", "CHROMEOS\t3.7.2\tChrome_OS")
+	c.setClientIdentity(req, chromeOBSUploadApplication)
 	req.Header.Set("x-lal", "en_US")
 	// OBS expects application/octet-stream for binary uploads
 	req.Header.Set("Content-Type", "application/octet-stream")
@@ -849,8 +849,7 @@ func (c *Client) UploadOBSWithOIDAndSIDContext(ctx context.Context, data []byte,
 	obsParamsJSON, _ := json.Marshal(obsParams)
 	obsParamsB64 := base64.StdEncoding.EncodeToString(obsParamsJSON)
 
-	req.Header.Set("User-Agent", UserAgent)
-	req.Header.Set("x-line-application", "CHROMEOS\t3.7.2\tChrome_OS")
+	c.setClientIdentity(req, chromeOBSUploadApplication)
 	req.Header.Set("x-lal", "en_US")
 	req.Header.Set("Content-Type", "application/octet-stream")
 	req.Header.Set("X-Obs-Params", obsParamsB64)
@@ -936,7 +935,7 @@ func (c *Client) DownloadOBSPublicResourceWithOptions(ctx context.Context, resou
 		if err != nil {
 			return nil, fmt.Errorf("failed to create public OBS resource request: %w", err)
 		}
-		req.Header.Set("User-Agent", UserAgent)
+		req.Header.Set("User-Agent", c.userAgent())
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -1003,7 +1002,7 @@ func (c *Client) DownloadAlbumPreview(ctx context.Context, oid, chatID, albumID 
 	if err != nil {
 		return nil, fmt.Errorf("failed to create album preview request: %w", err)
 	}
-	req.Header.Set("User-Agent", UserAgent)
+	req.Header.Set("User-Agent", c.userAgent())
 	req.Header.Set("X-Line-ChannelToken", channelToken)
 	req.Header.Set("X-Line-Mid", chatID)
 	if albumID != "" {
@@ -1226,8 +1225,7 @@ func (c *Client) newOBSDownloadRequest(ctx context.Context, requestURL, obsToken
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", UserAgent)
-	req.Header.Set("x-line-application", lineApplicationHeader)
+	c.setClientIdentity(req, lineApplicationHeader)
 	if obsToken != "" {
 		req.Header.Set("x-line-access", obsToken)
 	}

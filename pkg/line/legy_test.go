@@ -425,3 +425,21 @@ func TestLEGYHTTPStatusErrors(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestLEGYOBSUsesDeviceIdentity(t *testing.T) {
+	obs := &legyRoundTrip{t: t, path: "/S4", method: "acquireEncryptedAccessToken", reply: func(thrift.Struct) []thrift.Field {
+		return success(thrift.TypeString, "3600\x1eobs-token")
+	}}
+	c := newLEGYTestClient(obs)
+	var got http.Header
+	c.OBSClient = &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		got = req.Header.Clone()
+		return &http.Response{StatusCode: 201, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(""))}, nil
+	})}
+	if err := c.UploadOBSPlainContext(context.Background(), []byte("x"), "oid", "file"); err != nil {
+		t.Fatal(err)
+	}
+	if got.Get("x-line-application") != DeviceAndroidSecondary.ApplicationHeader() || got.Get("User-Agent") != "Line/26.6.2" || got.Get("x-line-access") != "obs-token" {
+		t.Fatalf("headers = %v", got)
+	}
+}

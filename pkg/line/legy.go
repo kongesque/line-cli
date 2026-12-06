@@ -112,9 +112,18 @@ func (c *Client) legyBaseURL() string {
 	return LEGYBaseURL
 }
 
+// userAgent returns the User-Agent for the selected transport.
+func (c *Client) userAgent() string {
+	if c.legy() {
+		return c.device().UserAgent()
+	}
+	return UserAgent
+}
+
 // setClientIdentity sets the user agent and application header for the
-// selected transport on gateway, OBS, and LEGY requests.
-func (c *Client) setClientIdentity(req *http.Request) {
+// selected transport. chromeApplication is the x-line-application value the
+// Chrome gateway request has always sent.
+func (c *Client) setClientIdentity(req *http.Request, chromeApplication string) {
 	if c.legy() {
 		dev := c.device()
 		req.Header.Set("User-Agent", dev.UserAgent())
@@ -122,7 +131,7 @@ func (c *Client) setClientIdentity(req *http.Request) {
 		return
 	}
 	req.Header.Set("User-Agent", UserAgent)
-	req.Header.Set("x-line-application", lineApplicationHeader)
+	req.Header.Set("x-line-application", chromeApplication)
 }
 
 type legyCall struct {
@@ -152,7 +161,7 @@ func (c *Client) callLEGY(ctx context.Context, call legyCall, exceptionName stri
 	if err != nil {
 		return nil, err
 	}
-	c.setClientIdentity(req)
+	c.setClientIdentity(req, "")
 	req.Header.Set("Content-Type", "application/x-thrift")
 	req.Header.Set("Accept", "application/x-thrift")
 	req.Header.Set("x-lal", "en_US")
