@@ -21,6 +21,9 @@ func (c *Client) LoginV2(email, password, certificate, secret string) ([]byte, e
 }
 
 func (c *Client) LoginV2WithType(loginType int, email, password, certificate, secret string) ([]byte, error) {
+	if c.legy() {
+		return c.callRPC("AuthService", "loginV2", c.legyLoginRequest(loginType, email, password, certificate, "", secret))
+	}
 	req := LoginRequest{
 		Type:             loginType,
 		IdentityProvider: 1,
@@ -40,7 +43,7 @@ func (c *Client) LoginV2WithType(loginType int, email, password, certificate, se
 
 // LoginV2WithVerifier finalizes login using the verifier (post-E2EE confirm flow)
 func (c *Client) LoginV2WithVerifier(verifier string) (*LoginResult, error) {
-	req := LoginRequest{
+	var req any = LoginRequest{
 		Type:             1,
 		IdentityProvider: 1,
 		Identifier:       "",
@@ -53,6 +56,9 @@ func (c *Client) LoginV2WithVerifier(verifier string) (*LoginResult, error) {
 		Verifier:         verifier,
 		Secret:           "",
 		E2EEVersion:      1,
+	}
+	if c.legy() {
+		req = c.legyLoginRequest(1, "", "", "", verifier, "")
 	}
 
 	respBytes, err := c.callRPC("AuthService", "loginV2", req)

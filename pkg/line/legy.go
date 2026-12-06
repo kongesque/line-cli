@@ -228,21 +228,25 @@ func legyException(name string, exc thrift.Struct) error {
 			status = http.StatusUnauthorized
 		}
 	}
-	return &ResponseError{Status: status, code: 10051, body: legyEnvelope(name, code, exc.Str(2), exc.StringMap(3))}
+	data := map[string]any{"name": name, "message": name, "code": code}
+	switch name {
+	case "SecondaryQrCodeException":
+		data["alertMessage"] = exc.Str(2)
+	case "AccessTokenRefreshException":
+		data["reasonCode"] = exc.I64(2)
+	default:
+		data["reason"] = exc.Str(2)
+		data["parameterMap"] = exc.StringMap(3)
+	}
+	return &ResponseError{Status: status, code: 10051, body: legyEnvelopeData(data)}
 }
 
 func legyEnvelope(name string, code int, reason string, params map[string]string) string {
-	body, _ := json.Marshal(map[string]any{
-		"code":    10051,
-		"message": "RESPONSE_ERROR",
-		"data": map[string]any{
-			"name":         name,
-			"message":      name,
-			"code":         code,
-			"reason":       reason,
-			"parameterMap": params,
-		},
-	})
+	return legyEnvelopeData(map[string]any{"name": name, "message": name, "code": code, "reason": reason, "parameterMap": params})
+}
+
+func legyEnvelopeData(data map[string]any) string {
+	body, _ := json.Marshal(map[string]any{"code": 10051, "message": "RESPONSE_ERROR", "data": data})
 	return string(body)
 }
 
@@ -251,6 +255,14 @@ var legyServices = map[string]struct{ path, exception string }{
 	"TalkService":    {legyTalkPath, "TalkException"},
 	"ChannelService": {legyChannelPath, "ChannelException"},
 	"AuthService":    {legyAuthServicePath, "TalkException"},
+	"SyncService":    {legySyncPath, "TalkException"},
+}
+
+// legyRoutes overrides the service path for unauthenticated login calls.
+var legyRoutes = map[string]struct{ path, access string }{
+	"TalkService/getRSAKeyInfo":    {legyRSAKeyPath, "-"},
+	"AuthService/loginV2":          {legyAuthPath, "-"},
+	"AuthService/confirmE2EELogin": {legyAuthPath, "-"},
 }
 
 // callLEGYRPC serves a gateway-style call over LEGY and returns the gateway
@@ -270,11 +282,14 @@ func (c *Client) callLEGYRPC(ctx context.Context, service, method string, args [
 	if !ok || !known {
 		return nil, fmt.Errorf("%s/%s is not available over LEGY", service, method)
 	}
-	fields, err := encodeLEGYArgs(m, args)
-	if err != nil {
+	call := legyCall{path: svc.path, method: method}
+	if route, ok := legyRoutes[service+"/"+method]; ok {
+		call.path, call.access = route.path, route.access
+	}
+	if call.fields, err = encodeLEGYArgs(m, args); err != nil {
 		return nil, err
 	}
-	reply, err := c.callLEGY(ctx, legyCall{path: svc.path, method: method, fields: fields}, svc.exception)
+	reply, err := c.callLEGY(ctx, call, svc.exception)
 	if err != nil {
 		return nil, err
 	}

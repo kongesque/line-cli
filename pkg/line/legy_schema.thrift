@@ -246,6 +246,97 @@ struct ChannelToken {
     5: string channelAccessToken;
 }
 
+struct RSAKeyInfo {
+    1: string keynm;
+    2: string nvalue;
+    3: string evalue;
+    4: string sessionKey;
+}
+
+// Login request as sent by beeper/line PR #372; empty optional strings are
+// omitted by the caller.
+struct LoginRequest {
+    1: i32 type;
+    2: i32 identityProvider;
+    3: string identifier;
+    4: string password;
+    5: bool keepLoggedIn;
+    6: string accessLocation;
+    7: string systemName;
+    8: string certificate;
+    9: string verifier;
+    10: binary secret;
+    11: i32 e2eeVersion;
+    12: string modelName;
+}
+
+struct RefreshApiRetryPolicy {
+    1: i64 initialDelayInMillis;
+    2: i64 maxDelayInMillis;
+    3: double multiplier;
+    4: double jitterRate;
+}
+
+struct TokenV3IssueResult {
+    1: string accessToken;
+    2: string refreshToken;
+    3: i64 durationUntilRefreshInSec;
+    4: RefreshApiRetryPolicy refreshApiRetryPolicy;
+    5: string loginSessionId;
+    6: i64 tokenIssueTimeEpochSec;
+}
+
+// IDL names field 7 "displayMessage".
+struct LoginResult {
+    1: string authToken;
+    2: string certificate;
+    3: string verifier;
+    4: string pinCode;
+    5: i32 type;
+    6: i64 lastPrimaryBindTime;
+    7: string message;
+    9: TokenV3IssueResult tokenV3IssueResult;
+    10: string mid;
+}
+
+struct Operation {
+    1: i64 revision;
+    2: i64 createdTime;
+    3: i32 type;
+    4: i32 reqSeq;
+    10: string param1;
+    11: string param2;
+    12: string param3;
+    20: Message message;
+}
+
+struct SyncRequest {
+    1: i64 lastRevision;
+    2: i32 count;
+    3: i64 lastGlobalRevision;
+    4: i64 lastIndividualRevision;
+}
+
+struct SyncEvents {
+    2: i64 lastRevision;
+}
+
+struct OperationResponse {
+    1: list<Operation> operations;
+    2: bool hasMoreOps;
+    3: SyncEvents globalEvents;
+    4: SyncEvents individualEvents;
+}
+
+struct FullSyncResponse {
+    2: i64 nextRevision;
+}
+
+struct SyncResponse {
+    1: OperationResponse operationResponse;
+    2: FullSyncResponse fullSyncResponse;
+}
+
 service TalkService {
     Profile getProfile(1: i32 syncReason);
     Message sendMessage(1: i32 seq, 2: Message message);
@@ -278,6 +369,7 @@ service TalkService {
     void blockContact(1: i32 reqSeq, 2: string id);
     void unblockContact(1: i32 reqSeq, 2: string id, 3: string reference);
     DetermineMediaMessageFlowResponse determineMediaMessageFlow(1: DetermineMediaMessageFlowRequest request);
+    RSAKeyInfo getRSAKeyInfo(2: i32 provider);
 }
 
 service ChannelService {
@@ -286,4 +378,10 @@ service ChannelService {
 
 service AuthService {
     void logoutV2();
+    LoginResult loginV2(2: LoginRequest loginRequest);
+    string confirmE2EELogin(1: string verifier, 2: binary deviceSecret);
+}
+
+service SyncService {
+    SyncResponse sync(1: SyncRequest request);
 }

@@ -20,7 +20,6 @@ import (
 
 	gen "github.com/kongesque/line-cli/pkg"
 	"github.com/kongesque/line-cli/pkg/line/password"
-	"github.com/kongesque/line-cli/pkg/line/secret"
 )
 
 const (
@@ -58,6 +57,9 @@ type Client struct {
 	// LEGY host (tests only).
 	Device      DeviceProfile
 	LEGYBaseURL string
+
+	// qrSession and qrNonce carry the LEGY QR nonce to the final login.
+	qrSession, qrNonce string
 
 	channelTokenMu    sync.Mutex
 	channelTokenCache map[string]cachedChannelAccessToken
@@ -134,7 +136,7 @@ func (c *Client) Login(email, pass, certificate string) (*LoginResult, error) {
 	}
 
 	// 3. Generate E2EE Secret
-	secretRes, err := secret.GenerateSecret()
+	secretRes, err := c.loginSecret()
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate e2ee secret: %w", err)
 	}
@@ -198,6 +200,9 @@ func (c *Client) Login(email, pass, certificate string) (*LoginResult, error) {
 // ClearLoginKey releases the email flow's ephemeral key after completion or
 // failure. Call only after keychain export. An active QR lease cannot be cleared.
 func (c *Client) ClearLoginKey() error {
+	if c.legy() {
+		return gen.GetGoRunner().ClearLoginKey()
+	}
 	r, err := gen.GetRunner()
 	if err != nil {
 		return err
@@ -209,11 +214,17 @@ func isLoginNotSupported(err error) bool {
 	if err == nil {
 		return false
 	}
+	if isExceptionCode(err, "TalkException", 89) {
+		return true
+	}
 	msg := err.Error()
 	return strings.Contains(msg, "\"code\":89") || strings.Contains(msg, "not supported")
 }
 
 func (c *Client) WaitForLogin(verifier string, noE2EE bool) (*LoginResult, error) {
+	if c.legy() {
+		return c.legyWaitForLogin(verifier, noE2EE)
+	}
 	if noE2EE {
 		return c.waitForLoginJQ(verifier)
 	}
@@ -617,6 +628,9 @@ func (c *Client) RefreshAccessToken(refreshToken string) (*TokenV3IssueResult, e
 }
 
 func (c *Client) RefreshAccessTokenContext(ctx context.Context, refreshToken string, retryCount int) (*TokenV3IssueResult, error) {
+	if c.legy() {
+		return c.legyRefreshAccessToken(ctx, refreshToken)
+	}
 	url := "https://line-chrome-gw.line-apps.com/api/auth/tokenRefresh"
 
 	reqBody := RefreshAccessTokenRequest{

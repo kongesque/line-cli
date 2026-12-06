@@ -34,6 +34,11 @@ const (
 	talkExceptionInternalError    = 20
 	talkExceptionMaintenanceError = 33
 
+	// LEGY AccessTokenRefreshException codes (IDL enum P70_g). beeper/line
+	// PR #372 treats INVALID_REQUEST as a logged-out session.
+	refreshExceptionInvalidRequest = 1000
+	refreshExceptionRetryRequired  = 1001
+
 	talkExceptionE2EEUpdateReceiverKey  = 84
 	talkExceptionE2EEInvalidVersion     = 86
 	talkExceptionE2EESenderDisabled     = 87
@@ -87,6 +92,7 @@ func IsLoggedOut(err error) bool {
 		return false
 	}
 	return strings.Contains(strings.ToUpper(protocolMessage(err)), "V3_TOKEN_CLIENT_LOGGED_OUT") ||
+		isExceptionCode(err, "AccessTokenRefreshException", refreshExceptionInvalidRequest) ||
 		isExceptionCode(err, "TalkException", TalkExceptionNotAvailableUser) ||
 		isExceptionCode(err, "TalkException", TalkExceptionNotAuthorizedDevice) ||
 		isExceptionCode(err, "TokenAuthException", 3) ||
@@ -110,6 +116,9 @@ func LogoutReason(err error) string {
 	}
 	if IsRequestNeedLogin(err) {
 		return "REQUEST_NEED_LOGIN"
+	}
+	if isExceptionCode(err, "AccessTokenRefreshException", refreshExceptionInvalidRequest) {
+		return "INVALID_REQUEST"
 	}
 	if data, ok := parseEnvelopeExceptionData(msg); ok {
 		reason := strings.TrimSpace(data.Reason)
@@ -570,6 +579,9 @@ func IsTransientError(err error) bool {
 	var response *ResponseError
 	if errors.As(err, &response) {
 		if response.Status == 408 || response.Status == 429 || (response.Status >= 500 && response.Status <= 599) {
+			return true
+		}
+		if isExceptionCode(err, "AccessTokenRefreshException", refreshExceptionRetryRequired) {
 			return true
 		}
 		if talk, ok := parseAuthoritativeTalkException(err); ok {

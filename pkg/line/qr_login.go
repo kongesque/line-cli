@@ -273,6 +273,9 @@ type qrLoginV2Response struct {
 // BeginQRLogin creates one fresh server session and retrieves its challenge.
 // It does not create the login curve key or regenerate expired challenges.
 func (c *Client) BeginQRLogin(ctx context.Context) (*QRChallenge, error) {
+	if c.legy() {
+		return c.legyBeginQRLogin(ctx)
+	}
 	var session qrSessionRequest
 	if err := c.qrCall(ctx, qrLoginServiceRoot, "createSession", struct{}{}, "", 0, &session); err != nil {
 		return nil, err
@@ -308,6 +311,9 @@ func (c *Client) waitForQRScan(ctx context.Context, challenge *QRChallenge, slee
 	if err := validateQRPollParams(challenge.LongPollIntervalSec, challenge.LongPollMaxCount); err != nil {
 		return err
 	}
+	if c.legy() {
+		return c.legyWaitForQRScan(ctx, challenge)
+	}
 	// Bounds were checked before duration conversion, avoiding overflow.
 	wait := time.Duration(challenge.LongPollIntervalSec) * time.Second
 	delay := qrRetryInitialDelay
@@ -336,7 +342,14 @@ func (c *Client) VerifyQRCertificate(ctx context.Context, sessionID, certificate
 	if sessionID == "" {
 		return errors.New("QR certificate verification requires a session ID")
 	}
-	err := c.qrCall(ctx, qrLoginServiceRoot, "verifyCertificate", qrCertificateRequest{sessionID, certificate}, "", 0, nil)
+	var err error
+	if c.legy() {
+		// LEGY reports SecondaryQrCodeException code 2 (VERIFICATION_FAILED),
+		// the same tuple as the gateway evidence below.
+		err = c.legyVerifyQRCertificate(ctx, sessionID, certificate)
+	} else {
+		err = c.qrCall(ctx, qrLoginServiceRoot, "verifyCertificate", qrCertificateRequest{sessionID, certificate}, "", 0, nil)
+	}
 	var response *QRServiceError
 	if certificate == "" && errors.As(err, &response) && response.Method == "verifyCertificate" &&
 		response.HTTPStatus == http.StatusBadRequest && response.Code == 10051 &&
@@ -350,6 +363,9 @@ func (c *Client) VerifyQRCertificate(ctx context.Context, sessionID, certificate
 func (c *Client) CreateQRPin(ctx context.Context, sessionID string) (string, error) {
 	if sessionID == "" {
 		return "", errors.New("QR PIN creation requires a session ID")
+	}
+	if c.legy() {
+		return c.legyCreateQRPin(ctx, sessionID)
 	}
 	var pin qrPinResponse
 	if err := c.qrCall(ctx, qrLoginServiceRoot, "createPinCode", qrSessionRequest{sessionID}, "", 0, &pin); err != nil {
@@ -366,6 +382,9 @@ func (c *Client) CreateQRPin(ctx context.Context, sessionID string) (string, err
 func (c *Client) WaitForQRPin(ctx context.Context, sessionID string) error {
 	if sessionID == "" {
 		return errors.New("QR PIN approval requires a session ID")
+	}
+	if c.legy() {
+		return c.legyWaitForQRPin(ctx, sessionID)
 	}
 	err := c.qrCall(ctx, qrPermitNoticeServiceRoot, "checkPinCodeVerified", qrSessionRequest{sessionID}, sessionID, qrPinLongPollWait, nil)
 	if isQRWrappedExpiry(err) {
@@ -384,6 +403,9 @@ func (c *Client) CompleteQRLogin(ctx context.Context, sessionID string) (*LoginR
 	}
 	if sessionID == "" {
 		return fail(false, errors.New("QR final login requires a session ID"))
+	}
+	if c.legy() {
+		return c.legyCompleteQRLogin(ctx, sessionID)
 	}
 	args := qrCompleteRequest{"CHROMEOS", "CHROME", false, sessionID}
 	body, dispatched, err := c.qrRequest(ctx, qrLoginServiceRoot, "qrCodeLoginV2", args, "", 0)
