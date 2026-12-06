@@ -227,6 +227,9 @@ func TestLEGYExceptionsKeepGatewayClassification(t *testing.T) {
 	if err := call(98, "member settings off"); !IsE2EEDisabled(err) || !IsNoUsableE2EEGroupKey(err) {
 		t.Errorf("code 98: %v", err)
 	}
+	if err := call(100, "exceed max member"); !IsE2EEDisabled(err) || !IsNoUsableE2EEGroupKey(err) || IsAuthError(err) {
+		t.Errorf("code 100: %v", err)
+	}
 	for _, code := range []int32{1, 13, 14, 17} {
 		err := call(code, "AUTHENTICATION_FAILED")
 		if !IsAuthError(err) || !IsAuthoritativeRejection(err) || IsNoUsableE2EEGroupKey(err) || IsE2EEDisabled(err) {
