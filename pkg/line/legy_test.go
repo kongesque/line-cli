@@ -188,13 +188,15 @@ func TestLEGYNegotiatePublicKey(t *testing.T) {
 			return success(thrift.TypeStruct, fields)
 		}
 	}
-	c := newLEGYTestClient(&legyRoundTrip{t: t, path: "/S4", method: "negotiateE2EEPublicKey", reply: reply([]any{int32(0)}, 2)})
-	pk, err := c.NegotiateE2EEPublicKeyContext(context.Background(), "u-peer")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if pk.KeyID.String() != "4242" || pk.PublicKey != base64.StdEncoding.EncodeToString(key) {
-		t.Fatalf("key = %+v", pk)
+	for _, spec := range []int32{1, 2} {
+		c := newLEGYTestClient(&legyRoundTrip{t: t, path: "/S4", method: "negotiateE2EEPublicKey", reply: reply([]any{int32(15), int32(0)}, spec)})
+		pk, err := c.NegotiateE2EEPublicKeyContext(context.Background(), "u-peer")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if pk.KeyID.String() != "4242" || pk.PublicKey != base64.StdEncoding.EncodeToString(key) || pk.SpecVersion != int(spec) {
+			t.Fatalf("key = %+v", pk)
+		}
 	}
 	for name, rt := range map[string]func(thrift.Struct) []thrift.Field{
 		"spec -1":       reply([]any{int32(0)}, -1),

@@ -65,9 +65,9 @@ type Crypto interface {
 	UnwrapGroupSharedKey(string, *line.E2EEGroupSharedKey) (int, error)
 	DecryptMessageV2(*line.Message) (string, error)
 	DecryptGroupMessage(*line.Message, string) (string, int, error)
-	EncryptMessageV2(string, string, int, string, int, int, int, string) ([]string, error)
+	EncryptMessageVersion(string, string, int, string, int, int, int, string) ([]string, error)
 	EncryptGroupMessageVersion(string, string, int, string) ([]string, error)
-	EncryptMessageV2Raw(string, string, int, string, int, int, int, []byte) ([]string, error)
+	EncryptMessageRawVersion(string, string, int, string, int, int, int, int, []byte) ([]string, error)
 	EncryptGroupMessageRawVersion(string, string, int, int, []byte) ([]string, error)
 	GenerateGroupKey() (int, error)
 	ReleaseGroupKey(int) error
@@ -452,13 +452,22 @@ func (c *Client) send(ctx context.Context, chat, text, replyTo string, file *Att
 				return nil, errors.New("own Letter Sealing key is unavailable; run line login")
 			}
 			peer, _ := key.KeyID.Int64()
+			// Use the version LINE negotiated for this peer, as for groups; a
+			// V2 message to a V1-only peer is rejected (TalkException 86).
+			encryptionVersion = key.SpecVersion
+			if encryptionVersion == 0 {
+				encryptionVersion = 2 // Chrome 3.7.2 defaults absent negotiation versions to 2.
+			}
+			if encryptionVersion != 1 && encryptionVersion != 2 {
+				return nil, errors.New("unsupported negotiated encryption version; nothing was sent")
+			}
 			if file == nil {
-				chunks, err = c.crypto.EncryptMessageV2(chat, c.state.MID, runtimeKey, key.PublicKey, own, int(peer), 0, text)
+				chunks, err = c.crypto.EncryptMessageVersion(chat, c.state.MID, runtimeKey, key.PublicKey, own, int(peer), encryptionVersion, text)
 			} else {
 				var payload []byte
 				payload, err = c.uploadAttachment(ctx, file, image, metadata, op)
 				if err == nil {
-					chunks, err = c.crypto.EncryptMessageV2Raw(chat, c.state.MID, runtimeKey, key.PublicKey, own, int(peer), contentType, payload)
+					chunks, err = c.crypto.EncryptMessageRawVersion(chat, c.state.MID, runtimeKey, key.PublicKey, own, int(peer), encryptionVersion, contentType, payload)
 				}
 			}
 		}

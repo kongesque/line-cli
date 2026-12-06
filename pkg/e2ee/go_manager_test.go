@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"strconv"
 	"testing"
 
 	"golang.org/x/crypto/curve25519"
@@ -148,5 +149,31 @@ func TestGoManagerRejectsChromeKeys(t *testing.T) {
 	err := m.LoadMyKeyFromExportedMap(map[string]string{"1001": base64.StdEncoding.EncodeToString(make([]byte, 48))})
 	if !errors.Is(err, gen.ErrLegacyKeyFormat) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestEncryptMessageRawVersionMatchesLabel(t *testing.T) {
+	const aliceMid = "u11111111111111111111111111111111"
+	const bobMid = "u22222222222222222222222222222222"
+	alice, aliceKeys, alicePub := goAccount(t, 1001)
+	bob, _, bobPub := goAccount(t, 2002)
+	_ = aliceKeys
+	_, aliceRunnerKey, err := alice.MyKeyIDs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob.RegisterPeerPublicKey(1001, alicePub)
+	for _, version := range []int{1, 2} {
+		chunks, err := alice.EncryptMessageVersion(bobMid, aliceMid, aliceRunnerKey, bobPub, 1001, 2002, version, "synthetic")
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := bob.DecryptMessageV2(&line.Message{From: aliceMid, To: bobMid, Chunks: chunks, ContentMetadata: map[string]string{"e2eeVersion": strconv.Itoa(version)}})
+		if err != nil || got != `{"text":"synthetic"}` {
+			t.Fatalf("version %d: decrypt = %q, %v", version, got, err)
+		}
+	}
+	if _, err := alice.EncryptMessageVersion(bobMid, aliceMid, aliceRunnerKey, bobPub, 1001, 2002, 3, "synthetic"); err == nil {
+		t.Fatal("version 3 encrypted")
 	}
 }

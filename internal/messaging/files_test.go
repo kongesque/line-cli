@@ -23,7 +23,8 @@ func (f *fileCrypto) EncryptGroupMessageRawVersion(chat, from string, version, k
 	return f.EncryptGroupMessageRaw(chat, from, kind, payload)
 }
 
-func (f *fileCrypto) EncryptMessageV2Raw(_ string, _ string, _ int, _ string, _ int, _ int, kind int, payload []byte) ([]string, error) {
+func (f *fileCrypto) EncryptMessageRawVersion(_ string, _ string, _ int, _ string, _ int, _ int, version, kind int, payload []byte) ([]string, error) {
+	f.directVersion = version
 	f.payloadSent = payload
 	f.contentType = kind
 	return encryptedChunks(11, 22), f.encryptErr

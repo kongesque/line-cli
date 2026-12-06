@@ -385,6 +385,7 @@ func parseE2EEPublicKey(rawData []byte) (*E2EEPublicKey, error) {
 		Expired:      findBool(data["expired"]),
 		CreatedTime:  json.Number(strconv.FormatInt(findInt64(data["createdTime"]), 10)),
 		RenewalCount: int(findInt64(data["renewalCount"])),
+		SpecVersion:  int(findInt64(data["specVersion"])),
 	}, nil
 }
 

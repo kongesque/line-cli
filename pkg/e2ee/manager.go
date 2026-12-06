@@ -425,6 +425,56 @@ func (m *Manager) EncryptMessageV2Raw(chatID, from string, myKeyID int, peerPubK
 	return chunks, nil
 }
 
+// EncryptMessageVersion encrypts 1:1 text with the negotiated Letter Sealing
+// version.
+func (m *Manager) EncryptMessageVersion(chatID, from string, myKeyID int, peerPubKeyB64 string, senderKeyID, receiverKeyID, version int, plaintext string) ([]string, error) {
+	payload, err := json.Marshal(map[string]string{"text": plaintext})
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal payload: %w", err)
+	}
+	return m.EncryptMessageRawVersion(chatID, from, myKeyID, peerPubKeyB64, senderKeyID, receiverKeyID, version, 0, payload)
+}
+
+// EncryptMessageRawVersion encrypts a 1:1 payload with the version LINE
+// negotiated (negotiateE2EEPublicKey specVersion). Unlike EncryptMessageV2Raw
+// it never falls back, so the chunks always match the e2eeVersion the caller
+// labels them with.
+func (m *Manager) EncryptMessageRawVersion(chatID, from string, myKeyID int, peerPubKeyB64 string, senderKeyID, receiverKeyID, version, contentType int, payloadJSON []byte) ([]string, error) {
+	if version != 1 && version != 2 {
+		return nil, errors.New("unsupported 1:1 encryption version")
+	}
+	chanID, seq, err := m.ensureChannelForEncrypt(chatID, myKeyID, senderKeyID, receiverKeyID, peerPubKeyB64)
+	if err != nil {
+		return nil, err
+	}
+	if version == 1 {
+		return m.encryptV1Chunks(chanID, senderKeyID, receiverKeyID, payloadJSON)
+	}
+	ctB64, err := m.runner.ChannelEncryptV2(chanID, chatID, from, senderKeyID, receiverKeyID, contentType, seq, string(payloadJSON))
+	if err != nil {
+		return nil, err
+	}
+	return v2Chunks(ctB64, senderKeyID, receiverKeyID)
+}
+
+// v2Chunks splits V2 ciphertext (header 16, tag 12, body) into the wire chunks
+// [header, body, tag, senderKeyID, receiverKeyID].
+func v2Chunks(ctB64 string, senderKeyID, receiverKeyID int) ([]string, error) {
+	ctBytes, err := base64.StdEncoding.DecodeString(ctB64)
+	if err != nil {
+		return nil, err
+	}
+	if len(ctBytes) < 28 {
+		return nil, fmt.Errorf("ciphertext too short")
+	}
+	senderBuf := make([]byte, 4)
+	receiverBuf := make([]byte, 4)
+	binary.BigEndian.PutUint32(senderBuf, uint32(senderKeyID))
+	binary.BigEndian.PutUint32(receiverBuf, uint32(receiverKeyID))
+	toB64 := func(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
+	return []string{toB64(ctBytes[:16]), toB64(ctBytes[28:]), toB64(ctBytes[16:28]), toB64(senderBuf), toB64(receiverBuf)}, nil
+}
+
 // encryptV1Chunks encrypts payload with V1 and splits into the wire chunk format.
 // V1 ciphertext = salt(8) || encrypted || MAC(16).
 // Wire chunks for V1: [salt(8), encrypted, MAC(16), senderKeyID(4), receiverKeyID(4)]
