@@ -156,7 +156,7 @@ connection (`remote_failed`). No live capture was made for this follow-up.
 | watch revision/profile probes | Manager.DoContext |
 | SSE transport | Direct API client only for the stream; Manager.RecoverStream under command lock for auth, generation/token comparison before invalidation |
 | QR/email authentication and immediate setup | Direct clients inside Manager login lifecycle; complete new state saved by finishLogin |
-| logout (`line logout`) | Single-attempt `AuthService/logoutV2` before deleting local credentials; `--local-only` skips remote call |
+| logout (`line logout`) | Single-attempt `AuthService/logoutV2` (Chrome gateway) or `logoutZ` on `/RS4` (LEGY) before deleting local credentials; `--local-only` skips remote call |
 | auth status/check/migrate | Local storage only; do not contact LINE |
 
 No ordinary CLI command constructs a pkg/line.Client to bypass Manager. External

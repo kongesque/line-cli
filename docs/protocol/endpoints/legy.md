@@ -70,7 +70,8 @@ No `x-hmac` or cookies.
 | --- | --- | --- |
 | TalkService | `/S4` | Gateway TalkService methods. |
 | ChannelService | `/CH4` | `issueChannelToken`. |
-| AuthService | `/AS4` | `logoutV2` (no `logoutZ` fallback: mutations are attempted once). |
+| AuthService | `/AS4` | Schema only; LINE did not revoke a LEGY session with `logoutV2`. |
+| Logout | `/RS4` | `logoutZ`, the only LEGY sign-out call (no `logoutV2` fallback: mutations are attempted once). |
 | Login | `/api/v4p/rs` | `loginV2`, `confirmE2EELogin`; no access token. |
 | RSA key | `/api/v4/TalkService.do` | `getRSAKeyInfo(2: provider=1)`; no access token. |
 | Login polling | `GET /LF1`, `GET /Q` | `x-line-access: verifier`, `x-lst`; 408/410 means expired. |
@@ -126,10 +127,18 @@ notified the phone of a login by "the Android sub device version of LINE".
   and 312 members also had no shared key and reported member keys as E2EE
   disabled, so registration (and its code 100 `exceed max member`
   rejection) was not reachable live.
-- Not run: token refresh (a 7-day session survival check started
-  2026-12-07), `logout`, an encrypted file send (no test chat allows E2EE
-  files), and `registerE2EEGroupKey` (needs a keyless group whose members all
-  have Letter Sealing keys).
+- Album preview thumbnails downloaded from two group album posts, and
+  `watch` ran 15 minutes (32 events, including messages from another
+  account, increasing revisions, no duplicates).
+- `logout` with `AuthService/logoutV2` on `/AS4` returned an error and left
+  the session valid. `AuthService/logoutZ` on `/RS4` (linejs; beeper/line's
+  fallback) revoked it, so LEGY now sends `logoutZ` only (`cb28451`).
+- A group created on the phone already had a shared key when the CLI first
+  sent to it, so the encrypted send used that key.
+- Not run: token refresh (the session was signed out on day 0), an
+  encrypted file send (no test chat allows E2EE files), and
+  `registerE2EEGroupKey` (needs a keyless group whose members all have
+  Letter Sealing keys).
 
 ## Open questions
 
