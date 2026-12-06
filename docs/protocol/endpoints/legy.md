@@ -121,7 +121,11 @@ notified the phone of a login by "the Android sub device version of LINE".
   disabled (`getLastE2EEGroupSharedKey` not found, `getLastE2EEPublicKeys`
   disabled), took a text send over HTTPS/TLS (`encrypted: false`,
   `group_key_registered: false`). A file sent to a 1:1 chat that declares
-  files non-E2EE also went over HTTPS/TLS and downloaded byte-exact.
+  files non-E2EE also went over HTTPS/TLS and downloaded byte-exact, and a
+  native `--image` send downloaded as the expected JPEG. Two groups of 83
+  and 312 members also had no shared key and reported member keys as E2EE
+  disabled, so registration (and its code 100 `exceed max member`
+  rejection) was not reachable live.
 - Not run: token refresh (a 7-day session survival check started
   2026-12-07), `logout`, an encrypted file send (no test chat allows E2EE
   files), and `registerE2EEGroupKey` (needs a keyless group whose members all
