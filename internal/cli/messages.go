@@ -21,16 +21,16 @@ func (a *App) messageCommand(command string, args []string) error {
 		chat, args = args[0], args[1:]
 	}
 	fs := newFlagSet(command)
-	timeout := fs.Duration("timeout", 0, "command deadline including preparation, e.g. 30s; 0 disables it")
+	timeout := fs.Duration("timeout", 0, "time limit for the whole command, e.g. 30s; 0 means none")
 	h := commandHelp{Command: "messages", Usage: []string{"line messages CHAT [options]"},
 		About:    "Read recent messages. CHAT is a full ID or unique exact name; quote names\nwith spaces. In a terminal, a missing or unclear CHAT opens a chooser.\nReading never sends read receipts; use line read for that.",
 		Groups:   []flagGroup{{"History", []string{"limit", "page", "cursor"}}, {"Output", []string{"json", "details", "resolve-names", "show-ids", "diagnostics"}}, {"Request", []string{"timeout"}}},
 		Examples: []string{`line messages "Alice"`, `line messages CHAT_ID --json --limit 50`, `line messages CHAT_ID --page --json --cursor 'NEXT_CURSOR'`}}
 	if command == "send" {
-		h = commandHelp{Command: "send", Usage: []string{"line send CHAT (--text TEXT | --stdin | --file PATH | --image PATH) [options]"},
+		h = commandHelp{Command: "send", Usage: []string{"line send CHAT --text TEXT [options]", "line send CHAT --stdin [options] < FILE", "line send CHAT --file PATH [options]", "line send CHAT --image PATH [options]"},
 			About: "Send one message, file, or image. CHAT is a full ID or unique exact name;\nquote names with spaces. Uses Letter Sealing when available, otherwise\nHTTPS/TLS when LINE explicitly reports no E2EE support; LINE can read\nnon-E2EE content. Use --require-e2ee to block it. Each send is attempted once.",
 			Groups: []flagGroup{{"Message", []string{"text", "stdin", "file", "image", "mentions"}}, {"Target", []string{"reply-to"}},
-				{"Delivery", []string{"require-e2ee", "timeout"}}, {"Output", []string{"json", "show-ids"}}},
+				{"Delivery", []string{"require-e2ee"}}, {"Output", []string{"json", "show-ids"}}, {"Request", []string{"timeout"}}},
 			Examples: []string{`line send "Alice" --text "Hello!"`, `line send "Alice" --file report.pdf`, `line send CHAT_ID --stdin --json < message.txt`}}
 	}
 	jsonOutput := fs.Bool("json", false, "write JSON to stdout")
@@ -54,17 +54,17 @@ func (a *App) messageCommand(command string, args []string) error {
 		fs.BoolVar(&diagnostics, "diagnostics", false, "report recent-history IDs and counts before decryption, without content (requires --json; excludes --details/--page)")
 		fs.BoolVar(&details, "details", false, "include safe decoded content in a versioned envelope (requires --json)")
 		fs.BoolVar(&resolveNames, "resolve-names", false, "resolve sender names in batches (requires --details --json)")
-		fs.IntVar(&limit, "limit", 20, "maximum messages to fetch (1–100)")
+		fs.IntVar(&limit, "limit", 20, "maximum messages to fetch, 1 to 100")
 		fs.BoolVar(&pageMode, "page", false, "return a JSON history page with continuation cursor (requires --json)")
 		fs.StringVar(&cursor, "cursor", "", "continue a history page (requires --page --json)")
 	} else {
 		fs.BoolVar(&requireE2EE, "require-e2ee", false, "send only with Letter Sealing; stop if end-to-end encryption is unavailable")
-		fs.StringVar(&mentionsJSON, "mentions", "", "explicit JSON mention array: [{\"start\":0,\"end\":5,\"mid\":\"USER_MID\"}] (UTF-16 offsets; text/stdin only)")
+		fs.StringVar(&mentionsJSON, "mentions", "", "mentions as JSON, e.g. [{\"start\":0,\"end\":5,\"mid\":\"USER_MID\"}] (UTF-16 offsets; --text or --stdin only)")
 		fs.StringVar(&text, "text", "", "message text")
 		fs.BoolVar(&stdin, "stdin", false, "read UTF-8 message text from stdin")
 		fs.StringVar(&filePath, "file", "", "send a generic file attachment (up to 20 MiB)")
 		fs.StringVar(&imagePath, "image", "", "send a native still image (JPEG/PNG, up to 20 MiB / 40 million pixels; converted to JPEG; no --reply-to)")
-		fs.StringVar(&replyTo, "reply-to", "", "reply to a verified message (lookup: up to 10 pages / 1000 records / 30s)")
+		fs.StringVar(&replyTo, "reply-to", "", "reply to a verified message (searched in the latest 1000 messages)")
 	}
 	if shown, err := a.parseFlags(fs, h, args); shown || err != nil {
 		return err

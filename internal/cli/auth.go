@@ -10,7 +10,7 @@ import (
 
 func (a *App) authCommand(args []string) error {
 	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" {
-		_, err := fmt.Fprintln(a.Out, `Usage: line auth status [--check] [--json]
+		return a.writeHelp(`Usage: line auth status [--check] [--json]
        line auth migrate --storage=headless
 
 Inspect or migrate local session storage. Neither subcommand contacts LINE.
@@ -27,8 +27,8 @@ Use line doctor to also check whether LINE still accepts the session.
 Examples:
   line auth status
   line auth status --check --json
-  line auth migrate --storage=headless`)
-		return err
+  line auth migrate --storage=headless
+` + docsLine("auth"))
 	}
 	if args[0] == "migrate" {
 		return a.migrateCommand(args[1:])

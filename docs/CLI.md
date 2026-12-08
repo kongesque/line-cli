@@ -1371,7 +1371,10 @@ values, keys, or private messages.
 
 ### Built-in help
 
-`line help` shows every option, grouped by purpose, with examples:
+`line help` lists the commands by task, the global options, and notes for scripts
+and agents. `line help COMMAND` shows that command's options, grouped by
+purpose, with examples and a link to its page on the
+[documentation site](https://kongesque.github.io/line-cli/):
 
 ```sh
 line help
@@ -1379,9 +1382,10 @@ line help send
 line send --help
 ```
 
-Help goes to stdout and exits 0, so `line send --help | less` works. A mistyped
-command or option prints one line with the closest match, such as
-`unknown option --limt; did you mean --limit?`, and exits 1. Global options
+Help goes to stdout and exits 0, so `line send --help | less` works. In a
+terminal, headings are bold; piped help, `NO_COLOR`, and `TERM=dumb` get plain
+text. A mistyped command or option prints one line with the closest match, such
+as `unknown option --limt; did you mean --limit?`, and exits 1. Global options
 (`--read-only`, `--error-format`) go before the command.
 
 ### Shell completion

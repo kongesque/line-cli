@@ -6,6 +6,15 @@ and the documentation at your installed version's tag.
 
 ## [Unreleased]
 
+### Changed
+
+- `line help` groups commands by task (account, messages, people and groups,
+  setup) and adds global options, notes for scripts and agents (JSON, prompts,
+  chat IDs, single-attempt sends, exit codes), and a link to the
+  [documentation site](https://kongesque.github.io/line-cli/). Each command's
+  help wraps at 80 columns and ends with a link to its page. Headings are bold
+  in a terminal.
+
 ## [0.8.0] - 2026-12-03
 
 This release improves watch and Letter Sealing reliability, expands contact

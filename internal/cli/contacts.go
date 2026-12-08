@@ -20,7 +20,7 @@ func (a *App) contactsCommand(args []string) error {
 		return a.contactsBlockCommand(args[0], args[1:])
 	}
 	fs := newFlagSet("contacts")
-	timeout := fs.Duration("timeout", 0, "command deadline including preparation, e.g. 30s; 0 disables it")
+	timeout := fs.Duration("timeout", 0, "time limit for the whole command, e.g. 30s; 0 means none")
 	h := commandHelp{
 		Command: "contacts",
 		Usage: []string{
@@ -197,11 +197,11 @@ func (a *App) contactsBlockCommand(sub string, args []string) error {
 	}
 	name := "contacts " + sub
 	fs := newFlagSet(name)
-	timeout := fs.Duration("timeout", 0, "command deadline including preparation, e.g. 30s; 0 disables it")
+	timeout := fs.Duration("timeout", 0, "time limit for the whole command, e.g. 30s; 0 means none")
 	jsonOutput := fs.Bool("json", false, "write JSON to stdout")
 	about := "Block a LINE user by full user ID (u/U). Changes take effect on LINE's servers."
 	if sub == "unblock" {
-		about = "Unblock a LINE user by full user ID (u/U). Changes take effect on LINE's servers."
+		about = "Unblock a LINE user by full user ID (u/U). Changes take effect on LINE's\nservers."
 	}
 	h := commandHelp{
 		Command:  name,

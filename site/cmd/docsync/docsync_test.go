@@ -92,6 +92,8 @@ Output:
 Examples:
   line chats
   line chats --search "Family" --show-ids
+
+Docs: https://example.invalid/reference/commands/chats/
 `
 
 func TestParseHelp(t *testing.T) {
@@ -120,29 +122,40 @@ func TestParseHelp(t *testing.T) {
 	if strings.Contains(md, "--help") {
 		t.Errorf("rendered help includes the help flag:\n%s", md)
 	}
+	if len(h.notes) != 0 || strings.Contains(md, "example.invalid") {
+		t.Errorf("rendered help repeats its own docs link:\n%s", md)
+	}
 }
 
 func TestParseTopHelp(t *testing.T) {
-	cmds := parseTopHelp(`LINE — your conversations from the terminal
+	cmds := parseTopHelp(`Read and send LINE messages from your terminal.
 
-Usage: line [--read-only] <command> [options]
+Usage:
+  line <command> [flags]
+  line help <command>
 
-Everyday commands:
-  login       Sign in by QR code
-  send        Choose a recipient and write a message
+Account commands:
+  login       Sign in with a QR code
+  logout      Sign out on this device only
 
-More commands:
-  watch       Stream new messages and events
-  help        Show this help
+People and group commands:
+  members     List a group's members and invitees
+
+Global flags (put them before the command):
+  --read-only          Block sends and other changes; reads still work.
 
 Examples:
   line send "Alice" --text "Hello!"
+
+Learn more:
+  Run line help <command> for its flags and examples.
+  Docs: https://example.invalid/
 `)
 	var got []string
 	for _, c := range cmds {
 		got = append(got, c.group+":"+c.name)
 	}
-	if strings.Join(got, ",") != "Everyday:login,Everyday:send,More:watch" {
+	if strings.Join(got, ",") != "Account:login,Account:logout,People and group:members" {
 		t.Fatalf("commands = %v", got)
 	}
 }
