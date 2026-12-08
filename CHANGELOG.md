@@ -21,6 +21,15 @@ and the documentation at your installed version's tag.
   sessions report, in case LINE stops accepting the built-in version before a
   line-cli update.
 
+### Changed
+
+- `line help` groups commands by task (account, messages, people and groups,
+  setup) and adds global options, notes for scripts and agents (JSON, prompts,
+  chat IDs, single-attempt sends, exit codes), and a link to the
+  [documentation site](https://kongesque.github.io/line-cli/). Each command's
+  help wraps at 80 columns and ends with a link to its page. Headings are bold
+  in a terminal.
+
 ### Fixed
 
 - Encrypted 1:1 messages and files now use the Letter Sealing version LINE

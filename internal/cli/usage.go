@@ -28,7 +28,7 @@ type flagGroup struct {
 var flagPlaceholders = map[string]string{
 	"text": "TEXT", "file": "PATH", "image": "PATH", "output": "PATH", "message": "ID", "reply-to": "ID",
 	"preview": "N", "timeout": "DURATION", "limit": "N", "search": "NAME", "mid": "MID", "cursor": "CURSOR",
-	"mentions": "JSON", "reaction": "REACTION", "email": "ADDRESS", "storage": "BACKEND",
+	"mentions": "JSON", "reaction": "REACTION", "email": "ADDRESS", "storage": "BACKEND", "userid": "HANDLE", "phone": "+CCNUMBER",
 }
 
 // newFlagSet returns a flag set that never prints; parseFlags reports help
@@ -126,7 +126,7 @@ func (a *App) printHelp(fs *flag.FlagSet, h commandHelp) error {
 	}
 	type row struct{ left, right string }
 	var rows [][]row
-	width := len("-h, --help")
+	width := 0
 	for _, g := range groups {
 		var rs []row
 		for _, name := range g.Flags {
@@ -142,8 +142,8 @@ func (a *App) printHelp(fs *flag.FlagSet, h commandHelp) error {
 				}
 				left += " " + placeholder
 			}
-			right := f.Usage
-			if d := f.DefValue; d != "" && d != "false" && d != "0" && d != "0s" && d != "[]" {
+			right := capitalize(f.Usage)
+			if d := f.DefValue; !isBoolFlag(f) && d != "" && d != "0" && d != "0s" && d != "[]" {
 				right += " (default " + d + ")"
 			}
 			width = max(width, len(left))
@@ -157,18 +157,98 @@ func (a *App) printHelp(fs *flag.FlagSet, h commandHelp) error {
 		}
 		b.WriteString("\n" + g.Title + ":\n")
 		for _, r := range rows[i] {
-			fmt.Fprintf(&b, "  %-*s  %s\n", width, r.left, r.right)
+			for j, line := range wrapWords(r.right, max(helpWidth-width-4, 30)) {
+				left := r.left
+				if j > 0 {
+					left = ""
+				}
+				fmt.Fprintf(&b, "  %-*s  %s\n", width, left, line)
+			}
 		}
 	}
-	fmt.Fprintf(&b, "\n  %-*s  %s\n", width, "-h, --help", "show this help")
 	if len(h.Examples) > 0 {
 		b.WriteString("\nExamples:\n")
 		for _, e := range h.Examples {
 			b.WriteString("  " + e + "\n")
 		}
 	}
-	_, err := io.WriteString(a.Out, b.String())
+	b.WriteString(docsLine(h.Command))
+	return a.writeHelp(b.String())
+}
+
+// docsURL is the documentation site. Each command has a page under
+// reference/commands/.
+const docsURL = "https://kongesque.github.io/line-cli/"
+
+// docsLine is the closing line of a command's help: a blank line and the
+// link to its page. "auth status" links to the auth page.
+func docsLine(command string) string {
+	name, _, _ := strings.Cut(command, " ")
+	return "\nDocs: " + docsURL + "reference/commands/" + name + "/\n"
+}
+
+// writeHelp prints help text to stdout. In a terminal, headings are bold:
+// a line ending in a colon, and the "Usage:" label. Piped output, NO_COLOR,
+// and TERM=dumb get plain text, so scripts and docs generation never see
+// escape codes.
+func (a *App) writeHelp(text string) error {
+	if a.helpStyled() {
+		lines := strings.Split(text, "\n")
+		for i, line := range lines {
+			switch {
+			case line != "" && line[0] != ' ' && strings.HasSuffix(line, ":"):
+				lines[i] = bold + line + reset
+			case strings.HasPrefix(line, "Usage: "):
+				lines[i] = bold + "Usage:" + reset + strings.TrimPrefix(line, "Usage:")
+			}
+		}
+		text = strings.Join(lines, "\n")
+	}
+	_, err := io.WriteString(a.Out, text)
 	return err
+}
+
+const (
+	bold  = "\x1b[1m"
+	reset = "\x1b[0m"
+)
+
+func (a *App) helpStyled() bool {
+	if !a.StdoutIsTerminal || a.Getenv == nil {
+		return false
+	}
+	return a.Getenv("NO_COLOR") == "" && a.Getenv("TERM") != "dumb"
+}
+
+// helpWidth is the column limit for help text.
+const helpWidth = 80
+
+// capitalize upper-cases the first letter of a flag description.
+func capitalize(s string) string {
+	r, n := utf8.DecodeRuneInString(s)
+	if n == 0 || r < 'a' || r > 'z' {
+		return s
+	}
+	return string(r-'a'+'A') + s[n:]
+}
+
+// wrapWords splits s into lines of at most width runes, breaking at spaces.
+// A word longer than width gets a line of its own.
+func wrapWords(s string, width int) []string {
+	var lines []string
+	line := ""
+	for _, word := range strings.Fields(s) {
+		switch {
+		case line == "":
+			line = word
+		case utf8.RuneCountInString(line)+1+utf8.RuneCountInString(word) <= width:
+			line += " " + word
+		default:
+			lines = append(lines, line)
+			line = word
+		}
+	}
+	return append(lines, line)
 }
 
 func isBoolFlag(f *flag.Flag) bool {

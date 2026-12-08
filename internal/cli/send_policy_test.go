@@ -121,8 +121,9 @@ func TestSendHelpDescribesNonE2EETransport(t *testing.T) {
 	if err := a.Run([]string{"send", "--help"}); err != nil {
 		t.Fatal(err)
 	}
+	help := strings.Join(strings.Fields(out.String()), " ")
 	for _, text := range []string{"--require-e2ee", "HTTPS/TLS", "end-to-end encryption", "LINE can read"} {
-		if !strings.Contains(out.String(), text) {
+		if !strings.Contains(help, text) {
 			t.Fatalf("help is missing %q", text)
 		}
 	}

@@ -35,8 +35,8 @@ func (a *App) invitesCommand(args []string) error {
 	}
 	name := strings.TrimSpace("invites " + sub)
 	fs := newFlagSet(name)
-	timeout := fs.Duration("timeout", 0, "command deadline including preparation, e.g. 30s; 0 disables it")
-	jsonOutput := fs.Bool("json", false, "write JSON")
+	timeout := fs.Duration("timeout", 0, "time limit for the whole command, e.g. 30s; 0 means none")
+	jsonOutput := fs.Bool("json", false, "write JSON to stdout")
 	h := commandHelp{Command: name, Usage: []string{"line invites [options]", "line invites accept GROUP_ID [options]", "line invites reject GROUP_ID [options]"},
 		About:    "List pending group invitations, or accept or reject one by full group ID.\nIn a terminal, line invites lets you choose one to accept, reject, or skip.\nAccepting joins the group; it never registers an encryption key.",
 		Groups:   []flagGroup{{"Output", []string{"json"}}, {"Request", []string{"timeout"}}},

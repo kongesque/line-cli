@@ -15,7 +15,7 @@ func (a *App) actionCommand(command string, args []string) error {
 		chat, args = args[0], args[1:]
 	}
 	fs := newFlagSet(command)
-	timeout := fs.Duration("timeout", 0, "command deadline including preparation, e.g. 30s; 0 disables it")
+	timeout := fs.Duration("timeout", 0, "time limit for the whole command, e.g. 30s; 0 means none")
 	h := commandHelp{Command: "react", Usage: []string{"line react CHAT --message ID (--reaction REACTION | --remove) [options]"},
 		About:    "Add or remove your reaction on a message. The message must be in CHAT's\nrecent history (up to 10 pages). Each change is attempted once.",
 		Groups:   []flagGroup{{"Target", []string{"message"}}, {"Reaction", []string{"reaction", "remove"}}, {"Output", []string{"json"}}, {"Request", []string{"timeout"}}},
@@ -26,8 +26,8 @@ func (a *App) actionCommand(command string, args []string) error {
 			Groups:   []flagGroup{{"Target", []string{"message"}}, {"Output", []string{"json"}}, {"Request", []string{"timeout"}}},
 			Examples: []string{`line unsend "Alice" --message MY_MESSAGE_ID`}}
 	}
-	id := fs.String("message", "", "target message ID (lookup: up to 10 pages / 1000 records / 30s)")
-	jsonOutput := fs.Bool("json", false, "write JSON")
+	id := fs.String("message", "", "target message ID (searched in the latest 1000 messages)")
+	jsonOutput := fs.Bool("json", false, "write JSON to stdout")
 	var reaction string
 	var remove bool
 	if command == "react" {
