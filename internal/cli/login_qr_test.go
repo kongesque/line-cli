@@ -49,7 +49,7 @@ func TestQRLoginSelectionAndStreams(t *testing.T) {
 }
 
 func TestLoginInvalidFlagsAndNoninteractiveQRNeverOpenStorage(t *testing.T) {
-	for _, flags := range [][]string{{"--qr", "--email", "you@example.com"}, {"--qr-url", "--email", "you@example.com"}, {"--email", ""}, {"--email", "   "}, {"--password", "secret"}, {"extra"}, nil, {"--qr-url", "--force"}, {"--qr", "--force"}, {"--require-pin"}, {"--qr", "--require-pin"}} {
+	for _, flags := range [][]string{{"--qr", "--email", "you@example.com"}, {"--qr-url", "--email", "you@example.com"}, {"--email", ""}, {"--email", "   "}, {"--password", "secret"}, {"extra"}, nil, {"--qr-url", "--force"}, {"--qr", "--force"}, {"--require-pin"}, {"--qr", "--require-pin"}, {"--transport", "gopher"}} {
 		t.Run(strings.Join(flags, " "), func(t *testing.T) {
 			a, _, _, _, calls, _ := qrApp(t, "")
 			a.Interactive = false
@@ -91,7 +91,7 @@ func TestReplacementConfirmationForBothMethods(t *testing.T) {
 				if answer != "force" && (!strings.Contains(diagnostics.String(), "saved@example.test") || !strings.Contains(diagnostics.String(), "Continue? [y/N]")) {
 					t.Fatal("missing confirmation")
 				}
-				if answer == "force" && (!strings.Contains(diagnostics.String(), "one Chrome-style session") || strings.Contains(diagnostics.String(), "Continue?")) {
+				if answer == "force" && (!strings.Contains(diagnostics.String(), "secondary Android device") || strings.Contains(diagnostics.String(), "Continue?")) {
 					t.Fatal("force skipped warning or prompted")
 				}
 			})
@@ -298,7 +298,7 @@ func TestEmailLoginSavedCertificateAndRequirePIN(t *testing.T) {
 		t.Run(fmt.Sprint(requirePIN), func(t *testing.T) {
 			a, api, _, _, _, _ := qrApp(t, "")
 			a.Manager.Store = &testStore{state: &session.State{AccessToken: "old", Generation: "old", MID: "u-self", Email: "you@example.com",
-				NoE2EE: true, Certificate: "saved-certificate", CertificateOrigin: "email"}}
+				NoE2EE: true, Certificate: "saved-certificate", CertificateOrigin: "email", Transport: line.TransportLEGY}}
 			flags := []string{"login", "--email", "you@example.com", "--force"}
 			want := "saved-certificate"
 			if requirePIN {
@@ -311,5 +311,19 @@ func TestEmailLoginSavedCertificateAndRequirePIN(t *testing.T) {
 				t.Fatalf("sent certificates %q, want %q", api.loginCertificates, want)
 			}
 		})
+	}
+}
+
+// A certificate from a LINE for Chrome sign-in is never sent on a LEGY sign-in,
+// which is now the default.
+func TestDefaultLoginDoesNotSendChromeCertificate(t *testing.T) {
+	a, api, _, _, _, _ := qrApp(t, "")
+	a.Manager.Store = &testStore{state: &session.State{AccessToken: "old", Generation: "old", MID: "u-self", Email: "you@example.com",
+		NoE2EE: true, Certificate: "chrome-certificate", CertificateOrigin: "email"}}
+	if err := a.Run([]string{"login", "--email", "you@example.com", "--force"}); err != nil {
+		t.Fatal(err)
+	}
+	if a.Manager.LoginTransport != line.TransportLEGY || strings.Join(api.loginCertificates, ",") != "" {
+		t.Fatalf("transport %q sent certificates %q", a.Manager.LoginTransport, api.loginCertificates)
 	}
 }

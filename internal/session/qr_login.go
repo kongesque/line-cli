@@ -49,7 +49,10 @@ type qrLoginKey interface {
 	Close() error
 }
 
-func beginQRKey() (qrLoginKey, error) {
+func beginQRKey(transport line.Transport) (qrLoginKey, error) {
+	if transport == line.TransportLEGY {
+		return runner.GetGoRunner().BeginQRLoginKey()
+	}
 	r, err := runner.GetRunner()
 	if err != nil {
 		return nil, err
@@ -67,7 +70,7 @@ func (m *Manager) LoginQR(ctx context.Context, notify func(QRLoginEvent) error) 
 	defer func() {
 		var outcome *LoginError
 		if err != nil && !errors.As(err, &outcome) {
-			err = &LoginError{Stage: stage, Dispatched: dispatched, Approved: approved, cause: err}
+			err = &LoginError{Stage: stage, Dispatched: dispatched, Approved: approved, Transport: m.LoginTransport, cause: err}
 		}
 	}()
 	if err = m.readOnly("login"); err != nil {
@@ -91,11 +94,11 @@ func (m *Manager) LoginQR(ctx context.Context, notify func(QRLoginEvent) error) 
 		if s == nil {
 			return nil, errors.New("saved session is invalid")
 		}
-		if !s.Invalidated && s.CertificateOrigin == "qr" {
+		if !s.Invalidated && s.CertificateOrigin == "qr" && s.Transport == m.LoginTransport {
 			certificate = s.Certificate
 		}
 	}
-	api, ok := m.NewClient("").(qrAPI)
+	api, ok := m.ClientFor("", m.LoginTransport).(qrAPI)
 	if !ok {
 		return nil, errors.New("QR login is unavailable")
 	}

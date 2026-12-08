@@ -52,17 +52,17 @@ jobs:
         shell: bash
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then
-            go test ./internal/... ./cmd/line ./pkg/line/... ./pkg/e2ee
+            go test ./internal/... ./cmd/line ./pkg/line/... ./pkg/e2ee ./pkg/thrift
           else
-            go test -race ./internal/... ./cmd/line ./pkg/line/... ./pkg/e2ee
+            go test -race ./internal/... ./cmd/line ./pkg/line/... ./pkg/e2ee ./pkg/thrift
           fi
-          go vet ./internal/... ./cmd/line ./pkg/line ./pkg/e2ee ./pkg
+          go vet ./internal/... ./cmd/line ./pkg/line ./pkg/e2ee ./pkg/thrift ./pkg
       - name: Format and static analysis
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          test -z "$(gofmt -l internal cmd/line)"
-          go run honnef.co/go/tools/cmd/staticcheck@latest ./internal/... ./cmd/line ./pkg/line ./pkg/e2ee ./pkg
+          test -z "$(gofmt -l internal cmd/line pkg/thrift)"
+          go run honnef.co/go/tools/cmd/staticcheck@latest ./internal/... ./cmd/line ./pkg/line ./pkg/e2ee ./pkg/thrift ./pkg
       - name: Native Linux Secret Service integration
         if: runner.os == 'Linux'
         shell: bash

@@ -20,7 +20,6 @@ import (
 
 	gen "github.com/kongesque/line-cli/pkg"
 	"github.com/kongesque/line-cli/pkg/line/password"
-	"github.com/kongesque/line-cli/pkg/line/secret"
 )
 
 const (
@@ -31,8 +30,10 @@ const (
 	rpcClientTimeout      = 30 * time.Second
 	obsMaxRetries         = 5
 	lineApplicationHeader = "CHROMEOS\t" + ExtensionVersion + "\tChrome_OS\t"
-	albumPreviewChannelID = "1341209850"
-	albumPreviewTID       = "f482x482"
+	// OBS uploads have always sent the header without the trailing tab.
+	chromeOBSUploadApplication = "CHROMEOS\t3.7.2\tChrome_OS"
+	albumPreviewChannelID      = "1341209850"
+	albumPreviewTID            = "f482x482"
 )
 
 var (
@@ -50,6 +51,16 @@ type Client struct {
 	PublicMediaClient *http.Client
 	AccessToken       string
 
+	// Transport selects the LINE for Chrome gateway (default) or LEGY.
+	Transport Transport
+	// Device overrides the LEGY device profile; LEGYBaseURL overrides the
+	// LEGY host (tests only).
+	Device      DeviceProfile
+	LEGYBaseURL string
+
+	// qrSession and qrNonce carry the LEGY QR nonce to the final login.
+	qrSession, qrNonce string
+
 	channelTokenMu    sync.Mutex
 	channelTokenCache map[string]cachedChannelAccessToken
 
@@ -60,6 +71,10 @@ type Client struct {
 	clockMu     sync.Mutex
 	serverClock time.Time
 	localClock  time.Time
+	// nextAccess records only that a LEGY response carried x-line-next-access;
+	// nextAccessChecked, that any LEGY response arrived. The header's value is
+	// never read or kept.
+	nextAccess, nextAccessChecked bool
 }
 
 // ResponseClock returns the Date header of the latest gateway response and
@@ -69,6 +84,25 @@ func (c *Client) ResponseClock() (server, local time.Time, ok bool) {
 	c.clockMu.Lock()
 	defer c.clockMu.Unlock()
 	return c.serverClock, c.localClock, !c.serverClock.IsZero()
+}
+
+// NextAccessHeader reports whether any LEGY response to this client carried an
+// x-line-next-access header. ok is false until a LEGY response arrives. linejs
+// switches to that token; line-cli does not, and records the header's presence
+// to learn whether LEGY sends it.
+func (c *Client) NextAccessHeader() (seen, ok bool) {
+	c.clockMu.Lock()
+	defer c.clockMu.Unlock()
+	return c.nextAccess, c.nextAccessChecked
+}
+
+func (c *Client) recordNextAccess(h http.Header) {
+	c.clockMu.Lock()
+	defer c.clockMu.Unlock()
+	c.nextAccessChecked = true
+	if h.Get("x-line-next-access") != "" {
+		c.nextAccess = true
+	}
 }
 
 func (c *Client) recordClock(h http.Header) {
@@ -125,7 +159,7 @@ func (c *Client) Login(email, pass, certificate string) (*LoginResult, error) {
 	}
 
 	// 3. Generate E2EE Secret
-	secretRes, err := secret.GenerateSecret()
+	secretRes, err := c.loginSecret()
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate e2ee secret: %w", err)
 	}
@@ -189,6 +223,9 @@ func (c *Client) Login(email, pass, certificate string) (*LoginResult, error) {
 // ClearLoginKey releases the email flow's ephemeral key after completion or
 // failure. Call only after keychain export. An active QR lease cannot be cleared.
 func (c *Client) ClearLoginKey() error {
+	if c.legy() {
+		return gen.GetGoRunner().ClearLoginKey()
+	}
 	r, err := gen.GetRunner()
 	if err != nil {
 		return err
@@ -200,11 +237,17 @@ func isLoginNotSupported(err error) bool {
 	if err == nil {
 		return false
 	}
+	if isExceptionCode(err, "TalkException", 89) {
+		return true
+	}
 	msg := err.Error()
 	return strings.Contains(msg, "\"code\":89") || strings.Contains(msg, "not supported")
 }
 
 func (c *Client) WaitForLogin(verifier string, noE2EE bool) (*LoginResult, error) {
+	if c.legy() {
+		return c.legyWaitForLogin(verifier, noE2EE)
+	}
 	if noE2EE {
 		return c.waitForLoginJQ(verifier)
 	}
@@ -447,6 +490,12 @@ func (c *Client) callRPCWithBaseURLContext(ctx context.Context, baseURL, service
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if c.legy() {
+		if baseURL != BaseURL {
+			return nil, fmt.Errorf("%s/%s is not available over LEGY", service, method)
+		}
+		return c.callLEGYRPC(ctx, service, method, args)
+	}
 	url := fmt.Sprintf("%s/%s/%s", baseURL, service, method)
 
 	var bodyBytes []byte
@@ -602,6 +651,9 @@ func (c *Client) RefreshAccessToken(refreshToken string) (*TokenV3IssueResult, e
 }
 
 func (c *Client) RefreshAccessTokenContext(ctx context.Context, refreshToken string, retryCount int) (*TokenV3IssueResult, error) {
+	if c.legy() {
+		return c.legyRefreshAccessToken(ctx, refreshToken)
+	}
 	url := "https://line-chrome-gw.line-apps.com/api/auth/tokenRefresh"
 
 	reqBody := RefreshAccessTokenRequest{
@@ -698,8 +750,7 @@ func (c *Client) UploadOBSPlainContext(ctx context.Context, data []byte, oid str
 	obsParamsJSON, _ := json.Marshal(obsParams)
 	obsParamsB64 := base64.StdEncoding.EncodeToString(obsParamsJSON)
 
-	req.Header.Set("User-Agent", UserAgent)
-	req.Header.Set("x-line-application", "CHROMEOS\t3.7.2\tChrome_OS")
+	c.setClientIdentity(req, chromeOBSUploadApplication)
 	req.Header.Set("x-lal", "en_US")
 	req.Header.Set("Content-Type", "application/octet-stream")
 	req.Header.Set("X-Obs-Params", obsParamsB64)
@@ -766,8 +817,7 @@ func (c *Client) UploadOBSWithSIDContext(ctx context.Context, data []byte, sid s
 	obsParamsJSON, _ := json.Marshal(obsParams)
 	obsParamsB64 := base64.StdEncoding.EncodeToString(obsParamsJSON)
 
-	req.Header.Set("User-Agent", UserAgent)
-	req.Header.Set("x-line-application", "CHROMEOS\t3.7.2\tChrome_OS")
+	c.setClientIdentity(req, chromeOBSUploadApplication)
 	req.Header.Set("x-lal", "en_US")
 	// OBS expects application/octet-stream for binary uploads
 	req.Header.Set("Content-Type", "application/octet-stream")
@@ -836,8 +886,7 @@ func (c *Client) UploadOBSWithOIDAndSIDContext(ctx context.Context, data []byte,
 	obsParamsJSON, _ := json.Marshal(obsParams)
 	obsParamsB64 := base64.StdEncoding.EncodeToString(obsParamsJSON)
 
-	req.Header.Set("User-Agent", UserAgent)
-	req.Header.Set("x-line-application", "CHROMEOS\t3.7.2\tChrome_OS")
+	c.setClientIdentity(req, chromeOBSUploadApplication)
 	req.Header.Set("x-lal", "en_US")
 	req.Header.Set("Content-Type", "application/octet-stream")
 	req.Header.Set("X-Obs-Params", obsParamsB64)
@@ -923,7 +972,7 @@ func (c *Client) DownloadOBSPublicResourceWithOptions(ctx context.Context, resou
 		if err != nil {
 			return nil, fmt.Errorf("failed to create public OBS resource request: %w", err)
 		}
-		req.Header.Set("User-Agent", UserAgent)
+		req.Header.Set("User-Agent", c.userAgent())
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -990,7 +1039,7 @@ func (c *Client) DownloadAlbumPreview(ctx context.Context, oid, chatID, albumID 
 	if err != nil {
 		return nil, fmt.Errorf("failed to create album preview request: %w", err)
 	}
-	req.Header.Set("User-Agent", UserAgent)
+	req.Header.Set("User-Agent", c.userAgent())
 	req.Header.Set("X-Line-ChannelToken", channelToken)
 	req.Header.Set("X-Line-Mid", chatID)
 	if albumID != "" {
@@ -1213,8 +1262,7 @@ func (c *Client) newOBSDownloadRequest(ctx context.Context, requestURL, obsToken
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", UserAgent)
-	req.Header.Set("x-line-application", lineApplicationHeader)
+	c.setClientIdentity(req, lineApplicationHeader)
 	if obsToken != "" {
 		req.Header.Set("x-line-access", obsToken)
 	}

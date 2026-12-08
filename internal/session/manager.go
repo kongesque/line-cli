@@ -89,10 +89,16 @@ type Manager struct {
 	// checkpoints remain available.
 	ReadOnly bool
 
-	Store      Store
-	Storage    StoragePreparer
-	NewClient  func(string) API
-	ExportKeys func(context.Context, API, *line.LoginResult) (map[string]string, error)
+	Store   Store
+	Storage StoragePreparer
+	// NewClient builds a client; ClientFor applies a session's transport.
+	NewClient func(string) API
+	// LoginTransport is the transport a new login uses.
+	LoginTransport line.Transport
+	// LEGYAppVersion, when set, replaces the LINE app version that LEGY
+	// clients report. It has no effect on LINE for Chrome clients.
+	LEGYAppVersion string
+	ExportKeys     func(context.Context, API, *line.LoginResult) (map[string]string, error)
 	// CheckSavedKeys confirms that saved Letter Sealing keys hold the account's
 	// current key before a certificate login reuses them.
 	CheckSavedKeys func(ctx context.Context, api API, mid string, keys map[string]string) error
@@ -111,8 +117,8 @@ func NewManager(store Store) *Manager {
 		ExportKeys:     exportKeys,
 		CheckSavedKeys: checkSavedKeys,
 		Now:            time.Now,
-		beginQRKey:     beginQRKey,
 	}
+	manager.beginQRKey = func() (qrLoginKey, error) { return beginQRKey(manager.LoginTransport) }
 	if preparer, ok := store.(StoragePreparer); ok {
 		manager.Storage = preparer
 	}
@@ -122,6 +128,20 @@ func NewManager(store Store) *Manager {
 // Notify displays the phone PIN; when wait is true it must wait for the user's
 // confirmation. Verifier flows poll immediately while the phone prompt is shown.
 type Notify func(pin string, wait bool) error
+
+// ClientFor returns a client for token that speaks transport.
+func (m *Manager) ClientFor(token string, transport line.Transport) API {
+	api := m.NewClient(token)
+	if t, ok := api.(interface{ SetTransport(line.Transport) }); ok {
+		t.SetTransport(transport)
+	}
+	if transport == line.TransportLEGY && m.LEGYAppVersion != "" {
+		if v, ok := api.(interface{ SetLEGYAppVersion(string) }); ok {
+			v.SetLEGYAppVersion(m.LEGYAppVersion)
+		}
+	}
+	return api
+}
 
 func (m *Manager) PrepareStorage() error {
 	if m.Storage != nil {
@@ -168,7 +188,7 @@ func (m *Manager) EmailLoginContext(ctx context.Context, email, password string,
 	if prior != nil {
 		certificate, action = prior.Certificate, "certificate login"
 	}
-	api := m.NewClient("")
+	api := m.ClientFor("", m.LoginTransport)
 	if cleaner, ok := api.(interface{ ClearLoginKey() error }); ok {
 		defer cleaner.ClearLoginKey()
 	}
@@ -236,7 +256,7 @@ func (m *Manager) finishLogin(ctx context.Context, email, token string, noE2EE b
 	stage := LoginSetup
 	defer func() {
 		if err != nil {
-			err = &LoginError{Stage: stage, Dispatched: true, Approved: true, SaveUncertain: errors.Is(err, ErrDurabilityUncertain), cause: err}
+			err = &LoginError{Stage: stage, Dispatched: true, Approved: true, SaveUncertain: errors.Is(err, ErrDurabilityUncertain), Transport: m.LoginTransport, cause: err}
 		}
 	}()
 	if err := ctx.Err(); err != nil {
@@ -247,7 +267,7 @@ func (m *Manager) finishLogin(ctx context.Context, email, token string, noE2EE b
 			return nil, err
 		}
 	}
-	api := m.NewClient(token)
+	api := m.ClientFor(token, m.LoginTransport)
 	profile, err = api.GetProfileContext(ctx)
 	if err != nil {
 		return nil, err
@@ -256,14 +276,15 @@ func (m *Manager) finishLogin(ctx context.Context, email, token string, noE2EE b
 		return nil, errors.New("LINE did not return an account ID")
 	}
 	s := &State{Generation: rand.Text(), Version: 1, AccessToken: token, Certificate: res.Certificate,
-		MID: profile.Mid, Email: email, NoE2EE: noE2EE, CertificateOrigin: origin}
+		MID: profile.Mid, Email: email, NoE2EE: noE2EE, CertificateOrigin: origin, Transport: m.LoginTransport}
 	if res.Mid != "" && res.Mid != profile.Mid {
 		return nil, errors.New("login profile does not match the approved account")
 	}
 	if res.TokenV3IssueResult != nil {
 		s.applyToken(m.Now(), res.TokenV3IssueResult)
 	}
-	sameAccount := prior != nil && prior.MID == profile.Mid
+	// Certificates and saved keys belong to the transport that issued them.
+	sameAccount := prior != nil && prior.MID == profile.Mid && prior.Transport == m.LoginTransport
 	if sameAccount && s.Certificate == "" {
 		// LINE need not reissue the certificate it just accepted (Beeper keeps it).
 		s.Certificate = prior.Certificate
@@ -328,7 +349,7 @@ func (m *Manager) reusableEmailSession(email string, options EmailLoginOptions) 
 		return nil, errors.New("saved session is invalid")
 	}
 	// An invalidated session's certificate is not reused, as for QR login.
-	if s.Invalidated || s.CertificateOrigin != "email" || s.Certificate == "" || s.Email != email || s.MID == "" {
+	if s.Invalidated || s.CertificateOrigin != "email" || s.Certificate == "" || s.Email != email || s.MID == "" || s.Transport != m.LoginTransport {
 		return nil, nil
 	}
 	if !s.NoE2EE && !validExportedKeys(s.ExportedKeys) {
@@ -351,7 +372,7 @@ func validExportedKeys(keys map[string]string) bool {
 // makes the same check before using stored keys after login. Nothing is
 // registered or replaced on failure.
 func checkSavedKeys(ctx context.Context, api API, mid string, keys map[string]string) error {
-	mgr, err := e2ee.NewManager()
+	mgr, err := e2ee.NewManagerForKeys(keys)
 	if err != nil {
 		return err
 	}
@@ -388,6 +409,10 @@ func matchCurrentKey(rawID int, public string, current *line.E2EEPublicKey) erro
 }
 
 func exportKeys(ctx context.Context, api API, res *line.LoginResult) (map[string]string, error) {
+	if t, ok := api.(interface{ UsesLEGY() bool }); ok && t.UsesLEGY() {
+		// LEGY keychains hold raw keys; there is no Chrome key storage.
+		return e2ee.NewGoManager().InitFromLoginKeyChain(res.E2EEPublicKey, res.EncryptedKeyChain)
+	}
 	mgr, err := e2ee.NewManager()
 	if err != nil {
 		return nil, err
@@ -441,7 +466,7 @@ func (m *Manager) do(ctx context.Context, call func(API) error, retry bool) erro
 	if s.Invalidated {
 		return ErrSessionInvalidated
 	}
-	api := m.NewClient(s.AccessToken)
+	api := m.ClientFor(s.AccessToken, s.Transport)
 	refreshed := false
 	if s.RefreshToken != "" && !s.RefreshDeadline().IsZero() && !m.Now().Before(s.RefreshDeadline()) {
 		api, err = m.refresh(ctx, s, api)
@@ -479,7 +504,7 @@ func (m *Manager) do(ctx context.Context, call func(API) error, retry bool) erro
 		}
 		if stale {
 			s = current
-			api = m.NewClient(s.AccessToken)
+			api = m.ClientFor(s.AccessToken, s.Transport)
 		} else if !refreshed && s.RefreshToken != "" {
 			api, err = m.refresh(ctx, s, api)
 			if err != nil {
@@ -581,7 +606,7 @@ func (m *Manager) RecoverStream(ctx context.Context, generation, accessToken str
 	if s.RefreshToken == "" {
 		return remoteError("refresh unavailable", cause)
 	}
-	_, err = m.refresh(ctx, s, m.NewClient(s.AccessToken))
+	_, err = m.refresh(ctx, s, m.ClientFor(s.AccessToken, s.Transport))
 	return err
 }
 
@@ -666,8 +691,9 @@ func (m *Manager) ReserveSequence() (int64, error) {
 	return next, nil
 }
 
-// LogoutContext revokes the saved session remotely via AuthService/logoutV2 once.
-// Only explicit logoutV2 success or a confirmed forced-logout response
+// LogoutContext revokes the saved session remotely once: AuthService/logoutV2
+// on the Chrome gateway, logoutZ on LEGY. Only explicit success or a confirmed
+// forced-logout response
 // (line.IsLoggedOut) returns nil so the caller can remove local credentials.
 // Bare HTTP 401/403 (e.g. an expired access token), network, and transient
 // failures retain local credentials and return an error so the caller can retry
@@ -691,7 +717,7 @@ func (m *Manager) LogoutContext(ctx context.Context) error {
 	if s == nil || s.Invalidated || s.AccessToken == "" {
 		return nil
 	}
-	api := m.NewClient(s.AccessToken)
+	api := m.ClientFor(s.AccessToken, s.Transport)
 	err = api.LogoutContext(ctx)
 	if err == nil {
 		return nil

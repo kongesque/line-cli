@@ -8,11 +8,40 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 
 	"golang.org/x/crypto/curve25519"
 )
+
+// GenerateKeyPair returns a clamped Curve25519 key pair.
+func GenerateKeyPair() (priv, pub []byte, err error) {
+	priv = make([]byte, 32)
+	if _, err = io.ReadFull(rand.Reader, priv); err != nil {
+		return nil, nil, fmt.Errorf("ltsm: generate private key: %w", err)
+	}
+	priv[0] &= 248
+	priv[31] &= 127
+	priv[31] |= 64
+	pub, err = curve25519.X25519(priv, curve25519.Basepoint)
+	if err != nil {
+		return nil, nil, fmt.Errorf("ltsm: derive public key: %w", err)
+	}
+	return priv, pub, nil
+}
+
+// PublicKeyFromPrivate derives the Curve25519 public key.
+func PublicKeyFromPrivate(priv []byte) ([]byte, error) {
+	if len(priv) != 32 {
+		return nil, fmt.Errorf("ltsm: invalid private key length (%d)", len(priv))
+	}
+	pub, err := curve25519.X25519(priv, curve25519.Basepoint)
+	if err != nil {
+		return nil, fmt.Errorf("ltsm: derive public key: %w", err)
+	}
+	return pub, nil
+}
 
 // Channel represents an E2EE channel between two parties.
 // It holds the shared secret from X25519 ECDH.
@@ -243,6 +272,85 @@ func deriveIVV1(sharedSecret, salt []byte) [16]byte {
 // Same formula as V1, just different salt size (16 bytes vs 8).
 func deriveKeyV2(sharedSecret, salt []byte) [32]byte {
 	return deriveKeyV1(sharedSecret, salt) // same KDF formula
+}
+
+// Key wrapping, keychain decryption, and the login confirm hash use the V1
+// key and IV derivation without a salt. Adapted from beeper/line PR #372
+// (pkg/ltsm/crypto.go at d9e01e1) and checked against the LTSM runtime.
+
+var errWrappedLength = errors.New("ltsm: invalid wrapped key length")
+
+func (ch *Channel) unsaltedCipher() (cipher.Block, [16]byte, error) {
+	key := deriveKeyV1(ch.SharedSecret[:], nil)
+	iv := deriveIVV1(ch.SharedSecret[:], nil)
+	block, err := aes.NewCipher(key[:])
+	return block, iv, err
+}
+
+// WrapGroupSharedKey encrypts a 32-byte group private key for a member.
+func (ch *Channel) WrapGroupSharedKey(groupPrivKey []byte) ([]byte, error) {
+	if len(groupPrivKey) != 32 {
+		return nil, fmt.Errorf("ltsm: invalid group key length (%d)", len(groupPrivKey))
+	}
+	block, iv, err := ch.unsaltedCipher()
+	if err != nil {
+		return nil, err
+	}
+	padded := pkcs7Pad(groupPrivKey, aes.BlockSize)
+	out := make([]byte, len(padded))
+	cipher.NewCBCEncrypter(block, iv[:]).CryptBlocks(out, padded)
+	return out, nil
+}
+
+// UnwrapGroupSharedKey decrypts a wrapped group private key.
+func (ch *Channel) UnwrapGroupSharedKey(encrypted []byte) ([]byte, error) {
+	plain, err := ch.decryptUnsalted(encrypted)
+	if err != nil {
+		return nil, err
+	}
+	if unpadded, err := pkcs7Unpad(plain, aes.BlockSize); err == nil && len(unpadded) == 32 {
+		return unpadded, nil
+	}
+	if len(plain) == 32 {
+		return plain, nil
+	}
+	return nil, fmt.Errorf("ltsm: unexpected unwrapped group key length (%d)", len(plain))
+}
+
+// DecryptKeyChain decrypts the login keychain into its compact-Thrift form.
+func (ch *Channel) DecryptKeyChain(encrypted []byte) ([]byte, error) {
+	plain, err := ch.decryptUnsalted(encrypted)
+	if err != nil {
+		return nil, err
+	}
+	unpadded, err := pkcs7Unpad(plain, aes.BlockSize)
+	if err != nil {
+		return nil, fmt.Errorf("ltsm: keychain padding: %w", err)
+	}
+	return unpadded, nil
+}
+
+func (ch *Channel) decryptUnsalted(encrypted []byte) ([]byte, error) {
+	if len(encrypted) == 0 || len(encrypted)%aes.BlockSize != 0 {
+		return nil, fmt.Errorf("%w (%d)", errWrappedLength, len(encrypted))
+	}
+	block, iv, err := ch.unsaltedCipher()
+	if err != nil {
+		return nil, err
+	}
+	plain := make([]byte, len(encrypted))
+	cipher.NewCBCDecrypter(block, iv[:]).CryptBlocks(plain, encrypted)
+	return plain, nil
+}
+
+// GenerateConfirmHash returns the hash confirmE2EELogin sends for a keychain.
+func (ch *Channel) GenerateConfirmHash(encryptedKeyChain []byte) ([]byte, error) {
+	block, _, err := ch.unsaltedCipher()
+	if err != nil {
+		return nil, err
+	}
+	mac := computeMACv1(block, encryptedKeyChain)
+	return mac[:], nil
 }
 
 // --- V1 MAC ---

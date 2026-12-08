@@ -21,6 +21,9 @@ func (c *Client) LoginV2(email, password, certificate, secret string) ([]byte, e
 }
 
 func (c *Client) LoginV2WithType(loginType int, email, password, certificate, secret string) ([]byte, error) {
+	if c.legy() {
+		return c.callRPC("AuthService", "loginV2", c.legyLoginRequest(loginType, email, password, certificate, "", secret))
+	}
 	req := LoginRequest{
 		Type:             loginType,
 		IdentityProvider: 1,
@@ -40,7 +43,7 @@ func (c *Client) LoginV2WithType(loginType int, email, password, certificate, se
 
 // LoginV2WithVerifier finalizes login using the verifier (post-E2EE confirm flow)
 func (c *Client) LoginV2WithVerifier(verifier string) (*LoginResult, error) {
-	req := LoginRequest{
+	var req any = LoginRequest{
 		Type:             1,
 		IdentityProvider: 1,
 		Identifier:       "",
@@ -53,6 +56,9 @@ func (c *Client) LoginV2WithVerifier(verifier string) (*LoginResult, error) {
 		Verifier:         verifier,
 		Secret:           "",
 		E2EEVersion:      1,
+	}
+	if c.legy() {
+		req = c.legyLoginRequest(1, "", "", "", verifier, "")
 	}
 
 	respBytes, err := c.callRPC("AuthService", "loginV2", req)
@@ -83,9 +89,19 @@ func (c *Client) LoginV2WithVerifier(verifier string) (*LoginResult, error) {
 	return &wrapper.Data, nil
 }
 
-// LogoutContext revokes the current session on LINE's servers via AuthService/logoutV2.
+// LogoutContext revokes the current session on LINE's servers: AuthService/logoutV2
+// on the gateway, AuthService/logoutZ on LEGY.
 func (c *Client) LogoutContext(ctx context.Context) error {
-	resp, err := c.callRPCContext(ctx, "AuthService", "logoutV2")
+	// LINE did not revoke a live LEGY session with logoutV2 (2026-12-07).
+	// linejs signs LEGY sessions out with logoutZ alone, and beeper/line uses
+	// it when logoutV2 fails. Each transport sends exactly one call.
+	var resp []byte
+	var err error
+	if c.legy() {
+		resp, err = c.callRPCContext(ctx, "AuthService", "logoutZ")
+	} else {
+		resp, err = c.callRPCContext(ctx, "AuthService", "logoutV2")
+	}
 	if err != nil {
 		return err
 	}
@@ -379,6 +395,7 @@ func parseE2EEPublicKey(rawData []byte) (*E2EEPublicKey, error) {
 		Expired:      findBool(data["expired"]),
 		CreatedTime:  json.Number(strconv.FormatInt(findInt64(data["createdTime"]), 10)),
 		RenewalCount: int(findInt64(data["renewalCount"])),
+		SpecVersion:  int(findInt64(data["specVersion"])),
 	}, nil
 }
 

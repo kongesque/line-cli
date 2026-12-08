@@ -5,6 +5,7 @@ import (
 
 	"github.com/kongesque/line-cli/internal/fault"
 	"github.com/kongesque/line-cli/internal/session"
+	"github.com/kongesque/line-cli/pkg/line"
 )
 
 // ReadOnlyEnv names the environment switch for read-only mode.
@@ -81,6 +82,27 @@ func ParseGlobalOptions(args []string) (options GlobalOptions, rest []string, er
 		}
 	}
 	return options, args, errorFormatValid, err
+}
+
+// LEGYAppVersionEnv overrides the LINE app version LEGY sessions report.
+const LEGYAppVersionEnv = "LINE_CLI_LEGY_APP_VERSION"
+
+// applyLEGYAppVersion validates LINE_CLI_LEGY_APP_VERSION before any prompt,
+// lock, credential, or network use, and hands it to the session manager.
+func (a *App) applyLEGYAppVersion() error {
+	if a.Manager == nil {
+		return nil
+	}
+	value := ""
+	if a.Getenv != nil {
+		value = a.Getenv(LEGYAppVersionEnv)
+	}
+	version, err := line.ParseLEGYAppVersion(value)
+	if err != nil {
+		return fault.New("invalid_arguments", "validation", LEGYAppVersionEnv+" must be a LINE app version such as "+line.DeviceAndroidSecondary.AppVersion, nil)
+	}
+	a.Manager.LEGYAppVersion = version
+	return nil
 }
 
 // ParseReadOnlyEnv interprets LINE_CLI_READ_ONLY. Unset or empty is off; any

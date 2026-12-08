@@ -137,7 +137,7 @@ func (w *Watcher) Run(ctx context.Context) error {
 			if revision < 0 {
 				return errors.New("saved watch revision is invalid; use line watch --from-now")
 			}
-			api = w.Manager.NewClient(s.AccessToken)
+			api = w.Manager.ClientFor(s.AccessToken, s.Transport)
 			streamToken = s.AccessToken
 			if deadline := s.RefreshDeadline(); s.RefreshToken != "" && !deadline.IsZero() {
 				until := deadline.Sub(w.Manager.Now())

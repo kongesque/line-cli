@@ -132,7 +132,8 @@ connection (`remote_failed`). No live capture was made for this follow-up.
   endpoint are now refresh rejections: authentication errors that ask for
   `line login` (JSON `authentication_failed`, gateway diagnostic retained). They
   are not retried and do not invalidate the session; forced-logout codes still
-  invalidate as before. `line watch` stops instead of backing off forever.
+  invalidate as before. On LEGY, `AccessTokenRefreshException` 1000
+  (`INVALID_REQUEST`) is a forced logout. `line watch` stops instead of backing off forever.
   Errors from other endpoints are never refresh rejections.
 - **Timing.** The seven-day figure came from synthetic test values, not observed
   token metadata. The reported failures suggest LINE can ask for a refresh within
@@ -154,9 +155,9 @@ connection (`remote_failed`). No live capture was made for this follow-up.
 | encrypted/plain file uploads, group-key registration | Manager.Mutate; no replay |
 | file/media downloads, including channel/encrypted OBS token acquisition | Authenticated OBS flows run inside Manager.Do; unauthenticated external `DOWNLOAD_URL` downloads run outside Manager.Do so external errors never enter LINE auth recovery |
 | watch revision/profile probes | Manager.DoContext |
-| SSE transport | Direct API client only for the stream; Manager.RecoverStream under command lock for auth, generation/token comparison before invalidation |
+| SSE transport (Chrome gateway) or `/SYNC4` long poll (LEGY) | Direct API client only for the stream; Manager.RecoverStream under command lock for auth, generation/token comparison before invalidation |
 | QR/email authentication and immediate setup | Direct clients inside Manager login lifecycle; complete new state saved by finishLogin |
-| logout (`line logout`) | Single-attempt `AuthService/logoutV2` before deleting local credentials; `--local-only` skips remote call |
+| logout (`line logout`) | Single-attempt `AuthService/logoutV2` (Chrome gateway) or `logoutZ` on `/RS4` (LEGY) before deleting local credentials; `--local-only` skips remote call |
 | auth status/check/migrate | Local storage only; do not contact LINE |
 
 No ordinary CLI command constructs a pkg/line.Client to bypass Manager. External

@@ -62,7 +62,7 @@ func isFatalLTSMError(err error) bool {
 This wraps the JS runner to perform storage init, key/channel handling, and e2ee encrypt/decrypt.
 */
 type Manager struct {
-	runner      *gen.Runner
+	runner      cryptoRunner
 	runnerEpoch uint64
 
 	mu            sync.Mutex
@@ -90,11 +90,59 @@ type Manager struct {
 	groupChannelLRU []groupChannelCacheID
 }
 
+// cryptoRunner is implemented by the LTSM runtime (LINE for Chrome sessions)
+// and the pure-Go runtime (LEGY sessions).
+type cryptoRunner interface {
+	ResetEpoch() uint64
+	KeyLoad(b64Key string) (int, error)
+	KeyGetID(keyID int) (int, error)
+	KeyGetPublic(keyID int) (string, error)
+	KeyGenerate() (int, error)
+	ReleaseGroupKey(keyID int) error
+	ReleaseChannel(channelID int) error
+	StorageInit(wrappedNonce, kdf1, kdf2 string) error
+	StorageDecrypt(ciphertext string) (string, error)
+	StorageEncrypt(plaintext string) (string, error)
+	LoginUnwrapKeyChain(serverPubB64, encryptedKeyChainB64 string) ([]gen.UnwrappedKey, error)
+	ChannelCreate(keyID int, peerPublicB64 string) (int, error)
+	ChannelUnwrapGroupSharedKey(channelID int, encryptedSharedKeyB64 string) (int, error)
+	ChannelWrapGroupSharedKey(channelID int, keyID int) (string, error)
+	ChannelEncryptV1(channelID int, plaintext string) (string, error)
+	ChannelEncryptV2(channelID int, to, from string, senderKeyID, receiverKeyID, contentType, seq int, plaintext string) (string, error)
+	ChannelDecryptV1(channelID, senderKeyID, receiverKeyID int, ciphertext string) (string, string, error)
+	ChannelDecryptV2(channelID int, to, from string, senderKeyID, receiverKeyID, contentType int, ciphertext string) (string, string, error)
+}
+
+var (
+	_ cryptoRunner = (*gen.Runner)(nil)
+	_ cryptoRunner = (*gen.GoRunner)(nil)
+)
+
+// NewManager uses the LTSM runtime that LINE for Chrome sessions need.
 func NewManager() (*Manager, error) {
 	r, err := gen.GetRunner()
 	if err != nil {
 		return nil, err
 	}
+	return newManager(r), nil
+}
+
+// NewGoManager uses the pure-Go runtime of LEGY sessions.
+func NewGoManager() *Manager {
+	return newManager(gen.GetGoRunner())
+}
+
+// NewManagerForKeys picks the runtime that can load the saved keys.
+func NewManagerForKeys(exported map[string]string) (*Manager, error) {
+	for _, key := range exported {
+		if gen.IsGoExportedKey(key) {
+			return NewGoManager(), nil
+		}
+	}
+	return NewManager()
+}
+
+func newManager(r cryptoRunner) *Manager {
 	return &Manager{
 		runner:               r,
 		runnerEpoch:          r.ResetEpoch(),
@@ -105,7 +153,7 @@ func NewManager() (*Manager, error) {
 		groupKeys:            make(map[string]map[int]int),
 		groupSessionChannels: make(map[string]map[int]map[int]int),
 		latestGroupKey:       make(map[string]int),
-	}, nil
+	}
 }
 
 // syncRunnerEpochLocked detects when the underlying LTSM Runner has reset its
@@ -375,6 +423,56 @@ func (m *Manager) EncryptMessageV2Raw(chatID, from string, myKeyID int, peerPubK
 	// [first, body, tag]
 	chunks := []string{toB64(first), toB64(body), toB64(tag), toB64(senderBuf), toB64(receiverBuf)}
 	return chunks, nil
+}
+
+// EncryptMessageVersion encrypts 1:1 text with the negotiated Letter Sealing
+// version.
+func (m *Manager) EncryptMessageVersion(chatID, from string, myKeyID int, peerPubKeyB64 string, senderKeyID, receiverKeyID, version int, plaintext string) ([]string, error) {
+	payload, err := json.Marshal(map[string]string{"text": plaintext})
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal payload: %w", err)
+	}
+	return m.EncryptMessageRawVersion(chatID, from, myKeyID, peerPubKeyB64, senderKeyID, receiverKeyID, version, 0, payload)
+}
+
+// EncryptMessageRawVersion encrypts a 1:1 payload with the version LINE
+// negotiated (negotiateE2EEPublicKey specVersion). Unlike EncryptMessageV2Raw
+// it never falls back, so the chunks always match the e2eeVersion the caller
+// labels them with.
+func (m *Manager) EncryptMessageRawVersion(chatID, from string, myKeyID int, peerPubKeyB64 string, senderKeyID, receiverKeyID, version, contentType int, payloadJSON []byte) ([]string, error) {
+	if version != 1 && version != 2 {
+		return nil, errors.New("unsupported 1:1 encryption version")
+	}
+	chanID, seq, err := m.ensureChannelForEncrypt(chatID, myKeyID, senderKeyID, receiverKeyID, peerPubKeyB64)
+	if err != nil {
+		return nil, err
+	}
+	if version == 1 {
+		return m.encryptV1Chunks(chanID, senderKeyID, receiverKeyID, payloadJSON)
+	}
+	ctB64, err := m.runner.ChannelEncryptV2(chanID, chatID, from, senderKeyID, receiverKeyID, contentType, seq, string(payloadJSON))
+	if err != nil {
+		return nil, err
+	}
+	return v2Chunks(ctB64, senderKeyID, receiverKeyID)
+}
+
+// v2Chunks splits V2 ciphertext (header 16, tag 12, body) into the wire chunks
+// [header, body, tag, senderKeyID, receiverKeyID].
+func v2Chunks(ctB64 string, senderKeyID, receiverKeyID int) ([]string, error) {
+	ctBytes, err := base64.StdEncoding.DecodeString(ctB64)
+	if err != nil {
+		return nil, err
+	}
+	if len(ctBytes) < 28 {
+		return nil, fmt.Errorf("ciphertext too short")
+	}
+	senderBuf := make([]byte, 4)
+	receiverBuf := make([]byte, 4)
+	binary.BigEndian.PutUint32(senderBuf, uint32(senderKeyID))
+	binary.BigEndian.PutUint32(receiverBuf, uint32(receiverKeyID))
+	toB64 := func(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
+	return []string{toB64(ctBytes[:16]), toB64(ctBytes[28:]), toB64(ctBytes[16:28]), toB64(senderBuf), toB64(receiverBuf)}, nil
 }
 
 // encryptV1Chunks encrypts payload with V1 and splits into the wire chunk format.

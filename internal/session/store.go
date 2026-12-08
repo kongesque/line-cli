@@ -37,6 +37,9 @@ type State struct {
 	RefreshAt         time.Time         `json:"refresh_at,omitempty"`
 	Invalidated       bool              `json:"invalidated,omitempty"`
 	LastReqSeq        int64             `json:"last_req_seq,omitempty"`
+	// Transport is the endpoint family the session logged in with; empty
+	// means the LINE for Chrome gateway.
+	Transport line.Transport `json:"transport,omitempty"`
 }
 
 type Store interface {

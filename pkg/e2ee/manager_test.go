@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	gen "github.com/kongesque/line-cli/pkg"
 	"github.com/kongesque/line-cli/pkg/line"
 	"github.com/kongesque/line-cli/pkg/ltsm"
 )
@@ -240,7 +241,7 @@ func TestManagerInvalidatesCachedHandlesAfterRunnerReset(t *testing.T) {
 	}
 
 	// Simulate an LTSM abort resetting the messaging runtime.
-	if err := m.runner.ResetRuntime(); err != nil {
+	if err := m.runner.(*gen.Runner).ResetRuntime(); err != nil {
 		t.Fatalf("ResetRuntime failed: %v", err)
 	}
 

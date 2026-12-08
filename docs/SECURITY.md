@@ -34,6 +34,10 @@ non-E2EE login response. The account password is never persisted.
 `pkg/e2ee/manager.go`, `pkg/runner.go`, and `pkg/ltsm` implement device/group key
 operations and the signing runtime. Generated LTSM code and embedded memory data
 are runtime dependencies, even though some functions are invoked indirectly.
+LEGY sessions, the default for new sign-ins, use `pkg/runner_go.go` instead: the
+same Letter Sealing operations in pure Go, without LTSM. It clears replaced login
+keys, unwrapped keychain plaintext, and released channel secrets. A failed V2
+encryption never falls back to V1.
 
 ### Sending and reading
 
@@ -124,6 +128,12 @@ limitations are recorded below.
 Authenticated LINE requests now reject redirects at dispatch, even when a caller
 supplies an HTTP client with a permissive redirect callback. A redirect leaves a
 mutation outcome unknown and never causes a replay.
+
+LEGY requests go through the same dispatch policy and response budgets. LEGY
+replies are decoded by `pkg/thrift`, a bounded compact-Thrift codec. It limits
+nesting to 64 levels and one decode to about one million values, and it reserves
+at most 1024 entries for a declared collection size before reading it. LEGY
+requests have no `GetBody`, so the HTTP client can't replay them.
 
 Unauthenticated external `DOWNLOAD_URL` downloads (for non-encrypted messages
 such as official-account or CDN media) use a dedicated SSRF-hardened

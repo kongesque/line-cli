@@ -8,25 +8,28 @@ import (
 	"strings"
 
 	"github.com/kongesque/line-cli/internal/session"
+	"github.com/kongesque/line-cli/pkg/line"
 )
 
 type loginOptions struct {
 	email                              string
 	qrURL, force, headless, requirePIN bool
+	transport                          line.Transport
 }
 
 func (a *App) loginCommand(args []string) error {
 	fs := newFlagSet("login")
 	h := commandHelp{Command: "login", Usage: []string{"line login [--qr | --email ADDRESS] [options]"},
-		About:    "Sign in by QR code (the default) or email and password, with approval on your\nphone. LINE allows one Chrome-style session, so signing in here may sign out\nLINE for Chrome or another Chrome-style client.",
-		Groups:   []flagGroup{{"Sign-in method", []string{"qr", "email", "qr-url", "require-pin"}}, {"Session", []string{"force", "headless"}}},
-		Examples: []string{"line login", "line login --email you@example.com", "line login --headless"}}
+		About:    "Sign in by QR code (the default) or email and password, with approval on your\nphone. line-cli signs in through LEGY as a secondary Android device, which may\nsign out another LINE session of that kind. --transport chrome signs in as\nLINE for Chrome instead, until LINE ends that service on 2027-01-26.",
+		Groups:   []flagGroup{{"Sign-in method", []string{"qr", "email", "qr-url", "require-pin"}}, {"Session", []string{"transport", "force", "headless"}}},
+		Examples: []string{"line login", "line login --email you@example.com", "line login --transport chrome", "line login --headless"}}
 	var options loginOptions
 	var qr bool
 	fs.StringVar(&options.email, "email", "", "use email/password login with this address")
 	fs.BoolVar(&qr, "qr", false, "sign in using a QR code (default)")
 	fs.BoolVar(&options.qrURL, "qr-url", false, "show the sensitive one-time URL instead of a terminal QR code")
 	fs.BoolVar(&options.requirePIN, "require-pin", false, "email login: don't send this device's saved certificate; verify with a PIN on your phone")
+	transport := fs.String("transport", "", "LINE endpoint: legy (default) or chrome; LINE_CLI_TRANSPORT sets the default")
 	fs.BoolVar(&options.force, "force", false, "skip saved-session replacement confirmation")
 	fs.BoolVar(&options.headless, "headless", false, "Linux: enroll headless host-key storage; preserve existing protection")
 	if shown, err := a.parseFlags(fs, h, args); shown || err != nil {
@@ -40,6 +43,19 @@ func (a *App) loginCommand(args []string) error {
 	}
 	if fs.NArg() != 0 {
 		return errors.New("unexpected arguments; run line login --help. LINE was not contacted")
+	}
+	name := *transport
+	if name == "" && a.Getenv != nil {
+		name = a.Getenv("LINE_CLI_TRANSPORT")
+	}
+	// New sign-ins use LEGY. Saved sessions keep the transport they signed in
+	// with; a saved empty transport is still LINE for Chrome.
+	options.transport = line.TransportLEGY
+	var err error
+	if name != "" {
+		if options.transport, err = line.ParseTransport(name); err != nil {
+			return loginLocalError(err)
+		}
 	}
 	emailSet := false
 	fs.Visit(func(f *flag.Flag) {
@@ -71,7 +87,7 @@ func (a *App) loginCommand(args []string) error {
 	if options.headless {
 		return a.headlessLogin(options)
 	}
-	_, err := a.performLogin(options)
+	_, err = a.performLogin(options)
 	return err
 }
 
@@ -83,7 +99,7 @@ func (a *App) performLogin(options loginOptions) (bool, error) {
 	if err := a.prepareLogin(); err != nil {
 		return false, loginLocalError(err)
 	}
-	keep, err := a.confirmLoginReplacement(options.force)
+	keep, err := a.confirmLoginReplacement(options.force, options.transport)
 	if err != nil {
 		return false, loginLocalError(err)
 	}
@@ -91,7 +107,12 @@ func (a *App) performLogin(options loginOptions) (bool, error) {
 		_, err := fmt.Fprintln(a.Out, "Kept the existing session.")
 		return false, err
 	}
-	if _, err := fmt.Fprintln(a.Err, "Note: LINE allows one Chrome-style session. Signing in here may sign out LINE\nfor Chrome or another Chrome-style client."); err != nil {
+	a.Manager.LoginTransport = options.transport
+	note := "Note: LINE allows one Chrome-style session. Signing in here may sign out LINE\nfor Chrome or another Chrome-style client."
+	if options.transport == line.TransportLEGY {
+		note = "Note: Signing in adds this device as a secondary Android device. It may sign\nout another LINE session of that kind."
+	}
+	if _, err := fmt.Fprintln(a.Err, note); err != nil {
 		return false, loginLocalError(err)
 	}
 	if options.email != "" {
@@ -104,7 +125,7 @@ func (a *App) performLogin(options loginOptions) (bool, error) {
 
 // The snapshot precedes all input, including confirmation. Even --force checks
 // for session creation or storage changes before remote authentication.
-func (a *App) confirmLoginReplacement(force bool) (bool, error) {
+func (a *App) confirmLoginReplacement(force bool, transport line.Transport) (bool, error) {
 	unlock, err := a.Lock()
 	if err != nil {
 		return false, err
@@ -134,7 +155,11 @@ func (a *App) confirmLoginReplacement(force bool) (bool, error) {
 	if s.Email != "" {
 		label = "A LINE session for " + terminalText(s.Email) + " is already saved on this device."
 	}
-	if _, err := fmt.Fprintln(a.Err, label+"\n\nSigning in again may replace the active LINE Chrome-style session."); err != nil {
+	replaced := "Signing in again may replace the active LINE Chrome-style session."
+	if transport == line.TransportLEGY {
+		replaced = "Signing in again may sign out another LINE secondary-device session."
+	}
+	if _, err := fmt.Fprintln(a.Err, label+"\n\n"+replaced); err != nil {
 		return false, err
 	}
 	answer, err := a.ask("Continue? [y/N]: ")

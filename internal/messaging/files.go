@@ -299,7 +299,7 @@ func (c *Client) downloadPublicMedia(ctx context.Context, msg *line.Message, dow
 	// Run outside Manager.DoContext so untrusted external URLs or transport
 	// errors can never trigger LINE auth classification, token refresh, or
 	// session invalidation.
-	api := c.Session.NewClient("")
+	api := c.Session.ClientFor("", c.state.Transport)
 	data, err := api.DownloadOBSPublicResourceWithOptions(ctx, downloadURL, line.OBSDownloadOptions{MaxBytes: MaxAttachmentBytes})
 	if err != nil {
 		switch {
