@@ -167,8 +167,52 @@ func (a *App) printHelp(fs *flag.FlagSet, h commandHelp) error {
 			b.WriteString("  " + e + "\n")
 		}
 	}
-	_, err := io.WriteString(a.Out, b.String())
+	b.WriteString(docsLine(h.Command))
+	return a.writeHelp(b.String())
+}
+
+// docsURL is the documentation site. Each command has a page under
+// reference/commands/.
+const docsURL = "https://kongesque.github.io/line-cli/"
+
+// docsLine is the closing line of a command's help: a blank line and the
+// link to its page. "auth status" links to the auth page.
+func docsLine(command string) string {
+	name, _, _ := strings.Cut(command, " ")
+	return "\nDocs: " + docsURL + "reference/commands/" + name + "/\n"
+}
+
+// writeHelp prints help text to stdout. In a terminal, headings are bold:
+// a line ending in a colon, and the "Usage:" label. Piped output, NO_COLOR,
+// and TERM=dumb get plain text, so scripts and docs generation never see
+// escape codes.
+func (a *App) writeHelp(text string) error {
+	if a.helpStyled() {
+		lines := strings.Split(text, "\n")
+		for i, line := range lines {
+			switch {
+			case line != "" && line[0] != ' ' && strings.HasSuffix(line, ":"):
+				lines[i] = bold + line + reset
+			case strings.HasPrefix(line, "Usage: "):
+				lines[i] = bold + "Usage:" + reset + strings.TrimPrefix(line, "Usage:")
+			}
+		}
+		text = strings.Join(lines, "\n")
+	}
+	_, err := io.WriteString(a.Out, text)
 	return err
+}
+
+const (
+	bold  = "\x1b[1m"
+	reset = "\x1b[0m"
+)
+
+func (a *App) helpStyled() bool {
+	if !a.StdoutIsTerminal || a.Getenv == nil {
+		return false
+	}
+	return a.Getenv("NO_COLOR") == "" && a.Getenv("TERM") != "dumb"
 }
 
 func isBoolFlag(f *flag.Flag) bool {

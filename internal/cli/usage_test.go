@@ -27,6 +27,9 @@ func TestEveryHelpGoesToStdoutWithExamples(t *testing.T) {
 			if c.name != "help" && c.name != "version" && !strings.Contains(help, "\nExamples:\n  line ") {
 				t.Fatalf("%s help has no examples", c.name)
 			}
+			if page := "\nDocs: " + docsURL + "reference/commands/" + words[0] + "/\n"; c.name != "help" && !strings.HasSuffix(help, page) {
+				t.Fatalf("%s help does not end with its docs link: %q", c.name, help)
+			}
 			// line help COMMAND prints the same page.
 			b, viaHelp, _ := testApp(nil)
 			if err := b.Run(append([]string{"help"}, words...)); err != nil || viaHelp.String() != help {
@@ -120,5 +123,65 @@ func TestEditDistanceAndClosest(t *testing.T) {
 	}
 	if closest("x", []string{"xy", "help"}) != "" || closest("unred", []string{"unread", "all"}) != "unread" {
 		t.Fatal("closest picked a weak match")
+	}
+}
+
+func TestRootHelpListsEveryCommand(t *testing.T) {
+	a, out, _ := testApp(nil)
+	if err := a.Run([]string{"help"}); err != nil {
+		t.Fatal(err)
+	}
+	help := out.String()
+	for _, name := range commandNames(completionSpec()) {
+		if name != "help" && !regexp.MustCompile(`(?m)^  `+name+` +\S`).MatchString(help) {
+			t.Errorf("root help does not list %s", name)
+		}
+	}
+	if !strings.Contains(help, "Docs: "+docsURL+"\n") {
+		t.Error("root help lacks the docs link")
+	}
+	for i, line := range strings.Split(help, "\n") {
+		if len([]rune(line)) > 80 || strings.Contains(line, "\u2014") {
+			t.Errorf("root help line %d is too wide or has an em dash: %q", i+1, line)
+		}
+	}
+}
+
+func TestHelpHeadingsAreBoldOnlyInATerminal(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		terminal bool
+		env      map[string]string
+		bold     bool
+	}{
+		{"terminal", true, nil, true},
+		{"pipe", false, nil, false},
+		{"NO_COLOR", true, map[string]string{"NO_COLOR": "1"}, false},
+		{"dumb terminal", true, map[string]string{"TERM": "dumb"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, args := range [][]string{{"help"}, {"send", "--help"}, {"auth"}} {
+				a, out, _ := testApp(nil)
+				a.StdoutIsTerminal = tc.terminal
+				a.Getenv = func(k string) string { return tc.env[k] }
+				if err := a.Run(args); err != nil {
+					t.Fatal(err)
+				}
+				help := out.String()
+				if got := strings.Contains(help, "\x1b"); got != tc.bold {
+					t.Fatalf("%v: escape codes = %v, want %v: %q", args, got, tc.bold, help)
+				}
+				if !tc.bold {
+					continue
+				}
+				heading := "\x1b[1mExamples:\x1b[0m\n"
+				if !strings.Contains(help, heading) || !strings.Contains(help, "\x1b[1mUsage:\x1b[0m") {
+					t.Fatalf("%v: headings not bold: %q", args, help)
+				}
+				if strings.Contains(help, "\x1b[1mDocs:") || strings.Contains(help, "\x1b[1m  ") {
+					t.Fatalf("%v: bolded a non-heading line: %q", args, help)
+				}
+			}
+		})
 	}
 }

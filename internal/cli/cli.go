@@ -17,54 +17,63 @@ import (
 	"github.com/kongesque/line-cli/pkg/line"
 )
 
-const help = `LINE — your conversations from the terminal
+const help = `Read and send LINE messages from your terminal.
 
-Usage: line [--error-format text|json] [--read-only] <command> [options]
+Usage:
+  line <command> [flags]
+  line help <command>
 
-Everyday commands:
-  login       Sign in by QR code (--email ADDRESS for email login)
-  whoami      Show your signed-in account
-  contacts    Find friends (--search NAME) or look up people (--mid MID)
-  chats       Browse recent conversations
-  members     List group members and invitees
-  invites     List, accept, or reject group invitations
-  messages    Choose a chat and read messages
-  send        Choose a recipient and write a message
-  logout      Sign out on this device
+Account commands:
+  login       Sign in with a QR code, or --email ADDRESS
+  whoami      Show the signed-in account
+  logout      Sign out on this device only
+  auth        Check or migrate local session storage
 
-More commands:
-  auth        Inspect local session storage (auth status)
-  watch       Stream new messages and events (--json for scripts)
+Message commands:
+  chats       List recent chats (--unread, --search NAME)
+  messages    Read a chat (never sends read receipts)
+  send        Send text, a file, or an image
+  watch       Stream new messages and events as they arrive
   download    Save an image, video, audio, file, or album preview
   read        Mark a chat as read (others see "Read")
   react       Add or remove a reaction
-  unsend      Retract one of your own messages
-  doctor      Check installation, storage, sign-in, keys, clock, and watcher
-  completion  Print shell completion (bash, zsh, fish, powershell)
+  unsend      Retract a message you sent
+
+People and group commands:
+  contacts    Find friends (--search NAME) or look up people (--mid MID)
+  members     List a group's members and invitees
+  invites     List, accept, or reject group invitations
+
+Setup commands:
+  doctor      Diagnose install, storage, sign-in, keys, and clock
+  update      Update line-cli (--check to preview)
+  completion  Print a shell completion script
   version     Show the installed version
-  update      Update LINE CLI or show upgrade instructions (--check to preview)
-  help        Show this help
+  help        Show help for a command
+
+Global flags (put them before the command):
+  --read-only          Block sends and other changes; reads still work.
+                       Same as LINE_CLI_READ_ONLY=1.
+  --error-format json  Print errors to stderr as JSON and never prompt
 
 Examples:
+  line chats --unread
   line messages "Alice"
   line send "Alice" --text "Hello!"
   line send "Alice" --file report.pdf
-  line send "Alice" --image screenshot.png
-  line chats --unread
   line --read-only messages CHAT_ID --json
 
-whoami, contacts, chats, members, invites, messages, send, download, read, react,
-unsend, and doctor accept --timeout.
-Reading messages never sends read receipts; only line read does.
-Use --error-format=json before a core command or auth status for JSON errors on stderr.
-This disables prompts and preserves stdout success/partial-result formats.
-Use --read-only before the command (or LINE_CLI_READ_ONLY=1) to block sends,
-read receipts, reactions, unsend, invitation changes, login, logout, migration,
-and update installs.
-Reads still work.
-In a terminal, missing details are prompted for. Ctrl-C cancels.
-Use --show-ids for IDs, --json for scripts, or line help COMMAND for its options
-and examples.
+Scripts and agents:
+  Add --json for JSON on stdout. Errors and notes go to stderr.
+  --json, --stdin, and --error-format json turn prompts off.
+  Name chats by ID (add --show-ids to see them). A name must match one chat.
+  Each send is attempted once. If it fails, check the chat before resending.
+  Exit codes: 0 success, 1 error, 65-78 storage, 130 or 143 interrupted.
+
+Learn more:
+  Run line help <command> for its flags and examples.
+  In a terminal, line asks for anything you leave out. Ctrl-C cancels.
+  Docs: ` + docsURL + `
 `
 
 type App struct {
@@ -94,7 +103,7 @@ type App struct {
 	Updater          updater
 	NewHeadlessLogin func() (session.LoginStorage, error)
 	MigrateHeadless  func(bool) error
-	// Getenv reads LINE_CLI_READ_ONLY, PATH, and HOME; nil ignores the
+	// Getenv reads LINE_CLI_READ_ONLY, PATH, HOME, NO_COLOR, and TERM; nil ignores the
 	// environment (tests).
 	Getenv func(string) string
 	// Executable and LoadKeys default to os.Executable and the Letter Sealing
@@ -107,8 +116,7 @@ type App struct {
 func (a *App) run(args []string) error {
 	a.input, a.promptAccount, a.loginSnapshot = nil, nil, nil
 	if len(args) == 0 {
-		_, err := io.WriteString(a.Out, help)
-		return err
+		return a.writeHelp(help)
 	}
 	command := args[0]
 	if command == "--help" || command == "-h" {
@@ -150,8 +158,7 @@ func (a *App) run(args []string) error {
 		return a.helpCommand(args[1:])
 	case "version":
 		if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
-			_, err := fmt.Fprintln(a.Out, "Usage: line version\n\nShow the installed version. line --version is the same.")
-			return err
+			return a.writeHelp("Usage: line version\n\nShow the installed version. line --version is the same.\n" + docsLine("version"))
 		}
 		if len(args) != 1 {
 			return errors.New("unexpected arguments; run line version --help")
@@ -384,14 +391,12 @@ func terminalText(s string) string {
 // helpCommand prints the overview, or one command's help: line help COMMAND.
 func (a *App) helpCommand(args []string) error {
 	if len(args) == 0 {
-		_, err := io.WriteString(a.Out, help)
-		return err
+		return a.writeHelp(help)
 	}
 	switch args[0] {
 	case "help", "--help", "-h":
 		if len(args) == 1 {
-			_, err := fmt.Fprintln(a.Out, "Usage: line help [COMMAND [SUBCOMMAND]]\n\nShow the command overview, or one command's options and examples.\n\nExamples:\n  line help\n  line help send\n  line help auth status")
-			return err
+			return a.writeHelp("Usage: line help [COMMAND [SUBCOMMAND]]\n\nShow the command overview, or one command's options and examples.\n\nExamples:\n  line help\n  line help send\n  line help auth status\n")
 		}
 	}
 	if len(args) > 2 || strings.HasPrefix(args[0], "-") {

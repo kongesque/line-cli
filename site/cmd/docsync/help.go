@@ -107,6 +107,9 @@ func parseHelp(text string) *helpDoc {
 			}
 			h.groups = append(h.groups, helpGroup{name: name})
 			cur = &h.groups[len(h.groups)-1]
+		case strings.HasPrefix(line, "Docs: "):
+			// The page itself is the link target.
+			flush()
 		case inExamples:
 			h.examples = append(h.examples, strings.TrimSpace(line))
 		case !strings.HasPrefix(line, " "):
