@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestEveryHelpGoesToStdoutWithExamples(t *testing.T) {
@@ -20,6 +21,14 @@ func TestEveryHelpGoesToStdoutWithExamples(t *testing.T) {
 			help := out.String()
 			if diagnostics.Len() != 0 || !strings.HasPrefix(help, "Usage: line ") {
 				t.Fatalf("%s %s: stdout %q stderr %q", c.name, flag, help, diagnostics.String())
+			}
+			for i, line := range strings.Split(help, "\n") {
+				if utf8.RuneCountInString(line) > helpWidth {
+					t.Fatalf("%s help line %d is wider than %d columns: %q", c.name, i+1, helpWidth, line)
+				}
+			}
+			if strings.Contains(help, "-h, --help") || strings.Contains(help, "(default true)") {
+				t.Fatalf("%s help lists --help or a boolean default: %q", c.name, help)
 			}
 			if singleDash.MatchString(help) {
 				t.Fatalf("%s help uses single-dash flags: %q", c.name, help)
@@ -183,5 +192,16 @@ func TestHelpHeadingsAreBoldOnlyInATerminal(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestWrapWordsKeepsLongWordsWhole(t *testing.T) {
+	got := wrapWords("Mentions as JSON, e.g. [{\"start\":0,\"end\":5}] here", 12)
+	want := []string{"Mentions as", "JSON, e.g.", `[{"start":0,"end":5}]`, "here"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("wrapWords = %q, want %q", got, want)
+	}
+	if capitalize("time limit") != "Time limit" || capitalize("--json") != "--json" || capitalize("") != "" {
+		t.Fatal("capitalize changed the wrong text")
 	}
 }

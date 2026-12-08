@@ -16,13 +16,13 @@ func (a *App) readCommand(args []string) error {
 		chat, args = args[0], args[1:]
 	}
 	fs := newFlagSet("read")
-	timeout := fs.Duration("timeout", 0, "command deadline including preparation, e.g. 30s; 0 disables it")
+	timeout := fs.Duration("timeout", 0, "time limit for the whole command, e.g. 30s; 0 means none")
 	h := commandHelp{Command: "read", Usage: []string{"line read CHAT [--message ID] [options]"},
 		About:    "Mark a chat as read. Others in the chat will see \"Read\". CHAT is a full ID\nor unique exact name. Without --message, marks read up to the newest message\nfrom someone else among the latest 50. No other command marks messages read.",
 		Groups:   []flagGroup{{"Target", []string{"message"}}, {"Output", []string{"json", "show-ids"}}, {"Request", []string{"timeout"}}},
 		Examples: []string{`line read "Alice"`, `line read CHAT_ID --message MESSAGE_ID --json`}}
-	id := fs.String("message", "", "mark read up to this message from someone else (lookup: up to 10 pages / 1000 records / 30s)")
-	jsonOutput := fs.Bool("json", false, "write JSON")
+	id := fs.String("message", "", "mark read up to this message from someone else (searched in the latest 1000 messages)")
+	jsonOutput := fs.Bool("json", false, "write JSON to stdout")
 	showIDs := fs.Bool("show-ids", false, "show the message ID in human output")
 	if shown, err := a.parseFlags(fs, h, args); shown || err != nil {
 		return err

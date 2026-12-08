@@ -1371,7 +1371,7 @@ values, keys, or private messages.
 
 ### Built-in help
 
-`line help` lists the commands by task, the global flags, and notes for scripts
+`line help` lists the commands by task, the global options, and notes for scripts
 and agents. `line help COMMAND` shows that command's options, grouped by
 purpose, with examples and a link to its page on the
 [documentation site](https://kongesque.github.io/line-cli/):

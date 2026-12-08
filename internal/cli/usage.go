@@ -28,7 +28,7 @@ type flagGroup struct {
 var flagPlaceholders = map[string]string{
 	"text": "TEXT", "file": "PATH", "image": "PATH", "output": "PATH", "message": "ID", "reply-to": "ID",
 	"preview": "N", "timeout": "DURATION", "limit": "N", "search": "NAME", "mid": "MID", "cursor": "CURSOR",
-	"mentions": "JSON", "reaction": "REACTION", "email": "ADDRESS", "storage": "BACKEND",
+	"mentions": "JSON", "reaction": "REACTION", "email": "ADDRESS", "storage": "BACKEND", "userid": "HANDLE", "phone": "+CCNUMBER",
 }
 
 // newFlagSet returns a flag set that never prints; parseFlags reports help
@@ -126,7 +126,7 @@ func (a *App) printHelp(fs *flag.FlagSet, h commandHelp) error {
 	}
 	type row struct{ left, right string }
 	var rows [][]row
-	width := len("-h, --help")
+	width := 0
 	for _, g := range groups {
 		var rs []row
 		for _, name := range g.Flags {
@@ -142,8 +142,8 @@ func (a *App) printHelp(fs *flag.FlagSet, h commandHelp) error {
 				}
 				left += " " + placeholder
 			}
-			right := f.Usage
-			if d := f.DefValue; d != "" && d != "false" && d != "0" && d != "0s" && d != "[]" {
+			right := capitalize(f.Usage)
+			if d := f.DefValue; !isBoolFlag(f) && d != "" && d != "0" && d != "0s" && d != "[]" {
 				right += " (default " + d + ")"
 			}
 			width = max(width, len(left))
@@ -157,10 +157,15 @@ func (a *App) printHelp(fs *flag.FlagSet, h commandHelp) error {
 		}
 		b.WriteString("\n" + g.Title + ":\n")
 		for _, r := range rows[i] {
-			fmt.Fprintf(&b, "  %-*s  %s\n", width, r.left, r.right)
+			for j, line := range wrapWords(r.right, max(helpWidth-width-4, 30)) {
+				left := r.left
+				if j > 0 {
+					left = ""
+				}
+				fmt.Fprintf(&b, "  %-*s  %s\n", width, left, line)
+			}
 		}
 	}
-	fmt.Fprintf(&b, "\n  %-*s  %s\n", width, "-h, --help", "show this help")
 	if len(h.Examples) > 0 {
 		b.WriteString("\nExamples:\n")
 		for _, e := range h.Examples {
@@ -213,6 +218,37 @@ func (a *App) helpStyled() bool {
 		return false
 	}
 	return a.Getenv("NO_COLOR") == "" && a.Getenv("TERM") != "dumb"
+}
+
+// helpWidth is the column limit for help text.
+const helpWidth = 80
+
+// capitalize upper-cases the first letter of a flag description.
+func capitalize(s string) string {
+	r, n := utf8.DecodeRuneInString(s)
+	if n == 0 || r < 'a' || r > 'z' {
+		return s
+	}
+	return string(r-'a'+'A') + s[n:]
+}
+
+// wrapWords splits s into lines of at most width runes, breaking at spaces.
+// A word longer than width gets a line of its own.
+func wrapWords(s string, width int) []string {
+	var lines []string
+	line := ""
+	for _, word := range strings.Fields(s) {
+		switch {
+		case line == "":
+			line = word
+		case utf8.RuneCountInString(line)+1+utf8.RuneCountInString(word) <= width:
+			line += " " + word
+		default:
+			lines = append(lines, line)
+			line = word
+		}
+	}
+	return append(lines, line)
 }
 
 func isBoolFlag(f *flag.Flag) bool {

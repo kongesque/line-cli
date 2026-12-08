@@ -20,7 +20,7 @@ import (
 const help = `Read and send LINE messages from your terminal.
 
 Usage:
-  line <command> [flags]
+  line <command> [options]
   line help <command>
 
 Account commands:
@@ -51,7 +51,7 @@ Setup commands:
   version     Show the installed version
   help        Show help for a command
 
-Global flags (put them before the command):
+Global options (put them before the command):
   --read-only          Block sends and other changes; reads still work.
                        Same as LINE_CLI_READ_ONLY=1.
   --error-format json  Print errors to stderr as JSON and never prompt
@@ -71,7 +71,7 @@ Scripts and agents:
   Exit codes: 0 success, 1 error, 65-78 storage, 130 or 143 interrupted.
 
 Learn more:
-  Run line help <command> for its flags and examples.
+  Run line help <command> for its options and examples.
   In a terminal, line asks for anything you leave out. Ctrl-C cancels.
   Docs: ` + docsURL + `
 `
@@ -175,7 +175,7 @@ func (a *App) run(args []string) error {
 	var showIDs bool
 	var localOnly bool
 	if command == "whoami" {
-		fs.DurationVar(&timeout, "timeout", 0, "command deadline including preparation, e.g. 30s; 0 disables it")
+		fs.DurationVar(&timeout, "timeout", 0, "time limit for the whole command, e.g. 30s; 0 means none")
 		fs.BoolVar(&showIDs, "show-ids", false, "show your account ID")
 		fs.BoolVar(&jsonOutput, "json", false, "write JSON to stdout")
 	} else if command == "logout" {
@@ -188,7 +188,7 @@ func (a *App) run(args []string) error {
 	if command == "logout" {
 		h = commandHelp{Command: "logout", Usage: []string{"line logout [options]"},
 			About:    "Revoke this device's LINE session on LINE's servers and delete saved\ncredentials from this device. Signing out here does not sign out\nyour phone or other devices, and your LINE account stays active.\nUse --local-only to delete local credentials offline.",
-			Groups:   []flagGroup{{"Options", []string{"local-only", "timeout"}}},
+			Groups:   []flagGroup{{"Mode", []string{"local-only"}}, {"Request", []string{"timeout"}}},
 			Examples: []string{"line logout", "line logout --local-only"}}
 	}
 	if shown, err := a.parseFlags(fs, h, args[1:]); shown || err != nil {

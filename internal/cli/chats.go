@@ -21,7 +21,7 @@ var errNoNames = errors.New("LINE returned no names")
 
 func (a *App) chatCommand(args []string) error {
 	fs := newFlagSet("chats")
-	timeout := fs.Duration("timeout", 0, "command deadline including preparation, e.g. 30s; 0 disables it")
+	timeout := fs.Duration("timeout", 0, "time limit for the whole command, e.g. 30s; 0 means none")
 	h := commandHelp{Command: "chats", Usage: []string{"line chats [options]"},
 		About:    "Show 20 active conversations, newest first. Search also includes inactive\nchats. JSON output includes every chat unless you set a limit.",
 		Groups:   []flagGroup{{"Filter", []string{"search", "unread", "all"}}, {"Output", []string{"limit", "show-ids", "details", "json"}}, {"Request", []string{"timeout"}}},
