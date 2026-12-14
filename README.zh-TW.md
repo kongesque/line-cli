@@ -78,12 +78,12 @@ line version
 ## 快速上手：傳送第一則 LINE 訊息
 
 > [!IMPORTANT]
-> line-cli 目前依賴 LINE for Chrome。LINE 將於 2027 年 1 月 26 日終止這項服務。
-> 我們預計在服務終止前發布已從 Chrome 閘道遷移的版本。
+> LINE 將於 2027 年 1 月 26 日終止 LINE for Chrome。從 v0.9.0 起，`line login` 會透過 LINE 的原生端點
+> LEGY，以 Android 次要裝置的身分登入；來自 LINE for Chrome 的工作階段在該日期前仍可繼續使用。
 > 詳情請見 [LINE 官方公告](https://help.line.me/line/smartphone?contentId=200001456)
 > 與 [issue #46](https://github.com/kongesque/line-cli/issues/46)。
 >
-> 登入可能會取代現有的 LINE Chrome 擴充功能或其他 Chrome 類型用戶端工作階段。
+> 登入可能會讓另一個以 Android 次要裝置身分執行的 LINE 工作階段登出。
 > LINE CLI 會為每位作業系統使用者儲存一個帳號。
 
 ### 1. 使用手機上的 LINE 登入
@@ -211,7 +211,8 @@ Letter Sealing 則進一步保護訊息內容，連 LINE 的伺服器也讀不�
 - 檔案傳送與媒體下載上限為 20 MiB。`--file` 保留原始位元組，並顯示為一般檔案。
   原生圖片的加密傳送目前已停用；非 E2EE 圖片需要 LINE 明確回報支援。
   原生影音與貼圖也無法傳送。下載外部媒體 URL 時，一律啟用公開網路的 SSRF 防護與檔案大小限制，也不會附上 LINE 驗證資訊。
-- LINE CLI 使用 LINE 的 Chrome 類型協定，伺服器端有變動時可能影響相容性；
+- LINE CLI 使用 LINE 的非官方用戶端協定（LEGY，或在 2027 年 1 月 26 日前使用 LINE for Chrome），
+  伺服器端有變動時可能影響相容性；
   部分協定流程也還需要在更多實際環境中驗證。
 
 ## 更新 LINE CLI
