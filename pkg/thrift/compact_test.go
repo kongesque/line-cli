@@ -120,6 +120,15 @@ func TestReadBoundsValueCount(t *testing.T) {
 	if _, err := ReadStruct(data); !errors.Is(err, ErrMalformed) {
 		t.Fatalf("err = %v", err)
 	}
+	// Struct fields count too: 2M one-byte boolean fields.
+	fields := []byte{0x01, 0xff, 0xff, 0x03} // bool field, id -32768
+	for i := 0; i < 32; i++ {
+		fields = append(fields, bytes.Repeat([]byte{0x11}, 65535)...)
+		fields = append(fields, 0x01, 0xff, 0xff, 0x03)
+	}
+	if _, err := ReadStruct(append(fields, 0)); !errors.Is(err, ErrMalformed) {
+		t.Fatalf("field count err = %v", err)
+	}
 	// Doubles need eight bytes each.
 	if _, err := ReadStruct([]byte{0x19, 0xf7, 0x10, 1, 2, 3, 4, 5, 6, 7, 8}); !errors.Is(err, ErrMalformed) {
 		t.Fatalf("double list err = %v", err)
