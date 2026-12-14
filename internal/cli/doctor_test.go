@@ -423,6 +423,29 @@ func TestDoctorChromeShutdown(t *testing.T) {
 	}
 }
 
+func TestDoctorChromeNoticeNeedsAChromeSession(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		setup func(*doctorFixture)
+	}{
+		{"no saved session", func(f *doctorFixture) { f.store.state = nil }},
+		{"session lock busy", func(f *doctorFixture) {
+			f.app.Lock = func() (func(), error) { return nil, session.ErrBusy }
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newDoctorFixture(t)
+			tt.setup(f)
+			f.app.StdoutIsTerminal = true
+			f.app.Manager.Now = func() time.Time { return lineChromeEnd.Add(-time.Hour) }
+			_ = f.app.Run([]string{"doctor"})
+			if out := f.out.String(); strings.Contains(out, "Chrome") {
+				t.Fatalf("report = %q", out)
+			}
+		})
+	}
+}
+
 func TestDoctorLEGYSessionHasNoChromeNotice(t *testing.T) {
 	for _, at := range []time.Time{lineChromeEnd.Add(-time.Hour), lineChromeEnd.AddDate(0, 0, 1)} {
 		f := newDoctorFixture(t)

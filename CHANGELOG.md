@@ -29,9 +29,9 @@ and the documentation at your installed version's tag.
   [documentation site](https://kongesque.github.io/line-cli/). Each command's
   help wraps at 80 columns and ends with a link to its page. Headings are bold
   in a terminal.
-- For a LINE for Chrome session, the `line doctor` shutdown warning now says to
-  run `line logout`, then `line login`, to switch to LEGY, instead of telling
-  you to update line-cli.
+- The `line doctor` shutdown warning appears only for a saved LINE for Chrome
+  session, and says to run `line logout`, then `line login`, to switch to LEGY,
+  instead of telling you to update line-cli.
 
 ### Fixed
 

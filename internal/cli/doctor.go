@@ -58,8 +58,11 @@ type doctorState struct {
 	clockOK         bool
 	authChecked     bool
 	showChromeEnded bool
-	// legy is true when the saved session does not use LINE for Chrome.
+	// legy is true when the saved session uses LEGY.
 	legy bool
+	// chrome is true when a saved session uses LINE for Chrome. With no
+	// readable session, doctor shows no shutdown notice.
+	chrome bool
 	// nextAccess is "seen" or "absent" once a LEGY check reached LINE.
 	nextAccess string
 }
@@ -103,7 +106,7 @@ func (a *App) doctorCommand(args []string) error {
 	if *jsonOutput {
 		err = a.json(report)
 	} else {
-		err = a.renderDoctor(report, showChromeNotice && !st.showChromeEnded && !st.legy)
+		err = a.renderDoctor(report, showChromeNotice && !st.showChromeEnded && st.chrome)
 	}
 	if err != nil {
 		return err
@@ -327,6 +330,8 @@ func (a *App) doctorSession(st *doctorState) []doctorCheck {
 				version = line.DeviceAndroidSecondary.AppVersion
 			}
 			saved.Details["app_version"] = version
+		} else {
+			st.chrome = true
 		}
 	}
 	switch {
