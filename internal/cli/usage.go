@@ -28,7 +28,7 @@ type flagGroup struct {
 var flagPlaceholders = map[string]string{
 	"text": "TEXT", "file": "PATH", "image": "PATH", "output": "PATH", "message": "ID", "reply-to": "ID",
 	"preview": "N", "timeout": "DURATION", "limit": "N", "search": "NAME", "mid": "MID", "cursor": "CURSOR",
-	"mentions": "JSON", "reaction": "REACTION", "email": "ADDRESS", "storage": "BACKEND", "userid": "HANDLE", "phone": "+CCNUMBER",
+	"mentions": "JSON", "reaction": "REACTION", "email": "ADDRESS", "storage": "BACKEND", "userid": "HANDLE", "phone": "+CCNUMBER", "transport": "NAME",
 }
 
 // newFlagSet returns a flag set that never prints; parseFlags reports help

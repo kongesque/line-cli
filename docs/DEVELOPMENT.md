@@ -16,9 +16,9 @@ Linux and Windows support `CGO_ENABLED=0`.
 ## Build and checks
 
 ```sh
-goimports -local "github.com/kongesque/line-cli" -w internal cmd/line pkg/line pkg/e2ee pkg/runner.go
-go vet ./internal/... ./cmd/line ./pkg/line ./pkg/e2ee ./pkg
-staticcheck ./internal/... ./cmd/line ./pkg/line ./pkg/e2ee ./pkg
+goimports -local "github.com/kongesque/line-cli" -w internal cmd/line pkg/line pkg/e2ee pkg/thrift pkg/runner.go pkg/runner_go.go
+go vet ./internal/... ./cmd/line ./pkg/line ./pkg/e2ee ./pkg/thrift ./pkg
+staticcheck ./internal/... ./cmd/line ./pkg/line ./pkg/e2ee ./pkg/thrift ./pkg
 ./build.sh
 ./bin/line version
 ./bin/line help
@@ -58,7 +58,7 @@ deploys `main` to GitHub Pages.
 
 | Suite | Location | Execution |
 | --- | --- | --- |
-| CLI, sessions, messaging, events, input, updates, protocol, and E2EE manager | `internal`, `cmd/line`, `pkg/line`, `pkg/e2ee` | Default contributor checks and the three-platform CI matrix |
+| CLI, sessions, messaging, events, input, updates, protocol, Thrift codec, and E2EE manager | `internal`, `cmd/line`, `pkg/line`, `pkg/thrift`, `pkg/e2ee` | Default contributor checks and the three-platform CI matrix |
 | Shared signing and crypto runtime | `pkg`, `pkg/ltsm` | Separate command and dedicated Linux CI job; includes slow stress tests |
 | Standalone systemd investigation tool | `scripts/systemd-probe` | Separate local command; ordinary tests use synthetic credentials and subprocess helpers |
 | Native credential storage | OS-specific session tests | Linux requires an isolated private D-Bus session; Windows uses temporary DPAPI files |
@@ -87,13 +87,13 @@ request flags and reject malformed/missing success payloads.
 On macOS and Linux:
 
 ```sh
-go test -race ./internal/... ./cmd/line ./pkg/line/... ./pkg/e2ee
+go test -race ./internal/... ./cmd/line ./pkg/line/... ./pkg/e2ee ./pkg/thrift
 ```
 
 Windows CI uses the same package list without `-race`:
 
 ```sh
-go test ./internal/... ./cmd/line ./pkg/line/... ./pkg/e2ee
+go test ./internal/... ./cmd/line ./pkg/line/... ./pkg/e2ee ./pkg/thrift
 ```
 
 Read-only tests run every mutating command, explicit and guided, against hooks
@@ -220,6 +220,11 @@ with `-count=1`; never enable it for ordinary suites. After an uncertain failure
 inspect history and obtain retry authorization. `LINE_CLI_LIVE_SECURITY_TEXT_ID`
 can reference a confirmed text receipt for an authorized file-only retry.
 The test checks envelopes in memory and emits only status/allowlisted diagnostics.
+
+Each test uses the saved session's transport. On LEGY, the inspectors decode
+compact-Thrift calls into the gateway's JSON shape with
+`line.DecodeLEGYRequest`, so the same envelope checks apply, and
+`LINE_CLI_LEGY_APP_VERSION` is honored as in the CLI.
 
 Any future live mutation test must likewise have explicit authorization for its
 recipient, content, and actions. Do not print credentials, private message data, encrypted chunks,

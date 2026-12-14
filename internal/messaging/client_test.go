@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -271,5 +272,27 @@ func TestGroupRegistrationRejectsOmittedCaller(t *testing.T) {
 	}
 	if _, err := c.Send("c-group", "hello"); err == nil || f.registrations != 0 || f.sends != 0 {
 		t.Fatalf("registered or sent when caller missing from authoritative keys: err=%v regs=%d sends=%d", err, f.registrations, f.sends)
+	}
+}
+
+func TestDirectSendUsesNegotiatedVersion(t *testing.T) {
+	for _, tc := range []struct {
+		spec, want int
+	}{{0, 2}, {1, 1}, {2, 2}} {
+		c, f, crypto, _ := setup(t, false)
+		f.key.SpecVersion = tc.spec
+		if _, err := c.Send("u-peer", "hello"); err != nil {
+			t.Fatalf("spec %d: %v", tc.spec, err)
+		}
+		if crypto.directVersion != tc.want || f.sent.ContentMetadata["e2eeVersion"] != strconv.Itoa(tc.want) {
+			t.Fatalf("spec %d: encrypted with %d, labeled %q", tc.spec, crypto.directVersion, f.sent.ContentMetadata["e2eeVersion"])
+		}
+	}
+
+	c, f, _, s := setup(t, false)
+	f.key.SpecVersion = 3
+	before := s.state.LastReqSeq
+	if _, err := c.Send("u-peer", "hello"); err == nil || f.sent != nil || s.state.LastReqSeq != before {
+		t.Fatalf("unsupported version sent or reserved a sequence: %v", err)
 	}
 }

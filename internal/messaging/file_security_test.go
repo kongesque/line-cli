@@ -114,8 +114,8 @@ type realFileCrypto struct {
 }
 
 func (r *realFileCrypto) MyKeyIDs() (int, int, error) { return 11, r.senderKey, nil }
-func (r *realFileCrypto) EncryptMessageV2Raw(chat, from string, own int, pub string, sender, receiver, kind int, payload []byte) ([]string, error) {
-	return r.manager.EncryptMessageV2Raw(chat, from, own, pub, sender, receiver, kind, payload)
+func (r *realFileCrypto) EncryptMessageRawVersion(chat, from string, own int, pub string, sender, receiver, version, kind int, payload []byte) ([]string, error) {
+	return r.manager.EncryptMessageRawVersion(chat, from, own, pub, sender, receiver, version, kind, payload)
 }
 func TestEncryptedFileRealRecipientRoundTrip(t *testing.T) {
 	runner, err := gen.GetRunner()
@@ -143,6 +143,9 @@ func TestEncryptedFileRealRecipientRoundTrip(t *testing.T) {
 	c.state.MID = "u11111111111111111111111111111111"
 	const chat = "u22222222222222222222222222222222"
 	f.key.PublicKey = base64.StdEncoding.EncodeToString(receiver.PublicKey().Bytes())
+	// LTSM V2 cannot use KeyGenerate keys, so this peer negotiates V1, which
+	// the recipient check below decodes.
+	f.key.SpecVersion = 1
 	c.crypto = &realFileCrypto{fakeCrypto: crypto, manager: manager, senderKey: senderKey}
 	api := &fileAPI{fakeAPI: f}
 	c.Session.NewClient = func(string) session.API { return api }
@@ -153,6 +156,9 @@ func TestEncryptedFileRealRecipientRoundTrip(t *testing.T) {
 	}
 	if f.sent.ContentMetadata["ENC_KM"] != "" || f.sent.ContentMetadata["FILE_NAME"] != "" {
 		t.Fatal("secrets outside sealed payload")
+	}
+	if f.sent.ContentMetadata["e2eeVersion"] != "1" {
+		t.Fatalf("e2eeVersion = %q, want the negotiated 1", f.sent.ContentMetadata["e2eeVersion"])
 	}
 	senderPublic, err := base64.StdEncoding.DecodeString(public)
 	if err != nil {
@@ -169,8 +175,7 @@ func TestEncryptedFileRealRecipientRoundTrip(t *testing.T) {
 			t.Fatal("invalid chunk encoding")
 		}
 	}
-	// The generated-key runner can use the manager's existing V1 compatibility
-	// path. Decode the actual wire format with the production recipient crypto.
+	// Decode the actual V1 wire format with the production recipient crypto.
 	order := []int{0, 2, 1}
 	decrypt := func(cipher []byte) ([]byte, error) {
 		return recipient.DecryptV2(chat, c.state.MID, 11, 22, 14, cipher)

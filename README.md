@@ -76,13 +76,14 @@ line version
 ## Quick start: send your first LINE message
 
 > [!IMPORTANT]
-> line-cli currently depends on LINE for Chrome. LINE will end the service on
-> 2027-01-26. We plan to release a version that moves off the Chrome gateway
-> before then. See [LINE's official notice](https://help.line.me/line/smartphone?contentId=200001456)
+> LINE ends LINE for Chrome on 2027-01-26. From v0.9.0, `line login` signs in
+> through LEGY, LINE's native endpoint, as a secondary Android device; sessions
+> from LINE for Chrome keep working until then. See
+> [LINE's official notice](https://help.line.me/line/smartphone?contentId=200001456)
 > and [issue #46](https://github.com/kongesque/line-cli/issues/46).
 >
-> Signing in may replace your existing LINE Chrome extension or another
-> Chrome-style client session. LINE CLI saves one account per operating-system user.
+> Signing in may sign out another LINE session that runs as a secondary Android
+> device. LINE CLI saves one account per operating-system user.
 
 ### 1. Sign in with LINE on your phone
 
@@ -218,8 +219,9 @@ See [sending and encryption](https://kongesque.github.io/line-cli/guides/send/) 
   is disabled; non-E2EE images require explicit LINE capability. Native
   audio/video and sticker sends are unsupported. External media URL downloads
   enforce public-network SSRF and size limits without sending LINE credentials.
-- LINE CLI uses LINE's Chrome-style protocol. Server changes can affect
-  compatibility, and some protocol paths need broader live validation.
+- LINE CLI uses LINE's unofficial client protocol (LEGY, or LINE for Chrome
+  until 2027-01-26). Server changes can affect compatibility, and some protocol
+  paths need broader live validation.
 
 ## Update LINE CLI
 

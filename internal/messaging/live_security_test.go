@@ -16,6 +16,7 @@ import (
 	"github.com/kongesque/line-cli/internal/fault"
 	"github.com/kongesque/line-cli/internal/session"
 	"github.com/kongesque/line-cli/pkg/line"
+	"github.com/kongesque/line-cli/pkg/thrift"
 )
 
 // TestLiveSecuritySend sends a synthetic text and file (or only the file when
@@ -39,11 +40,12 @@ func TestLiveSecuritySend(t *testing.T) {
 		t.Fatal("session lock unavailable")
 	}
 	defer unlock()
-	manager := session.NewManager(session.KeychainStore{})
+	manager := newLiveManager(t)
 	state, err := manager.Store.Load()
 	if err != nil {
 		t.Fatal("saved session unavailable")
 	}
+	t.Logf("session transport: %s", state.Transport)
 	if state.NoE2EE || state.Invalidated || len(state.ExportedKeys) == 0 {
 		t.Fatal("session is not ready for encrypted sends")
 	}
@@ -79,29 +81,20 @@ func TestLiveSecuritySend(t *testing.T) {
 					return nil, errors.New("live inspection rejected non-HTTPS request")
 				}
 				requests++
-				isSend := strings.HasSuffix(r.URL.Path, "/sendMessage")
+				call, r, err := inspectLiveCall(r)
+				if err != nil {
+					return nil, err
+				}
+				defer clear(call.raw)
+				isSend := call.method == "sendMessage"
 				isUpload := r.URL.Host == "obs.line-apps.com" && r.Method == http.MethodPost
 				if isSend || isUpload {
-					if r.GetBody == nil {
-						return nil, errors.New("live inspection requires replayable local request body")
-					}
-					body, err := r.GetBody()
-					if err != nil {
-						return nil, errors.New("cannot inspect request")
-					}
-					raw, err := io.ReadAll(io.LimitReader(body, (1<<20)+1))
-					body.Close()
-					if err != nil || len(raw) > 1<<20 {
-						return nil, errors.New("cannot inspect complete request")
-					}
-					defer clear(raw)
-					if bytes.Contains(raw, []byte(content)) || bytes.Contains(raw, []byte(filename)) {
+					if bytes.Contains(call.raw, []byte(content)) || bytes.Contains(call.raw, []byte(filename)) {
 						return nil, errors.New("live inspection blocked plaintext content or filename")
 					}
 					if isSend {
-						var args []json.RawMessage
 						var message line.Message
-						if json.Unmarshal(raw, &args) != nil || len(args) != 2 || json.Unmarshal(args[1], &message) != nil {
+						if len(call.args) != 2 || json.Unmarshal(call.args[1], &message) != nil {
 							return nil, errors.New("unexpected send envelope")
 						}
 						if message.To != chat || len(message.Chunks) != 5 || message.Text != "" || message.ContentMetadata["ENC_KM"] != "" || message.ContentMetadata["FILE_NAME"] != "" {
@@ -112,7 +105,7 @@ func TestLiveSecuritySend(t *testing.T) {
 							return nil, errors.New("live inspection blocked additional send")
 						}
 					} else {
-						if !strings.Contains(r.URL.Path, "/emf") || bytes.Equal(raw, file.Data) {
+						if !strings.Contains(r.URL.Path, "/emf") || bytes.Equal(call.raw, file.Data) {
 							return nil, errors.New("live inspection blocked plaintext attachment")
 						}
 						uploads++
@@ -121,7 +114,7 @@ func TestLiveSecuritySend(t *testing.T) {
 						}
 					}
 				}
-				if strings.HasSuffix(r.URL.Path, "/registerE2EEGroupKey") {
+				if call.method == "registerE2EEGroupKey" {
 					registrations++
 				}
 				resp, err := base.RoundTrip(r)
@@ -231,6 +224,64 @@ type liveSecurityTransport func(*http.Request) (*http.Response, error)
 
 func (f liveSecurityTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
+// liveCall is one request as the inspectors see it. method is the LINE RPC
+// name (empty for OBS and other non-RPC requests) and args its positional
+// gateway-style JSON arguments on either transport.
+type liveCall struct {
+	method string
+	raw    []byte
+	args   []json.RawMessage
+}
+
+var legyHost = strings.TrimPrefix(line.LEGYBaseURL, "https://")
+
+// inspectLiveCall reads a request body for inspection without replay support:
+// LEGY requests deliberately have no GetBody. It returns a copy of r that
+// still carries the body for forwarding.
+const legyTokenRefreshPath = "/EXT/auth/tokenrefresh/v1"
+
+func inspectLiveCall(r *http.Request) (liveCall, *http.Request, error) {
+	var call liveCall
+	if r.Body != nil && r.Body != http.NoBody {
+		raw, err := io.ReadAll(io.LimitReader(r.Body, (1<<20)+1))
+		r.Body.Close()
+		if err != nil || len(raw) > 1<<20 {
+			return call, nil, errors.New("cannot inspect complete request")
+		}
+		call.raw = raw
+		forward := r.Clone(r.Context())
+		forward.Body = io.NopCloser(bytes.NewReader(raw))
+		r = forward
+	}
+	switch {
+	case r.URL.Host == legyHost:
+		if r.Method != http.MethodPost {
+			return call, r, nil // login polling
+		}
+		if r.URL.Path == legyTokenRefreshPath {
+			// Token refresh is the one LEGY call outside the Talk schema. Accept
+			// only a refresh call on this path, so no send can hide behind it.
+			method, typ, _, err := thrift.ReadMessage(call.raw)
+			if err != nil || typ != thrift.MessageCall || method != "refresh" {
+				return call, nil, errors.New("cannot decode LEGY request")
+			}
+			call.method = method
+			return call, r, nil
+		}
+		method, args, err := line.DecodeLEGYRequest(r.URL.Path, call.raw)
+		if err != nil {
+			return call, nil, errors.New("cannot decode LEGY request")
+		}
+		call.method, call.args = method, args
+	case r.URL.Host != "obs.line-apps.com":
+		call.method = r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+		if len(call.raw) > 0 && json.Unmarshal(call.raw, &call.args) != nil {
+			call.args = nil
+		}
+	}
+	return call, r, nil
+}
+
 // TestLiveSecurityMediaFlow reads only the selected chat's declared media policy.
 func TestLiveSecurityMediaFlow(t *testing.T) {
 	if os.Getenv("LINE_CLI_LIVE_SECURITY_READ") != "1" {
@@ -245,7 +296,7 @@ func TestLiveSecurityMediaFlow(t *testing.T) {
 		t.Fatal("session lock unavailable")
 	}
 	defer unlock()
-	manager := session.NewManager(session.KeychainStore{})
+	manager := newLiveManager(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	// Match Chrome's read-only negotiation order before requesting media flow.
@@ -287,11 +338,12 @@ func TestLiveSecurityMediaFlow(t *testing.T) {
 		guard := liveSecurityTransport(func(r *http.Request) (*http.Response, error) {
 			// This phase is explicitly read-only. Only capability and blocked-contact
 			// reads may reach the network, even if a regression attempts a mutation.
-			if r.URL.Scheme != "https" || (!strings.HasSuffix(r.URL.Path, "/determineMediaMessageFlow") && !strings.HasSuffix(r.URL.Path, "/getBlockedContactIds")) {
+			call, forward, err := inspectLiveCall(r)
+			if err != nil || r.URL.Scheme != "https" || (call.method != "determineMediaMessageFlow" && call.method != "getBlockedContactIds") {
 				blocked++
 				return nil, errors.New("read-only inspection blocked unexpected request")
 			}
-			return http.DefaultTransport.RoundTrip(r)
+			return http.DefaultTransport.RoundTrip(forward)
 		})
 		api.HTTPClient.Transport = guard
 		api.OBSClient.Transport = guard
@@ -311,4 +363,54 @@ func TestLiveSecurityMediaFlow(t *testing.T) {
 		t.Fatal("read-only refusal changed request sequence")
 	}
 	t.Log("verified live default file refusal: encryption_required; uploads=0 sends=0 registrations=0 sequence_unchanged=true")
+}
+
+func TestInspectLiveCallReadsBothTransports(t *testing.T) {
+	gateway, _ := http.NewRequest(http.MethodPost, "https://line-chrome-gw.line-apps.com/api/talk/thrift/Talk/TalkService/sendMessage", strings.NewReader(`[1,{"to":"u-peer","chunks":["AA=="]}]`))
+	call, forward, err := inspectLiveCall(gateway)
+	if err != nil || call.method != "sendMessage" || len(call.args) != 2 {
+		t.Fatalf("gateway call = %+v, %v", call, err)
+	}
+	if body, _ := io.ReadAll(forward.Body); !bytes.Equal(body, call.raw) {
+		t.Fatal("gateway body not forwarded")
+	}
+
+	msg := &line.Message{To: "u-peer", Chunks: []string{"AA=="}}
+	client := line.NewClient("synthetic-token")
+	client.SetTransport(line.TransportLEGY)
+	var seen liveCall
+	client.HTTPClient = &http.Client{Transport: liveSecurityTransport(func(r *http.Request) (*http.Response, error) {
+		var forward *http.Request
+		var err error
+		if seen, forward, err = inspectLiveCall(r); err != nil {
+			t.Fatal(err)
+		}
+		if forward.GetBody != nil {
+			t.Error("inspection made a LEGY request replayable")
+		}
+		if body, _ := io.ReadAll(forward.Body); !bytes.Equal(body, seen.raw) {
+			t.Error("LEGY body not forwarded")
+		}
+		return nil, errors.New("synthetic stop")
+	})}
+	_, _ = client.SendMessageContext(context.Background(), 7, msg)
+	var got line.Message
+	if seen.method != "sendMessage" || len(seen.args) != 2 || json.Unmarshal(seen.args[1], &got) != nil || got.To != "u-peer" || len(got.Chunks) != 1 {
+		t.Fatalf("LEGY call = %q %s", seen.method, seen.args)
+	}
+
+	// Token refresh passes inspection, but only as a refresh call.
+	seen = liveCall{}
+	_, _ = client.RefreshAccessTokenContext(context.Background(), "synthetic-refresh", 0)
+	if seen.method != "refresh" {
+		t.Fatalf("LEGY refresh call = %q", seen.method)
+	}
+	disguised, err := thrift.WriteMessage("sendMessage", thrift.MessageCall, 0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, _ := http.NewRequest(http.MethodPost, line.LEGYBaseURL+legyTokenRefreshPath, bytes.NewReader(disguised))
+	if _, _, err := inspectLiveCall(r); err == nil {
+		t.Fatal("a send on the refresh path passed inspection")
+	}
 }

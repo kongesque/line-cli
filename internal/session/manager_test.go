@@ -375,3 +375,19 @@ func TestLoginErrorSurfacesSafeQRReasonOnly(t *testing.T) {
 		t.Fatalf("unsafe QR reason leaked: %s", msg)
 	}
 }
+
+func TestLoginErrorNamesDisplacedSessionByTransport(t *testing.T) {
+	for _, tt := range []struct {
+		transport line.Transport
+		want      string
+		absent    string
+	}{
+		{line.TransportChrome, "previous Chrome-style session", "secondary-device"},
+		{line.TransportLEGY, "another secondary-device session", "Chrome-style"},
+	} {
+		err := &LoginError{Stage: LoginFinal, Dispatched: true, Transport: tt.transport, cause: errors.New("lost response")}
+		if msg := err.Error(); !strings.Contains(msg, tt.want) || strings.Contains(msg, tt.absent) {
+			t.Fatalf("%s: %s", tt.transport, msg)
+		}
+	}
+}

@@ -157,6 +157,9 @@ type E2EEPublicKey struct {
 	Expired      bool        `json:"expired"`
 	CreatedTime  json.Number `json:"createdTime"`
 	RenewalCount int         `json:"renewalCount"`
+	// SpecVersion is the Letter Sealing version LINE negotiated for a 1:1
+	// chat (negotiateE2EEPublicKey); 0 when the response did not include it.
+	SpecVersion int `json:"specVersion"`
 }
 
 type RSAKeyInfo struct {

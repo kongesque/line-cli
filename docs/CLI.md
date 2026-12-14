@@ -13,9 +13,10 @@ messages and files, download attachments, and follow new events. Commands walk
 you through choices in a terminal, or return JSON for scripts.
 
 > [!IMPORTANT]
-> LINE allows one Chrome-style session at a time. Signing in with this CLI may
-> replace an existing LINE Chrome extension or another Chrome-style client
-> session.
+> This CLI signs in as a secondary Android device through LEGY, LINE's native
+> endpoint. Signing in may sign out another LINE session of that kind. With
+> `--transport chrome`, it signs in as LINE for Chrome instead, until LINE ends
+> that service on 2027-01-26; see [LEGY transport](#legy-transport).
 
 ## Get started
 
@@ -195,6 +196,7 @@ line send
 | `line login --headless --email ADDRESS` | Use email login with headless storage on Linux. |
 | `line login --qr-url` | Print the one-time QR value for a trusted local QR tool. |
 | `line login --force` | Skip the question before replacing a saved session. |
+| `line login --transport chrome` | Sign in as LINE for Chrome instead of through LEGY, until 2027-01-26. See [LEGY transport](#legy-transport). |
 
 `--email` can't be combined with `--qr` or `--qr-url`, and `--require-pin` needs
 `--email`. Both QR modes need an interactive terminal for input, but stdout can
@@ -219,8 +221,9 @@ success message goes to stdout.
   numeric codes: no QR value, PIN, certificate, token, or raw server response.
 - **No Letter Sealing keys.** If LINE approves the login but returns no usable
   keys, the CLI saves no session and does not treat the account as non-E2EE.
-  LINE may already have replaced your previous Chrome-style session, and trying
-  again can replace it again. Try email login if your account has one. The
+  LINE may already have signed out another secondary-device session (with
+  `--transport chrome`, your previous Chrome-style session), and trying again
+  can do so again. Try email login if your account has one. The
   `Diagnostic: qrCodeLoginV2 metadata` line contains only fixed field states and
   a count: no key, token, or raw server response.
 
@@ -238,6 +241,39 @@ verification, you get the usual PIN.
 The certificate is never sent after a QR login, a logout, or for a different
 address, and `--require-pin` never sends it. A login that fails with the
 certificate is not repeated without it.
+
+#### LEGY transport
+
+LINE ends LINE for Chrome on 2027-01-26. `line login` signs in through LEGY,
+LINE's native endpoint, as a secondary Android device. `--transport chrome`
+signs in as LINE for Chrome instead, as a fallback until that date; a later
+release removes it. `LINE_CLI_TRANSPORT` (`legy` or `chrome`) sets the default
+for `line login`, and `--transport` overrides the variable.
+
+- **Sign in again.** A session keeps the transport it signed in with, so a
+  session from LINE for Chrome keeps using it until it expires or you sign in
+  again. Run `line login` to move to LEGY. The saved certificate and Letter
+  Sealing keys are not reused across transports.
+- **Which sessions are replaced.** A LEGY sign-in doesn't use the Chrome-style
+  session, so it leaves LINE for Chrome signed in. It may sign out another LINE
+  session that runs as a secondary Android device.
+- **Commands.** Commands work the same on both transports, with one known
+  difference: LEGY has no lookup for official and business account profiles.
+  If LINE leaves such an account out of your contacts, it is shown without a
+  name, and `line contacts --mid` reports it as unavailable. `line watch`
+  long-polls LEGY instead of using the Chrome event stream. `line doctor`
+  reports the transport, and on LEGY the LINE app version, under `session`.
+  LEGY responses carry no `Date` header, so `line doctor` skips the clock
+  check, and it doesn't show the LINE for Chrome shutdown notice for LEGY
+  sessions.
+- **App version.** LEGY sessions identify as LINE for Android 26.6.2. If LINE
+  stops accepting that version before a line-cli update, set
+  `LINE_CLI_LEGY_APP_VERSION` to a current version such as `26.7.1` for every
+  command. A value that isn't `MAJOR.MINOR.PATCH` stops the command before it
+  contacts LINE, on either transport. LINE for Chrome sessions ignore a valid
+  value.
+- **Keys.** On LEGY, Letter Sealing keys are stored in the session as raw key
+  pairs and handled in Go, without the LINE for Chrome crypto runtime.
 
 <a id="saved-sessions-and-cancellation"></a>
 
@@ -283,8 +319,9 @@ this question; storage checks, headless consent, session contention, and
 protocol errors still apply.
 
 If you cancel before the new session is saved, your old local session stays.
-LINE may already have replaced the old Chrome-style session, though, and login
-is not retried automatically. If saving ends with an uncertain result, run
+LINE may already have signed out another secondary-device session (with
+`--transport chrome`, the old Chrome-style session), though, and login is not
+retried automatically. If saving ends with an uncertain result, run
 `line auth status --check`. Don't restore an old copy or simply log in again. A
 save that completed is still reported if a signal arrives afterwards.
 
@@ -1085,7 +1122,8 @@ saved credentials when needed.
 
 Only an explicit sign-out signal from LINE's servers invalidates the saved
 session. Token expiry, a generic HTTP 401 or 403, a rejected refresh, or a
-network failure alone don't. A sign-out signal doesn't necessarily tell you
+network failure alone don't. On LEGY, a refresh that LINE rejects as
+`INVALID_REQUEST` is such a sign-out signal. A sign-out signal doesn't necessarily tell you
 whether another client replaced the session. If storage fails after a token
 change, further requests stop, because the CLI can't be sure the new token was
 saved.
@@ -1335,9 +1373,13 @@ line doctor --json
 It checks the installed version and any other copies on `PATH`, local storage,
 the saved session, whether LINE accepts it, your Letter Sealing keys, clock
 skew, and the watcher, and suggests a next step for anything that's wrong.
+With `--json`, the `line_auth` check also reports when the access token was
+issued (`token_issued_at`) and when line-cli will refresh it (`refresh_due`),
+in UTC. On LEGY, `next_access_header` is `seen` or `absent`: whether LINE's
+response carried an `x-line-next-access` header. Token values are never shown.
 
-In a terminal, `line doctor` warns that LINE for Chrome ends on 2027-01-26
-and tells you to update line-cli before then. From that date in UTC, a sign-in
+For a LINE for Chrome session, `line doctor` in a terminal warns that LINE
+for Chrome ends on 2027-01-26 and tells you to update line-cli before then. From that date in UTC, a sign-in
 check that would report “Could not reach LINE” says LINE has ended the Chrome
 service and tells you to update line-cli.
 

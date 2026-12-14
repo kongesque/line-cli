@@ -58,6 +58,10 @@ type doctorState struct {
 	clockOK         bool
 	authChecked     bool
 	showChromeEnded bool
+	// legy is true when the saved session does not use LINE for Chrome.
+	legy bool
+	// nextAccess is "seen" or "absent" once a LEGY check reached LINE.
+	nextAccess string
 }
 
 func (a *App) doctorCommand(args []string) error {
@@ -99,7 +103,7 @@ func (a *App) doctorCommand(args []string) error {
 	if *jsonOutput {
 		err = a.json(report)
 	} else {
-		err = a.renderDoctor(report, showChromeNotice && !st.showChromeEnded)
+		err = a.renderDoctor(report, showChromeNotice && !st.showChromeEnded && !st.legy)
 	}
 	if err != nil {
 		return err
@@ -314,6 +318,17 @@ func (a *App) doctorSession(st *doctorState) []doctorCheck {
 	}
 
 	s, err := a.Manager.Store.Load()
+	if err == nil && s != nil && s.AccessToken != "" {
+		saved.Details = map[string]string{"transport": s.Transport.String()}
+		if s.Transport == line.TransportLEGY {
+			st.legy, st.showChromeEnded = true, false
+			version := a.Manager.LEGYAppVersion
+			if version == "" {
+				version = line.DeviceAndroidSecondary.AppVersion
+			}
+			saved.Details["app_version"] = version
+		}
+	}
 	switch {
 	case errors.Is(err, session.ErrNotFound) || err == nil && (s == nil || s.AccessToken == ""):
 		saved.Status, saved.Message, saved.NextStep = doctorWarn, "No saved session", "Run line login."
@@ -324,6 +339,9 @@ func (a *App) doctorSession(st *doctorState) []doctorCheck {
 		saved.Status, saved.Message, saved.NextStep = doctorFail, "The saved session was signed out by LINE", "Run line login."
 	default:
 		saved.Message = "Saved session found"
+		if st.legy {
+			saved.Message = "Saved session found (LEGY)"
+		}
 		st.state, st.sessionReady = s, true
 	}
 	if !st.sessionReady {
@@ -336,7 +354,37 @@ func (a *App) doctorSession(st *doctorState) []doctorCheck {
 		return []doctorCheck{storage, saved, auth, keys}
 	}
 	auth = a.doctorAuth(st)
+	a.doctorTokenTiming(st, &auth)
 	return []doctorCheck{storage, saved, auth, keys}
+}
+
+// doctorTokenTiming reports when the access token was issued and when line-cli
+// will refresh it, read after the check because the check itself may refresh.
+// Only times are reported, never token values.
+func (a *App) doctorTokenTiming(st *doctorState, c *doctorCheck) {
+	s, err := a.Manager.Store.Load()
+	if err != nil || s == nil || s.AccessToken == "" {
+		return
+	}
+	details := map[string]string{}
+	if epoch, err := strconv.ParseInt(s.TokenIssueTimeEpochSec, 10, 64); err == nil && epoch > 0 && epoch < 253402300800 {
+		details["token_issued_at"] = time.Unix(epoch, 0).UTC().Format(time.RFC3339)
+	}
+	if due := s.RefreshDeadline(); !due.IsZero() {
+		details["refresh_due"] = due.UTC().Format(time.RFC3339)
+	}
+	if st.nextAccess != "" {
+		details["next_access_header"] = st.nextAccess
+	}
+	if len(details) == 0 {
+		return
+	}
+	if c.Details == nil {
+		c.Details = map[string]string{}
+	}
+	for k, v := range details {
+		c.Details[k] = v
+	}
 }
 
 func (a *App) doctorAuth(st *doctorState) doctorCheck {
@@ -349,6 +397,16 @@ func (a *App) doctorAuth(st *doctorState) doctorCheck {
 			ResponseClock() (time.Time, time.Time, bool)
 		}); ok {
 			st.server, st.local, st.clockOK = clock.ResponseClock()
+		}
+		// Authentication recovery calls this again with a new client; a header
+		// seen on any attempt stays seen.
+		if header, ok := api.(interface{ NextAccessHeader() (bool, bool) }); ok && st.legy {
+			switch seen, arrived := header.NextAccessHeader(); {
+			case seen:
+				st.nextAccess = "seen"
+			case arrived && st.nextAccess == "":
+				st.nextAccess = "absent"
+			}
 		}
 		return err
 	})
@@ -396,7 +454,7 @@ func (a *App) doctorKeys(s *session.State) doctorCheck {
 	load := a.LoadKeys
 	if load == nil {
 		load = func(keys map[string]string) error {
-			m, err := e2ee.NewManager()
+			m, err := e2ee.NewManagerForKeys(keys)
 			if err != nil {
 				return err
 			}

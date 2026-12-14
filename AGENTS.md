@@ -2,8 +2,10 @@
 
 ## Project
 
-A standalone Go CLI for a personal LINE account. It identifies as a LINE Chrome
-Extension client, so logging in can replace an existing Chrome-style session.
+A standalone Go CLI for a personal LINE account. New sign-ins use LEGY as a
+secondary Android device, which may sign out another session of that kind.
+`--transport chrome` signs in as a LINE Chrome Extension client until LINE ends
+that service on 2027-01-26; saved sessions keep their transport.
 This repository contains no Matrix connector or homeserver integration.
 
 ## Build and checks
@@ -14,10 +16,10 @@ Linux and Windows support `CGO_ENABLED=0`. No libolm or ffmpeg is required.
 ```sh
 ./build.sh
 ./bin/line help
-go test -race ./internal/... ./cmd/line ./pkg/line/... ./pkg/e2ee
-goimports -local "github.com/kongesque/line-cli" -w internal cmd/line pkg/line pkg/e2ee pkg/runner.go
-go vet ./internal/... ./cmd/line ./pkg/line ./pkg/e2ee ./pkg
-staticcheck ./internal/... ./cmd/line ./pkg/line ./pkg/e2ee ./pkg
+go test -race ./internal/... ./cmd/line ./pkg/line/... ./pkg/e2ee ./pkg/thrift
+goimports -local "github.com/kongesque/line-cli" -w internal cmd/line pkg/line pkg/e2ee pkg/thrift pkg/runner.go pkg/runner_go.go
+go vet ./internal/... ./cmd/line ./pkg/line ./pkg/e2ee ./pkg/thrift ./pkg
+staticcheck ./internal/... ./cmd/line ./pkg/line ./pkg/e2ee ./pkg/thrift ./pkg
 ```
 
 The runner and LTSM regression suites can be run separately with
@@ -37,9 +39,12 @@ fixtures, platform integration requirements, and CI coverage.
 - `internal/messaging`: history/decryption, sends/replies, generic files,
   reactions, unsend, and peer/group key negotiation.
 - `internal/events`: SSE, reconnect, deduplication, and revision checkpoints.
-- `pkg/line`: LINE HTTP/Thrift APIs, OBS transfers, and SSE transport.
+- `pkg/line`: LINE HTTP/Thrift APIs, OBS transfers, and SSE transport, over the
+  LINE for Chrome gateway or LEGY.
+- `pkg/thrift`: bounded compact-Thrift codec for LEGY.
 - `pkg/e2ee`: Letter Sealing manager.
-- `pkg/runner.go` and `pkg/ltsm`: shared signing/crypto runtime.
+- `pkg/runner.go` and `pkg/ltsm`: shared signing/crypto runtime;
+  `pkg/runner_go.go` is the pure-Go runtime for LEGY sessions.
 - `site`: documentation website (separate Go module). Content is generated from
   `docs/` by `site/cmd/docsync`; never edit `site/content` or `site/data`. Check
   with `cd site && go test ./... && STRICT=1 ./build.sh` (see site/README.md).

@@ -9,6 +9,19 @@ import (
 	"github.com/kongesque/line-cli/pkg/line"
 )
 
+// newLiveManager opens the saved session for an opt-in live test, honoring
+// LINE_CLI_LEGY_APP_VERSION as the CLI does.
+func newLiveManager(t *testing.T) *session.Manager {
+	t.Helper()
+	m := session.NewManager(session.KeychainStore{})
+	version, err := line.ParseLEGYAppVersion(os.Getenv("LINE_CLI_LEGY_APP_VERSION"))
+	if err != nil {
+		t.Fatal("invalid LINE_CLI_LEGY_APP_VERSION")
+	}
+	m.LEGYAppVersion = version
+	return m
+}
+
 // Explicitly opt in after signing in. Reports aggregate statuses only. Does not
 // send messages, register group keys, mark read, or write message data to disk.
 func TestLiveHistory(t *testing.T) {
@@ -20,7 +33,7 @@ func TestLiveHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer unlock()
-	manager := session.NewManager(session.KeychainStore{})
+	manager := newLiveManager(t)
 	client, err := New(manager)
 	if err != nil {
 		t.Fatal(err)

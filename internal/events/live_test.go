@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/kongesque/line-cli/internal/session"
+	"github.com/kongesque/line-cli/pkg/line"
 )
 
 type liveAPI struct {
@@ -16,6 +17,20 @@ type liveAPI struct {
 	started    chan struct{}
 	operations *int
 	keepalives *int
+}
+
+// SetTransport and SetLEGYAppVersion forward to the wrapped client so
+// ClientFor can select the session's transport through the wrapper.
+func (a *liveAPI) SetTransport(t line.Transport) {
+	if s, ok := a.API.(interface{ SetTransport(line.Transport) }); ok {
+		s.SetTransport(t)
+	}
+}
+
+func (a *liveAPI) SetLEGYAppVersion(v string) {
+	if s, ok := a.API.(interface{ SetLEGYAppVersion(string) }); ok {
+		s.SetLEGYAppVersion(v)
+	}
 }
 
 func (a *liveAPI) ListenSSE(ctx context.Context, revision int64, callback func(string, string)) error {
@@ -49,6 +64,11 @@ func TestLiveWatch(t *testing.T) {
 	}
 	defer unlock()
 	m := session.NewManager(session.KeychainStore{})
+	version, err := line.ParseLEGYAppVersion(os.Getenv("LINE_CLI_LEGY_APP_VERSION"))
+	if err != nil {
+		t.Fatal("invalid LINE_CLI_LEGY_APP_VERSION")
+	}
+	m.LEGYAppVersion = version
 	original := m.NewClient
 	started := make(chan struct{}, 1)
 	operations, keepalives := 0, 0

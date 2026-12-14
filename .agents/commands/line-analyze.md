@@ -40,7 +40,7 @@ Use the provided path to a net-log JSON file. If no path is provided, default to
 
 ## LINE protocol context
 
-- The CLI identifies as LINE Chrome Extension: header `x-line-application` contains the app version string.
+- Chrome-transport sessions identify as LINE Chrome Extension: header `x-line-application` contains the app version string. LEGY sessions use compact Thrift and are not in Chrome net-logs.
 - Thrift RPC uses HTTP POST to `line-chrome-gw.line-apps.com/api/talk/thrift/Talk/<Service>/<Method>`.
 - Auth token is in `x-line-access` header.
 - E2EE messages have `chunks` field containing encrypted content (base64 segments).

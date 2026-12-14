@@ -6,6 +6,21 @@ and the documentation at your installed version's tag.
 
 ## [Unreleased]
 
+### Added
+
+- `line login` signs in through LEGY, LINE's native endpoint, as a secondary
+  Android device, ahead of the LINE for Chrome shutdown on 2027-01-26. It may
+  sign out another LINE session of that kind. `--transport chrome` or
+  `LINE_CLI_TRANSPORT=chrome` signs in as LINE for Chrome until then. Saved
+  sessions keep the transport they signed in with, so a LINE for Chrome session
+  keeps working until you sign in again. See
+  [LEGY transport](docs/CLI.md#legy-transport).
+- `line doctor` reports the session's transport. `line doctor --json` also
+  reports when the access token was issued and when it will be refreshed.
+- `LINE_CLI_LEGY_APP_VERSION` overrides the LINE app version that LEGY
+  sessions report, in case LINE stops accepting the built-in version before a
+  line-cli update.
+
 ### Changed
 
 - `line help` groups commands by task (account, messages, people and groups,
@@ -14,6 +29,12 @@ and the documentation at your installed version's tag.
   [documentation site](https://kongesque.github.io/line-cli/). Each command's
   help wraps at 80 columns and ends with a link to its page. Headings are bold
   in a terminal.
+
+### Fixed
+
+- Encrypted 1:1 messages and files now use the Letter Sealing version LINE
+  negotiates with the recipient. Sends to a contact whose LINE app supports
+  only the older version previously failed with an encryption error.
 
 ## [0.8.0] - 2026-12-03
 

@@ -183,10 +183,14 @@ func TestReadOnlyRefusesEveryMutationBeforeSideEffects(t *testing.T) {
 			case "env":
 				args = tt.args
 				a.Getenv = func(name string) string {
-					if name != ReadOnlyEnv {
-						t.Fatalf("read unexpected environment variable %q", name)
+					switch name {
+					case ReadOnlyEnv:
+						return "1"
+					case LEGYAppVersionEnv:
+						return "" // validated at startup, before any command
 					}
-					return "1"
+					t.Fatalf("read unexpected environment variable %q", name)
+					return ""
 				}
 			case "flag-after-format":
 				args = append([]string{"--error-format=text", "--read-only"}, tt.args...)
@@ -227,12 +231,12 @@ func TestReadOnlyMachineErrorsReportNoAttempt(t *testing.T) {
 func TestInvalidReadOnlyEnvironmentFailsClosed(t *testing.T) {
 	for _, args := range [][]string{{"send", "u" + strings.Repeat("A", 43), "--text", "hi"}, {"chats"}, {"help"}} {
 		a, _ := sealedApp(t, false)
-		a.Getenv = func(string) string { return "yes" }
+		a.Getenv = readOnlyEnv("yes")
 		var typed *fault.Error
 		if err := a.Run(args); !errors.As(err, &typed) || typed.Code != "invalid_arguments" {
 			t.Fatalf("%q: %v", args, err)
 		}
-		a.Getenv = func(string) string { return "on" }
+		a.Getenv = readOnlyEnv("on")
 		var machine *MachineError
 		if err := a.Run(append([]string{"--error-format=json"}, args...)); !errors.As(err, &machine) || machine.Detail.Code != "invalid_arguments" {
 			t.Fatalf("%q JSON: %v", args, err)
@@ -240,7 +244,7 @@ func TestInvalidReadOnlyEnvironmentFailsClosed(t *testing.T) {
 	}
 	// --read-only=false never overrides the environment switch.
 	a, _ := sealedApp(t, false)
-	a.Getenv = func(string) string { return "true" }
+	a.Getenv = readOnlyEnv("true")
 	if err := a.Run([]string{"--read-only=false", "logout"}); !errors.Is(err, session.ErrReadOnly) {
 		t.Fatalf("flag disabled the environment switch: %v", err)
 	}
@@ -257,7 +261,7 @@ func TestReadOnlyAllowsHelpAndLocalInformation(t *testing.T) {
 
 func TestReadOnlyAllowsReadsAndUpdateCheck(t *testing.T) {
 	a, out, _ := testApp(&readAPI{})
-	a.Getenv = func(string) string { return "1" }
+	a.Getenv = readOnlyEnv("1")
 	if err := a.Run([]string{"whoami", "--json"}); err != nil || !strings.Contains(out.String(), `"mid": "u1"`) {
 		t.Fatalf("whoami: %v %q", err, out.String())
 	}
@@ -286,5 +290,15 @@ func TestReadOnlyGuardsSessionDuringCommand(t *testing.T) {
 	}
 	if err := a.Run([]string{"--read-only", "whoami"}); err != nil || !sawGuard || a.Manager.ReadOnly {
 		t.Fatalf("manager guard not applied for the command only: %v %v %v", err, sawGuard, a.Manager.ReadOnly)
+	}
+}
+
+// readOnlyEnv sets only LINE_CLI_READ_ONLY.
+func readOnlyEnv(value string) func(string) string {
+	return func(name string) string {
+		if name == ReadOnlyEnv {
+			return value
+		}
+		return ""
 	}
 }

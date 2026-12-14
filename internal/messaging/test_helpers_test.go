@@ -124,6 +124,8 @@ type fakeCrypto struct {
 	releasedKeys []int
 	decryptCalls int
 	groupVersion int
+	// directVersion is the 1:1 encryption version the last send used.
+	directVersion int
 }
 
 func (f *fakeCrypto) LoadMyKeyFromExportedMap(keys map[string]string) error {
@@ -170,7 +172,8 @@ func (f *fakeCrypto) DecryptGroupMessage(*line.Message, string) (string, int, er
 	return f.payload, 33, f.decryptErr
 }
 
-func (f *fakeCrypto) EncryptMessageV2(string, string, int, string, int, int, int, string) ([]string, error) {
+func (f *fakeCrypto) EncryptMessageVersion(_ string, _ string, _ int, _ string, _ int, _ int, version int, _ string) ([]string, error) {
+	f.directVersion = version
 	return encryptedChunks(11, 22), f.encryptErr
 }
 

@@ -78,6 +78,9 @@ var sseIdleTimeout = defaultSSEIdleTimeout
 
 // ListenSSE connects to the Event Stream and blocks
 func (c *Client) ListenSSE(ctx context.Context, localRev int64, callback func(event, data string)) error {
+	if c.legy() {
+		return c.legyListen(ctx, localRev, callback)
+	}
 	q := url.Values{}
 	q.Set("localRev", strconv.FormatInt(localRev, 10))
 	q.Set("version", ExtensionVersion)
