@@ -6,6 +6,22 @@ and the documentation at your installed version's tag.
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- Stop running commands and watchers before replacing the binary. Source
+  builds use the reviewed Go 1.27.5 compiler. See the
+  [upgrade guide](docs/CLI.md#updating-line-cli).
+- You don't need to sign in again right away. A session saved by v0.8.0 or
+  earlier keeps using LINE for Chrome until LINE ends it on 2027-01-26. Run
+  `line logout`, then `line login`, to switch to LEGY before then; in a
+  terminal, `line doctor` reminds you. The new sign-in doesn't reuse the saved
+  certificate or Letter Sealing keys.
+- LINE shows a LEGY sign-in as an extra Android device, and it may sign out
+  another LINE login of the same type. Your phone and LINE for Chrome stay
+  signed in.
+- On LEGY, some official and business accounts are shown without a name. See
+  [LEGY transport](docs/CLI.md#legy-transport).
+
 ### Added
 
 - `line login` signs in through LEGY, LINE's native endpoint, as a secondary
