@@ -158,11 +158,11 @@ fail explicitly and may require a reviewed budget adjustment.
 
 ### Toolchain and vulnerability scans
 
-Builds select Go 1.27.4, including CI/release jobs. `build.sh` checks the actual
+Builds select Go 1.27.5, including CI/release jobs. `build.sh` checks the actual
 compiler selected by `GO`/`GOTOOLCHAIN`; older compilers and unreviewed versions
-fail before building. The minimum module directive is also Go 1.27.4. This
+fail before building. The minimum module directive is also Go 1.27.5. This
 replaces the earlier Go 1.26+ requirement. To select the reviewed compiler:
-`GOTOOLCHAIN=go1.27.4 ./build.sh`. Future toolchain updates should change the
+`GOTOOLCHAIN=go1.27.5 ./build.sh`. Future toolchain updates should change the
 module, CI pins, and compiler guard together after advisory review.
 
 Run `./scripts/security-check.sh ./bin/line` for source and binary scans using
@@ -170,6 +170,19 @@ pinned govulncheck v1.9.0. Release jobs scan each target before packaging.
 [GO-2026-6611](https://pkg.go.dev/vuln/GO-2026-6611) affects HTTP/2 clients;
 [Go 1.27.2](https://go.dev/doc/devel/release#go1.27.0) contains its fix. Scanner
 findings require applicability review; there is no standard-library exemption.
+
+Security update (2026-12-14): Go 1.27.5 fixes four standard-library advisories
+that govulncheck reports as reachable from the CLI's HTTP client and JSON calls:
+[GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052) (CPU use when a reverse proxy
+forwards many trailers; the CLI runs no proxy, but the patched HTTP/2 code is
+reachable),
+[GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051) (IDNA CPU use in
+`net/http`), [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049) (HTTP/2
+connections through an HTTPS proxy pooled under the target authority), and
+[GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038) (memory use from unused
+`encoding/json` decode errors). The scan fails on Go 1.27.4. The module,
+compiler guard, and CI/release jobs now select Go 1.27.5. No advisory
+suppression is used.
 
 Security update (2026-11-16): [GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859),
 published on 2026-11-11, is a crash in HTTP/1 servers that use `MaxBytesReader`

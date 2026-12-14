@@ -1374,7 +1374,7 @@ line completion powershell | Out-String | Invoke-Expression
 
 ### บิลด์จากซอร์สโค้ด
 
-ต้องมี Git และ Go 1.27.4 และบน macOS ต้องมี Xcode Command Line Tools พร้อมเปิดใช้ CGO เพื่อรองรับ Keychain ด้วย
+ต้องมี Git และ Go 1.27.5 และบน macOS ต้องมี Xcode Command Line Tools พร้อมเปิดใช้ CGO เพื่อรองรับ Keychain ด้วย
 
 บน macOS หรือ Linux:
 

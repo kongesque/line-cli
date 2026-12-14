@@ -1470,7 +1470,7 @@ yet.
 
 ### Build from source
 
-You need Git and Go 1.27.4. macOS also needs the Xcode Command Line Tools and
+You need Git and Go 1.27.5. macOS also needs the Xcode Command Line Tools and
 CGO for Keychain support.
 
 On macOS or Linux:

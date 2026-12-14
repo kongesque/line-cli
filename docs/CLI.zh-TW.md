@@ -1391,7 +1391,7 @@ Homebrew 目前尚未安裝這些指令稿。
 
 ### 從原始碼建置
 
-需要 Git 與 Go 1.27.4。macOS 還需要 Xcode Command Line Tools 與 CGO，才能支援鑰匙圈（Keychain）。
+需要 Git 與 Go 1.27.5。macOS 還需要 Xcode Command Line Tools 與 CGO，才能支援鑰匙圈（Keychain）。
 
 macOS 或 Linux：
 

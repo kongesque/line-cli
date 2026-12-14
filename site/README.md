@@ -8,7 +8,7 @@ with [Pagefind](https://pagefind.app). It publishes to GitHub Pages from `main`.
 
 ## Build locally
 
-Requirements: Go 1.27.4, Hugo v0.170.1, and optionally Pagefind 1.6.0 for search.
+Requirements: Go 1.27.5, Hugo v0.170.1, and optionally Pagefind 1.6.0 for search.
 
 ```sh
 go install github.com/gohugoio/hugo@v0.170.1

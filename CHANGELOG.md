@@ -39,6 +39,14 @@ and the documentation at your installed version's tag.
   negotiates with the recipient. Sends to a contact whose LINE app supports
   only the older version previously failed with an encryption error.
 
+### Security
+
+- Require the reviewed Go 1.27.5 compiler for source, CI, and release builds to
+  address [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052),
+  [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051), and
+  [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049) in `net/http`, and
+  [GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038) in `encoding/json`.
+
 ## [0.8.0] - 2026-12-03
 
 This release improves watch and Letter Sealing reliability, expands contact

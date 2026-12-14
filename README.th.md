@@ -241,7 +241,7 @@ line update           # อัปเดตเมื่อรองรับ ห�
 
 ## บิลด์และร่วมพัฒนา
 
-การบิลด์จากซอร์สโค้ดต้องใช้ **Go 1.27.4** และบน macOS ต้องมี Xcode Command Line Tools กับ CGO ด้วย
+การบิลด์จากซอร์สโค้ดต้องใช้ **Go 1.27.5** และบน macOS ต้องมี Xcode Command Line Tools กับ CGO ด้วย
 วิธีตั้งค่าและตรวจสอบดูได้ใน[คู่มือบิลด์จากซอร์สโค้ด](https://kongesque.github.io/line-cli/th/reference/build/) และ
 [คู่มือร่วมพัฒนา](CONTRIBUTING.md) (ภาษาอังกฤษ)
 

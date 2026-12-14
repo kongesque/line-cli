@@ -1126,7 +1126,7 @@ line completion powershell | Out-String | Invoke-Expression
 
 ### ソースからビルドする
 
-GitとGo 1.27.4が必要です。macOSではさらに、キーチェーン対応のためにXcode Command Line ToolsとCGOが必要です。
+GitとGo 1.27.5が必要です。macOSではさらに、キーチェーン対応のためにXcode Command Line ToolsとCGOが必要です。
 
 macOSまたはLinuxの場合：
 
