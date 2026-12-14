@@ -248,7 +248,7 @@ values, and private messages.
 
 ## Build and contribute
 
-Source builds require **Go 1.27.4**; macOS also needs Xcode Command Line Tools
+Source builds require **Go 1.27.5**; macOS also needs Xcode Command Line Tools
 and CGO. See [build from source](https://kongesque.github.io/line-cli/reference/build/) and
 [contributing](CONTRIBUTING.md) for setup and development checks.
 

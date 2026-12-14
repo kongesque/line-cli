@@ -350,7 +350,7 @@ func TestDoctorValidation(t *testing.T) {
 
 func TestDoctorChromeShutdown(t *testing.T) {
 	const (
-		upcoming = "LINE for Chrome, which ends on 2027-01-26. Update line-cli before then."
+		upcoming = "LINE for Chrome, which ends on 2027-01-26. Run line logout, then line login, to switch before then."
 		ended    = "LINE has ended the Chrome service"
 		generic  = "Could not reach LINE"
 	)
@@ -376,7 +376,7 @@ func TestDoctorChromeShutdown(t *testing.T) {
 			}
 			if out := f.out.String(); !strings.Contains(out, tt.want) || strings.Contains(out, tt.absent) ||
 				(!tt.at.Before(lineChromeEnd) && strings.Contains(out, upcoming)) ||
-				(tt.want == ended && !strings.Contains(out, "Update line-cli. Run line update --check")) {
+				(tt.want == ended && !strings.Contains(out, "Run line logout, then line login, to sign in again.")) {
 				t.Fatalf("human report %q, want %q and no %q", out, tt.want, tt.absent)
 			}
 			_, checks, err := f.report(t)
@@ -420,6 +420,29 @@ func TestDoctorChromeShutdown(t *testing.T) {
 	f.out.Reset()
 	if err := f.app.Run([]string{"version"}); err != nil || strings.Contains(f.out.String(), "LINE for Chrome") {
 		t.Fatalf("version: %v, output %q", err, f.out.String())
+	}
+}
+
+func TestDoctorChromeNoticeNeedsAChromeSession(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		setup func(*doctorFixture)
+	}{
+		{"no saved session", func(f *doctorFixture) { f.store.state = nil }},
+		{"session lock busy", func(f *doctorFixture) {
+			f.app.Lock = func() (func(), error) { return nil, session.ErrBusy }
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newDoctorFixture(t)
+			tt.setup(f)
+			f.app.StdoutIsTerminal = true
+			f.app.Manager.Now = func() time.Time { return lineChromeEnd.Add(-time.Hour) }
+			_ = f.app.Run([]string{"doctor"})
+			if out := f.out.String(); strings.Contains(out, "Chrome") {
+				t.Fatalf("report = %q", out)
+			}
+		})
 	}
 }
 

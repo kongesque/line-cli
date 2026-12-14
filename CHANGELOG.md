@@ -29,12 +29,23 @@ and the documentation at your installed version's tag.
   [documentation site](https://kongesque.github.io/line-cli/). Each command's
   help wraps at 80 columns and ends with a link to its page. Headings are bold
   in a terminal.
+- The `line doctor` shutdown warning appears only for a saved LINE for Chrome
+  session, and says to run `line logout`, then `line login`, to switch to LEGY,
+  instead of telling you to update line-cli.
 
 ### Fixed
 
 - Encrypted 1:1 messages and files now use the Letter Sealing version LINE
   negotiates with the recipient. Sends to a contact whose LINE app supports
   only the older version previously failed with an encryption error.
+
+### Security
+
+- Require the reviewed Go 1.27.5 compiler for source, CI, and release builds to
+  address [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052),
+  [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051), and
+  [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049) in `net/http`, and
+  [GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038) in `encoding/json`.
 
 ## [0.8.0] - 2026-12-03
 

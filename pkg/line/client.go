@@ -1315,6 +1315,9 @@ func (c *Client) constructTalkMeta(messageID string) string {
 }
 
 func (c *Client) GetPageInfo(url string) (*PageInfoResult, error) {
+	if c.legy() {
+		return nil, errors.New("GetPageInfo is not available over LEGY")
+	}
 	apiURL := "https://legy-jp.line-apps.com/sc/api/v2/pageinfo/get"
 	req, err := http.NewRequest("GET", apiURL, nil)
 	if err != nil {

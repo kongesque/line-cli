@@ -557,3 +557,18 @@ func TestLEGYRecordsNextAccessHeaderPresenceOnly(t *testing.T) {
 		t.Fatal("x-line-next-access replaced the access token")
 	}
 }
+
+func TestParseTransportRejectsBlank(t *testing.T) {
+	for _, name := range []string{"", "  "} {
+		if _, err := ParseTransport(name); err == nil {
+			t.Fatalf("ParseTransport(%q) accepted a blank name", name)
+		}
+	}
+}
+
+func TestGetPageInfoFailsClosedOnLEGY(t *testing.T) {
+	c := newLEGYTestClient() // any request fails the test client
+	if _, err := c.GetPageInfo("https://example.com/"); err == nil || !strings.Contains(err.Error(), "not available over LEGY") {
+		t.Fatalf("err = %v", err)
+	}
+}

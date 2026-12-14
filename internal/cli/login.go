@@ -44,9 +44,9 @@ func (a *App) loginCommand(args []string) error {
 	if fs.NArg() != 0 {
 		return errors.New("unexpected arguments; run line login --help. LINE was not contacted")
 	}
-	name := *transport
+	name := strings.TrimSpace(*transport)
 	if name == "" && a.Getenv != nil {
-		name = a.Getenv("LINE_CLI_TRANSPORT")
+		name = strings.TrimSpace(a.Getenv("LINE_CLI_TRANSPORT"))
 	}
 	// New sign-ins use LEGY. Saved sessions keep the transport they signed in
 	// with; a saved empty transport is still LINE for Chrome.

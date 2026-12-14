@@ -10,7 +10,7 @@ for everyday usage, see the [CLI guide](CLI.md).
 
 Tests live beside the packages they exercise. Ordinary tests use synthetic data,
 fake APIs, and temporary storage. They do not require a LINE login. Requirements
-are Go 1.27.4; macOS also needs CGO and Xcode Command Line Tools for Keychain.
+are Go 1.27.5; macOS also needs CGO and Xcode Command Line Tools for Keychain.
 Linux and Windows support `CGO_ENABLED=0`.
 
 ## Build and checks
@@ -265,7 +265,7 @@ The original eight audit probes now have permanent corrected-behavior coverage:
 
 ## Security regression and release checks
 
-Use `GOTOOLCHAIN=go1.27.4` when the host Go version differs. The build guard
+Use `GOTOOLCHAIN=go1.27.5` when the host Go version differs. The build guard
 checks the compiler selected by `GO`, and rejects an unreviewed toolchain.
 
 ```sh
@@ -301,7 +301,7 @@ the [changelog](../CHANGELOG.md) until a version and release date are chosen.
 - For this candidate (0.7.0), call out that sessions stuck by the token refresh
   failure need `line login` once, that a rejected refresh is now JSON
   `authentication_failed` (not `remote_failed`), that email login now sends the
-  saved certificate (`--require-pin` opts out), the Go 1.27.4 requirement, and
+  saved certificate (`--require-pin` opts out), the Go 1.27.5 requirement, and
   stopping watchers before upgrading.
 - Keep detailed evidence in [SECURITY.md](SECURITY.md#security-change-record); release notes
   should explain the effect on users and link to that record.
@@ -314,7 +314,7 @@ the [changelog](../CHANGELOG.md) until a version and release date are chosen.
 - Check relative links and heading anchors, including inside the extracted
   release archive. Source/development references may link to GitHub.
 - Keep the Go module, compiler guard, build instructions, CI and release pins in
-  sync. The reviewed toolchain is currently **Go 1.27.4**, not a minimum-version
+  sync. The reviewed toolchain is currently **Go 1.27.5**, not a minimum-version
   claim that accepts every future compiler.
 - Review stdout/stderr, partial results, exit codes, and mutation outcomes in
   the [JSON reference](JSON.md). Existing legacy JSON shapes

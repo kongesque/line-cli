@@ -58,8 +58,11 @@ type doctorState struct {
 	clockOK         bool
 	authChecked     bool
 	showChromeEnded bool
-	// legy is true when the saved session does not use LINE for Chrome.
+	// legy is true when the saved session uses LEGY.
 	legy bool
+	// chrome is true when a saved session uses LINE for Chrome. With no
+	// readable session, doctor shows no shutdown notice.
+	chrome bool
 	// nextAccess is "seen" or "absent" once a LEGY check reached LINE.
 	nextAccess string
 }
@@ -103,7 +106,7 @@ func (a *App) doctorCommand(args []string) error {
 	if *jsonOutput {
 		err = a.json(report)
 	} else {
-		err = a.renderDoctor(report, showChromeNotice && !st.showChromeEnded && !st.legy)
+		err = a.renderDoctor(report, showChromeNotice && !st.showChromeEnded && st.chrome)
 	}
 	if err != nil {
 		return err
@@ -120,7 +123,7 @@ func (a *App) renderDoctor(r doctorReport, showChromeEndDate bool) error {
 		return err
 	}
 	if showChromeEndDate {
-		if _, err := fmt.Fprintf(a.Out, "Warning: This version depends on LINE for Chrome, which ends on %s. Update line-cli before then.\n", lineChromeEnd.Format(time.DateOnly)); err != nil {
+		if _, err := fmt.Fprintf(a.Out, "Warning: This session uses LINE for Chrome, which ends on %s. Run line logout, then line login, to switch before then.\n", lineChromeEnd.Format(time.DateOnly)); err != nil {
 			return err
 		}
 	}
@@ -327,6 +330,8 @@ func (a *App) doctorSession(st *doctorState) []doctorCheck {
 				version = line.DeviceAndroidSecondary.AppVersion
 			}
 			saved.Details["app_version"] = version
+		} else {
+			st.chrome = true
 		}
 	}
 	switch {
@@ -427,7 +432,7 @@ func (a *App) doctorAuth(st *doctorState) doctorCheck {
 		c.Status, c.Message = doctorFail, "Session storage failed during the check ("+session.StorageReason(err)+")"
 		c.NextStep = "Run line auth status --check --json."
 	case st.showChromeEnded:
-		c.Status, c.Message, c.NextStep = doctorWarn, "LINE has ended the Chrome service", "Update line-cli. Run line update --check for upgrade steps."
+		c.Status, c.Message, c.NextStep = doctorWarn, "LINE has ended the Chrome service", "Run line logout, then line login, to sign in again."
 	default:
 		c.Status, c.Message, c.NextStep = doctorWarn, "Could not reach LINE", "Check your connection and try again."
 	}

@@ -570,6 +570,9 @@ func (r *reader) readStruct(depth int) (Struct, error) {
 		if hdr == 0 {
 			return out, nil
 		}
+		if err := r.spend(1); err != nil {
+			return nil, err
+		}
 		ct := hdr & 0x0f
 		var id int16
 		if delta := int32(hdr >> 4); delta != 0 {
