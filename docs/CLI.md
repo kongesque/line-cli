@@ -1379,9 +1379,10 @@ in UTC. On LEGY, `next_access_header` is `seen` or `absent`: whether LINE's
 response carried an `x-line-next-access` header. Token values are never shown.
 
 For a LINE for Chrome session, `line doctor` in a terminal warns that LINE
-for Chrome ends on 2027-01-26 and tells you to update line-cli before then. From that date in UTC, a sign-in
+for Chrome ends on 2027-01-26 and tells you to run `line logout`, then
+`line login`, to switch to LEGY before then. From that date in UTC, a sign-in
 check that would report “Could not reach LINE” says LINE has ended the Chrome
-service and tells you to update line-cli.
+service and tells you to sign in again the same way.
 
 Each check reports `pass`, `warn`, `fail`, or `skipped` with a stable ID:
 `version`, `install`, `storage`, `session`, `line_auth`, `e2ee_keys`, `clock`,

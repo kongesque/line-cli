@@ -350,7 +350,7 @@ func TestDoctorValidation(t *testing.T) {
 
 func TestDoctorChromeShutdown(t *testing.T) {
 	const (
-		upcoming = "LINE for Chrome, which ends on 2027-01-26. Update line-cli before then."
+		upcoming = "LINE for Chrome, which ends on 2027-01-26. Run line logout, then line login, to switch before then."
 		ended    = "LINE has ended the Chrome service"
 		generic  = "Could not reach LINE"
 	)
@@ -376,7 +376,7 @@ func TestDoctorChromeShutdown(t *testing.T) {
 			}
 			if out := f.out.String(); !strings.Contains(out, tt.want) || strings.Contains(out, tt.absent) ||
 				(!tt.at.Before(lineChromeEnd) && strings.Contains(out, upcoming)) ||
-				(tt.want == ended && !strings.Contains(out, "Update line-cli. Run line update --check")) {
+				(tt.want == ended && !strings.Contains(out, "Run line logout, then line login, to sign in again.")) {
 				t.Fatalf("human report %q, want %q and no %q", out, tt.want, tt.absent)
 			}
 			_, checks, err := f.report(t)

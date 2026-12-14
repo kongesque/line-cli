@@ -120,7 +120,7 @@ func (a *App) renderDoctor(r doctorReport, showChromeEndDate bool) error {
 		return err
 	}
 	if showChromeEndDate {
-		if _, err := fmt.Fprintf(a.Out, "Warning: This version depends on LINE for Chrome, which ends on %s. Update line-cli before then.\n", lineChromeEnd.Format(time.DateOnly)); err != nil {
+		if _, err := fmt.Fprintf(a.Out, "Warning: This session uses LINE for Chrome, which ends on %s. Run line logout, then line login, to switch before then.\n", lineChromeEnd.Format(time.DateOnly)); err != nil {
 			return err
 		}
 	}
@@ -427,7 +427,7 @@ func (a *App) doctorAuth(st *doctorState) doctorCheck {
 		c.Status, c.Message = doctorFail, "Session storage failed during the check ("+session.StorageReason(err)+")"
 		c.NextStep = "Run line auth status --check --json."
 	case st.showChromeEnded:
-		c.Status, c.Message, c.NextStep = doctorWarn, "LINE has ended the Chrome service", "Update line-cli. Run line update --check for upgrade steps."
+		c.Status, c.Message, c.NextStep = doctorWarn, "LINE has ended the Chrome service", "Run line logout, then line login, to sign in again."
 	default:
 		c.Status, c.Message, c.NextStep = doctorWarn, "Could not reach LINE", "Check your connection and try again."
 	}
