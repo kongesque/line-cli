@@ -21,6 +21,8 @@ func TestLoginTransportSelection(t *testing.T) {
 		{"flag", []string{"--transport", "chrome"}, "", line.TransportChrome, true},
 		{"environment", nil, "chrome", line.TransportChrome, true},
 		{"flag overrides environment", []string{"--transport", "legy"}, "chrome", line.TransportLEGY, true},
+		{"blank environment", nil, "  ", line.TransportLEGY, true},
+		{"blank flag", []string{"--transport", " "}, "", line.TransportLEGY, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			a, _, _, diagnostics, calls, _ := qrApp(t, "")

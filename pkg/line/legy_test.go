@@ -557,3 +557,11 @@ func TestLEGYRecordsNextAccessHeaderPresenceOnly(t *testing.T) {
 		t.Fatal("x-line-next-access replaced the access token")
 	}
 }
+
+func TestParseTransportRejectsBlank(t *testing.T) {
+	for _, name := range []string{"", "  "} {
+		if _, err := ParseTransport(name); err == nil {
+			t.Fatalf("ParseTransport(%q) accepted a blank name", name)
+		}
+	}
+}

@@ -22,8 +22,8 @@ import (
 type Transport string
 
 const (
-	// TransportChrome is the LINE for Chrome gateway (line-chrome-gw), the
-	// default until LEGY is verified.
+	// TransportChrome is the LINE for Chrome gateway (line-chrome-gw). A saved
+	// session with no transport uses it; new sign-ins use LEGY.
 	TransportChrome Transport = ""
 	// TransportLEGY is LINE's native compact-Thrift endpoint.
 	TransportLEGY Transport = "legy"
@@ -32,7 +32,7 @@ const (
 // ParseTransport accepts the user-facing transport names.
 func ParseTransport(name string) (Transport, error) {
 	switch strings.ToLower(strings.TrimSpace(name)) {
-	case "", "chrome":
+	case "chrome":
 		return TransportChrome, nil
 	case "legy":
 		return TransportLEGY, nil
