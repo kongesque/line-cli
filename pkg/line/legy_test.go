@@ -565,3 +565,10 @@ func TestParseTransportRejectsBlank(t *testing.T) {
 		}
 	}
 }
+
+func TestGetPageInfoFailsClosedOnLEGY(t *testing.T) {
+	c := newLEGYTestClient() // any request fails the test client
+	if _, err := c.GetPageInfo("https://example.com/"); err == nil || !strings.Contains(err.Error(), "not available over LEGY") {
+		t.Fatalf("err = %v", err)
+	}
+}

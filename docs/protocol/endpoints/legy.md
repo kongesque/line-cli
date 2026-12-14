@@ -15,7 +15,7 @@
       across transports.
 - [x] `line login` (LEGY by default; `--transport chrome` until removal), `LINE_CLI_TRANSPORT`, doctor, completion.
 - [ ] Authorized live validation of every command on LEGY.
-- [ ] Make LEGY the default before 2027-01-26.
+- [x] Make LEGY the default before 2027-01-26.
 - [ ] Remove the LINE for Chrome transport and LTSM runtime after
       2027-01-26.
 
