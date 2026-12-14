@@ -11,11 +11,11 @@
 互動操作時，指令會一步步帶你選擇；用在指令稿裡，則可輸出 JSON。
 
 > [!IMPORTANT]
-> LINE 會把 LINE CLI 視為一台額外的 Android 裝置。登入可能會讓另一個同類型的 LINE 登入被登出；
-> 你的手機會保持登入。
+> LINE 會將 LINE CLI 視為另一台 Android 裝置。使用 LINE CLI 登入時，LINE 可能會登出另一個同類型的工作階段。
+> 手機上的 LINE 會保持登入。
 >
-> **從 v0.8.0 或更早版本升級？** 已儲存的工作階段在 LINE 於 2027 年 1 月 26 日終止 LINE for Chrome 前
-> 仍可使用。請在那之前執行 `line logout`，再執行 `line login` 來切換。請見 [LEGY 傳輸方式](#legy-transport)。
+> **從 v0.8.0 或更早版本升級？** 已儲存的工作階段可繼續使用，直到 LINE for Chrome 於 2027 年 1 月 26 日終止服務。
+> 請在服務終止前依序執行 `line logout` 和 `line login` 完成切換。請見 [LEGY 傳輸方式](#legy-transport)。
 
 <a id="get-started"></a>
 
@@ -190,7 +190,7 @@ line send
 | `line login --headless --email ADDRESS` | 在 Linux 以電子郵件登入，並使用無頭環境儲存。 |
 | `line login --qr-url` | 印出一次性 QR 值，供可信任的本機 QR 工具使用。 |
 | `line login --force` | 略過取代已儲存工作階段前的確認提示。 |
-| `line login --transport chrome` | 改以 LINE for Chrome 的身分登入，而不透過 LEGY，可用到 2027 年 1 月 26 日。請見 [LEGY 傳輸方式](#legy-transport)。 |
+| `line login --transport chrome` | 以 LINE for Chrome 的身分登入，取代預設的 LEGY 傳輸方式。此選項可用到 2027 年 1 月 26 日。請見 [LEGY 傳輸方式](#legy-transport)。 |
 
 `--email` 不能與 `--qr` 或 `--qr-url` 併用，`--require-pin` 則必須搭配 `--email`。
 兩種 QR 模式都需要互動式終端機來接收輸入，不過 stdout 可以重新導向。進度、QR 碼、PIN 與警告
@@ -212,8 +212,9 @@ line send
   若帳號已設定電子郵件，可改用電子郵件登入。`Diagnostic: verifyCertificate` 這一行只包含
   數字代碼，不含 QR 值、PIN、憑證、權杖或伺服器原始回應。
 - **沒有 Letter Sealing 金鑰。** 若 LINE 核准登入卻未傳回可用的金鑰，CLI 不會儲存工作階段，
-  也不會把帳號當成不支援 E2EE。LINE 可能已讓另一個次要裝置工作階段登出
-  （使用 `--transport chrome` 時則是先前的 Chrome 類型工作階段），重試時可能再發生一次。若帳號已設定電子郵件，可改用電子郵件登入。
+  也不會把帳號當成不支援 E2EE。LINE 可能已登出另一個次要裝置的工作階段
+  （使用 `--transport chrome` 時則是先前的 Chrome 類型工作階段），重新登入時可能又會發生相同情況。
+  若帳號已設定電子郵件，可改用電子郵件登入。
   `Diagnostic: qrCodeLoginV2 metadata` 這一行只包含固定的欄位狀態與一個計數，不含金鑰、
   權杖或伺服器原始回應。
 
@@ -237,24 +238,23 @@ QR 登入後、登出後或使用不同地址時，一律不會傳送這份憑�
 
 LINE 將於 2027 年 1 月 26 日終止 LINE for Chrome。`line login` 會透過 LINE 的原生端點 LEGY，
 以 Android 次要裝置的身分登入。`--transport chrome` 則改以 LINE for Chrome 的身分登入，
-作為該日期前的備用方式，之後的版本會將其移除。`LINE_CLI_TRANSPORT`（`legy` 或 `chrome`）
-可設定 `line login` 的預設值，而 `--transport` 會覆寫此變數。
+這個備用選項可用到服務終止，並會在之後的版本中移除。`LINE_CLI_TRANSPORT`（`legy` 或 `chrome`）
+可設定 `line login` 的預設值。若指定 `--transport`，則以該選項的值為準。
 
-- **重新登入。** 工作階段會沿用登入時的傳輸方式，因此來自 LINE for Chrome 的工作階段會持續使用它，
-  直到過期或你重新登入為止。執行 `line login` 即可改用 LEGY。已儲存的憑證與 Letter Sealing
+- **重新登入。** 工作階段會沿用登入時的傳輸方式。因此，LINE for Chrome 的工作階段會繼續使用該傳輸方式，
+  直到工作階段過期或你重新登入。執行 `line login` 即可改用 LEGY。已儲存的憑證與 Letter Sealing
   金鑰不會跨傳輸方式重複使用。
 - **會被取代的工作階段。** LEGY 登入不使用 Chrome 類型的工作階段，因此 LINE for Chrome
-  會保持登入。它可能會讓另一個以 Android 次要裝置身分執行的 LINE 工作階段登出。
+  會保持登入。LINE 可能會登出另一個以 Android 次要裝置身分登入的工作階段。
 - **指令。** 指令在兩種傳輸方式上的行為相同，只有一個已知差異：LEGY 無法查詢官方帳號與商業帳號的
-  個人檔案。若 LINE 未將這類帳號列入你的聯絡人，它會顯示為沒有名稱，`line contacts --mid`
-  也會回報無法使用。`line watch` 會對 LEGY 進行長輪詢，而不使用 Chrome 的事件串流。
+  個人檔案。若 LINE 未將這類帳號列入你的聯絡人，CLI 會顯示該帳號，但不顯示名稱。`line contacts --mid` 也會回報無法查詢該帳號。`line watch` 會對 LEGY 進行長輪詢，而不使用 Chrome 的事件串流。
   `line doctor` 會在 `session` 下回報傳輸方式，在 LEGY 上也會回報 LINE 應用程式版本。
-  LEGY 的回應沒有 `Date` 標頭，因此 `line doctor` 會略過時鐘檢查，也不會對 LEGY 工作階段
-  顯示 LINE for Chrome 的終止通知。
+  LEGY 的回應沒有 `Date` 標頭，因此 `line doctor` 會略過時鐘檢查。使用 LEGY 時，
+  也不會顯示 LINE for Chrome 的服務終止通知。
 - **應用程式版本。** LEGY 工作階段會以 LINE for Android 26.6.2 的身分連線。若 LINE 在 line-cli
   更新前就不再接受該版本，請在每個指令中將 `LINE_CLI_LEGY_APP_VERSION` 設為目前的版本，例如
   `26.7.1`。不符合 `MAJOR.MINOR.PATCH` 格式的值，會讓指令在連線 LINE 前停止，兩種傳輸方式皆同。
-  LINE for Chrome 工作階段會忽略有效的值。
+  LINE for Chrome 工作階段會忽略格式正確的值。
 - **金鑰。** 在 LEGY 上，Letter Sealing 金鑰會以原始金鑰對的形式存放在工作階段中，並以 Go 處理，
   不使用 LINE for Chrome 的加密執行環境。
 
@@ -304,8 +304,8 @@ CLI 結束前會恢復密碼輸入期間關閉的終端機回顯。舊版電子�
 回答 **no** 就會保留。`--force` 只會略過這道確認，儲存檢查、無頭環境的風險確認、工作階段鎖定爭用
 與協定錯誤都照常處理。
 
-若在新工作階段儲存前取消，本機的舊工作階段會保留。不過 LINE 可能已讓另一個次要裝置
-工作階段登出（使用 `--transport chrome` 時則是原本的 Chrome 類型工作階段），而且登入不會自動重試。若儲存結果不確定，請執行
+若在新工作階段儲存前取消，本機的舊工作階段會保留。不過 LINE 可能已登出另一個次要裝置的工作階段
+（使用 `--transport chrome` 時則是原本的 Chrome 類型工作階段）。CLI 不會自動重試登入。若無法確認是否已儲存，請執行
 `line auth status --check`。不要還原舊副本，也不要直接重新登入。若儲存完成後才收到訊號，
 仍會回報儲存成功。
 
@@ -1077,8 +1077,8 @@ line logout --local-only
 請先到 LINE 確認再重複操作。watcher 會在需要時使用已儲存的憑證重新連線。
 
 只有 LINE 伺服器明確發出的登出訊號，才會讓已儲存的工作階段失效。單純的權杖過期、一般的
-HTTP 401 或 403、更新遭拒或網路失敗都不會。在 LEGY 上，LINE 以 `INVALID_REQUEST` 拒絕的權杖更新
-就屬於這種登出訊號。登出訊號也不一定能說明是否有其他用戶端取代了
+HTTP 401 或 403、更新遭拒或網路失敗都不會。使用 LEGY 時，若 LINE 以 `INVALID_REQUEST` 拒絕更新權杖，CLI 會將這個回應
+視為登出訊號。登出訊號也不一定能說明是否有其他用戶端取代了
 工作階段。若權杖變更後儲存失敗，後續請求會停止，因為 CLI 無法確定新權杖是否已成功儲存。
 
 更新時機、重試規則及其依據，請見[權杖與工作階段稽核](SESSION.md#token-refresh)。
@@ -1305,9 +1305,9 @@ line doctor --json
 line-cli 將更新權杖的時間（`refresh_due`）。在 LEGY 上，`next_access_header` 為 `seen` 或
 `absent`，表示 LINE 的回應是否帶有 `x-line-next-access` 標頭。權杖值一律不會顯示。
 
-對於 LINE for Chrome 工作階段，在終端機執行 `line doctor` 時，指令會提醒你 LINE for Chrome 將於 2027 年 1 月 26 日終止服務，
-並請你在這之前執行 `line logout`，再執行 `line login`，以改用 LEGY。
-從當天起（以 UTC 為準），若登入檢查原本會顯示「Could not reach LINE」，指令會顯示 LINE 已終止 Chrome 服務，並請你以同樣方式重新登入。
+如果目前使用 LINE for Chrome 工作階段，在終端機執行 `line doctor` 時會看到服務將於 2027 年 1 月 26 日終止的提醒。
+指令會請你在服務終止前執行 `line logout`，再執行 `line login`，以改用 LEGY。
+從當天起（以 UTC 為準），若登入檢查原本會顯示「Could not reach LINE」，指令會顯示 LINE 已終止 Chrome 服務，並請你依同樣的步驟重新登入。
 
 每項檢查都會以固定的 ID 回報 `pass`、`warn`、`fail` 或 `skipped`：`version`、`install`、
 `storage`、`session`、`line_auth`、`e2ee_keys`、`clock` 與 `watch`。只有在檢查失敗時，
@@ -1338,8 +1338,8 @@ line-cli 將更新權杖的時間（`refresh_due`）。在 LEGY 上，`next_acce
 
 ### 內建說明
 
-`line help` 會依工作分組列出指令，並顯示全域選項，以及給指令碼與代理程式的說明。`line help COMMAND`
-會依用途分組顯示該指令的選項，並附上範例，以及該指令在[說明文件網站](https://kongesque.github.io/line-cli/)上的頁面連結：
+`line help` 會依任務列出指令，並提供全域選項及供指令稿與代理程式參考的說明。`line help COMMAND`
+會依用途分組顯示該指令的選項，並附上範例及[說明文件網站](https://kongesque.github.io/line-cli/)上對應的指令頁面連結：
 
 ```sh
 line help

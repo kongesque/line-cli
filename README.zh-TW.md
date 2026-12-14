@@ -78,11 +78,11 @@ line version
 ## 快速上手：傳送第一則 LINE 訊息
 
 > [!IMPORTANT]
-> LINE 會把 LINE CLI 視為一台額外的 Android 裝置。登入可能會讓另一個同類型的 LINE 登入被登出；
-> 你的手機會保持登入。LINE CLI 會為每位作業系統使用者儲存一個帳號。
+> LINE 會將 LINE CLI 視為另一台 Android 裝置。使用 LINE CLI 登入時，LINE 可能會登出另一個同類型的工作階段。
+> 手機上的 LINE 會保持登入。每位作業系統使用者可在 LINE CLI 儲存一個帳號。
 >
-> **從 v0.8.0 或更早版本升級？** 已儲存的工作階段在 LINE 於 2027 年 1 月 26 日終止 LINE for Chrome 前
-> 仍可使用。請在那之前執行 `line logout`，再執行 `line login` 來切換。詳情請見 [LINE 官方公告](https://help.line.me/line/smartphone?contentId=200001456)與 [issue #46](https://github.com/kongesque/line-cli/issues/46)。
+> **從 v0.8.0 或更早版本升級？** 已儲存的工作階段可繼續使用，直到 LINE for Chrome 於 2027 年 1 月 26 日終止服務。
+> 請在服務終止前依序執行 `line logout` 和 `line login` 完成切換。詳情請見 [LINE 官方公告](https://help.line.me/line/smartphone?contentId=200001456)與 [issue #46](https://github.com/kongesque/line-cli/issues/46)。
 
 ### 1. 使用手機上的 LINE 登入
 
