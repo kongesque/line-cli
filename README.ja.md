@@ -81,14 +81,9 @@ line version
 ## クイックスタート：最初のLINEメッセージを送信
 
 > [!IMPORTANT]
-> LINE は2027年1月26日に LINE for Chrome を終了します。v0.9.0 以降、`line login` は LINE のネイティブな
-> エンドポイントである LEGY を通じて、Android のセカンダリデバイスとしてログインします。LINE for Chrome の
-> セッションは、その日まで引き続き使えます。
-> 詳しくは[LINEの公式案内](https://help.line.me/line/smartphone?contentId=200001456)と
-> [Issue #46](https://github.com/kongesque/line-cli/issues/46)をご覧ください。
+> LINEは、LINE CLIを追加のAndroid端末として認識します。ログインすると、同じ種類の別のLINEのログインがログアウトされる場合があります。スマートフォンはログインしたままです。保存できるアカウントはOSユーザーごとに1つです。
 >
-> ログインすると、Android のセカンダリデバイスとして動作する別のLINEセッションが
-> ログアウトされる場合があります。保存できるアカウントはOSユーザーごとに1つです。
+> **v0.8.0以前からアップグレードする場合：** 保存済みのセッションは、LINEがLINE for Chromeを終了する2027年1月26日まで使えます。その日までに `line logout` を実行してから `line login` を実行し、切り替えてください。詳しくは[LINEの公式案内](https://help.line.me/line/smartphone?contentId=200001456)と[Issue #46](https://github.com/kongesque/line-cli/issues/46)をご覧ください。
 
 ### 1. スマートフォンのLINEでログイン
 

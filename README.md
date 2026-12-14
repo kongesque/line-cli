@@ -76,14 +76,15 @@ line version
 ## Quick start: send your first LINE message
 
 > [!IMPORTANT]
-> LINE ends LINE for Chrome on 2027-01-26. From v0.9.0, `line login` signs in
-> through LEGY, LINE's native endpoint, as a secondary Android device; sessions
-> from LINE for Chrome keep working until then. See
-> [LINE's official notice](https://help.line.me/line/smartphone?contentId=200001456)
-> and [issue #46](https://github.com/kongesque/line-cli/issues/46).
+> LINE sees LINE CLI as an extra Android device. Signing in may sign out another
+> LINE login of the same type; your phone stays signed in. LINE CLI saves one
+> account per operating-system user.
 >
-> Signing in may sign out another LINE session that runs as a secondary Android
-> device. LINE CLI saves one account per operating-system user.
+> **Upgrading from v0.8.0 or earlier?** Your saved session keeps working until
+> LINE shuts down LINE for Chrome on 2027-01-26. Run `line logout`, then
+> `line login`, to switch before then. See
+> [LINE's notice](https://help.line.me/line/smartphone?contentId=200001456) and
+> [issue #46](https://github.com/kongesque/line-cli/issues/46).
 
 ### 1. Sign in with LINE on your phone
 

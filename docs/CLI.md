@@ -13,10 +13,12 @@ messages and files, download attachments, and follow new events. Commands walk
 you through choices in a terminal, or return JSON for scripts.
 
 > [!IMPORTANT]
-> This CLI signs in as a secondary Android device through LEGY, LINE's native
-> endpoint. Signing in may sign out another LINE session of that kind. With
-> `--transport chrome`, it signs in as LINE for Chrome instead, until LINE ends
-> that service on 2027-01-26; see [LEGY transport](#legy-transport).
+> LINE sees LINE CLI as an extra Android device. Signing in may sign out another
+> LINE login of the same type; your phone stays signed in.
+>
+> **Upgrading from v0.8.0 or earlier?** Your saved session keeps working until
+> LINE shuts down LINE for Chrome on 2027-01-26. Run `line logout`, then
+> `line login`, to switch before then. See [LEGY transport](#legy-transport).
 
 ## Get started
 

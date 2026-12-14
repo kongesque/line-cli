@@ -11,9 +11,11 @@
 互動操作時，指令會一步步帶你選擇；用在指令稿裡，則可輸出 JSON。
 
 > [!IMPORTANT]
-> 此 CLI 會透過 LINE 的原生端點 LEGY，以 Android 次要裝置的身分登入。登入可能會讓另一個
-> 同類型的 LINE 工作階段登出。使用 `--transport chrome` 時，則改以 LINE for Chrome 的身分登入，
-> 直到 LINE 於 2027 年 1 月 26 日終止該服務為止；請見 [LEGY 傳輸方式](#legy-transport)。
+> LINE 會把 LINE CLI 視為一台額外的 Android 裝置。登入可能會讓另一個同類型的 LINE 登入被登出；
+> 你的手機會保持登入。
+>
+> **從 v0.8.0 或更早版本升級？** 已儲存的工作階段在 LINE 於 2027 年 1 月 26 日終止 LINE for Chrome 前
+> 仍可使用。請在那之前執行 `line logout`，再執行 `line login` 來切換。請見 [LEGY 傳輸方式](#legy-transport)。
 
 <a id="get-started"></a>
 
