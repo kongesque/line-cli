@@ -6,6 +6,13 @@ and the documentation at your installed version's tag.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-15
+
+New sign-ins use LEGY, LINE's native endpoint, ahead of the LINE for Chrome
+shutdown on 2027-01-26. Sessions saved by earlier versions keep working until
+then. This release also fixes encrypted 1:1 sends to contacts on older LINE
+apps and adds a clearer `line help`.
+
 ### Upgrade notes
 
 - Stop running commands and watchers before replacing the binary. Source
@@ -347,7 +354,8 @@ agents a read-only switch.
 
 For earlier versions, see [GitHub Releases](https://github.com/kongesque/line-cli/releases).
 
-[Unreleased]: https://github.com/kongesque/line-cli/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/kongesque/line-cli/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/kongesque/line-cli/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/kongesque/line-cli/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/kongesque/line-cli/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/kongesque/line-cli/compare/v0.5.0...v0.6.0
