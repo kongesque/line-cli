@@ -53,8 +53,10 @@ it fails with `invalid_session` rather than destructively rotating the group key
 The [send policy](#send-policy-and-attachment-changes) below defines automatic
 non-E2EE delivery, strict mode, and separate file/image capability checks.
 
-History resolves the sender/receiver key IDs in each encrypted message. It does
-not mark messages read or register group keys. Missing historical device keys can
+History resolves the sender/receiver key IDs in each encrypted message. Key IDs
+aren't unique across accounts, so group messages and group keys look up a public
+key by member and key ID, and use this account's own keys only for its own
+messages. History does not mark messages read or register group keys. Missing historical device keys can
 leave an individual message unreadable.
 
 Generic file attachments use the `emf` OBS service when encrypted and the `m`

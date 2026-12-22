@@ -6,6 +6,28 @@ and the documentation at your installed version's tag.
 
 ## [Unreleased]
 
+### Added
+
+- `line download --max-size SIZE` saves files larger than 20 MiB, up to 1 GiB,
+  such as `--max-size 200MiB`. It works with `--output PATH`; `--output -` stays
+  limited to 20 MiB. The file is streamed to disk instead of held in memory, and
+  encrypted files are still verified before they are decrypted. Large files may
+  also need a longer `--timeout`.
+  ([#56](https://github.com/kongesque/line-cli/issues/56))
+
+### Changed
+
+- Attachments over the size limit fail with the error code
+  `attachment_too_large` instead of `operation_failed`. The message gives the
+  limit and, when known, the file's size. The exit code is still 1.
+  ([#56](https://github.com/kongesque/line-cli/issues/56))
+
+### Fixed
+
+- Encrypted group messages no longer fail to decrypt when two members' Letter
+  Sealing keys have the same key ID, or when a member's key ID matches one of
+  your own. Previously, only one of those members' messages could be read.
+
 ## [0.9.0] - 2026-12-15
 
 New sign-ins use LEGY, LINE's native endpoint, ahead of the LINE for Chrome
