@@ -118,7 +118,11 @@ func TestFileDownloadAuthenticatesAndUsesCorrectOBSContract(t *testing.T) {
 		if err != nil || string(data) != "file data" {
 			t.Fatal("download failed", err)
 		}
-		if api.options.MaxBytes != MaxAttachmentBytes+32 {
+		wantLimit := int64(MaxAttachmentBytes)
+		if encrypted {
+			wantLimit += 32 // authentication tag
+		}
+		if api.options.MaxBytes != wantLimit {
 			t.Fatal("download was not bounded")
 		}
 		if encrypted {

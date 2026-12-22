@@ -38,8 +38,8 @@ func (a *claimFileAPI) SendMessageContext(ctx context.Context, seq int64, m *lin
 	return a.wire.SendMessageContext(ctx, seq, m)
 }
 
-func (a *claimFileAPI) DownloadOBSPublicResourceWithOptions(ctx context.Context, resourceURL string, opts line.OBSDownloadOptions) ([]byte, error) {
-	return a.wire.DownloadOBSPublicResourceWithOptions(ctx, resourceURL, opts)
+func (a *claimFileAPI) DownloadOBSPublicResourceTo(ctx context.Context, w io.Writer, resourceURL string, opts line.OBSDownloadOptions) error {
+	return a.wire.DownloadOBSPublicResourceTo(ctx, w, resourceURL, opts)
 }
 
 func (a *claimFileAPI) RefreshAccessTokenContext(context.Context, string) (*line.TokenV3IssueResult, error) {

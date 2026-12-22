@@ -27,7 +27,7 @@ type flagGroup struct {
 // Placeholders shown after flags that take a value.
 var flagPlaceholders = map[string]string{
 	"text": "TEXT", "file": "PATH", "image": "PATH", "output": "PATH", "message": "ID", "reply-to": "ID",
-	"preview": "N", "timeout": "DURATION", "limit": "N", "search": "NAME", "mid": "MID", "cursor": "CURSOR",
+	"preview": "N", "max-size": "SIZE", "timeout": "DURATION", "limit": "N", "search": "NAME", "mid": "MID", "cursor": "CURSOR",
 	"mentions": "JSON", "reaction": "REACTION", "email": "ADDRESS", "storage": "BACKEND", "userid": "HANDLE", "phone": "+CCNUMBER", "transport": "NAME",
 }
 

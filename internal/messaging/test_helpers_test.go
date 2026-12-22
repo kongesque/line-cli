@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"io"
 	"testing"
 	"time"
 
@@ -319,11 +320,23 @@ func (f *fileAPI) SendMessage(seq int64, msg *line.Message) (*line.Message, erro
 	return f.fakeAPI.SendMessage(seq, msg)
 }
 
-func (f *fileAPI) DownloadOBSWithSIDOptions(_ context.Context, oid, message, sid string, opts line.OBSDownloadOptions) ([]byte, error) {
+func (f *fileAPI) DownloadOBSTo(_ context.Context, w io.Writer, oid, message, sid string, opts line.OBSDownloadOptions) error {
 	f.downloads++
 	f.options = opts
 	f.requestOID, f.talkMeta, f.requestSID = oid, message, sid
-	return f.data, f.downloadErr
+	return serveObject(w, f.data, opts.MaxBytes, f.downloadErr)
+}
+
+// serveObject streams like pkg/line: a limit or transfer error can follow
+// partial data.
+func serveObject(w io.Writer, data []byte, limit int64, failure error) error {
+	if int64(len(data)) > limit {
+		data, failure = data[:limit+1], line.ErrOBSSizeLimit
+	}
+	if _, err := w.Write(data); err != nil {
+		return err
+	}
+	return failure
 }
 
 func (f *fileAPI) DownloadAlbumPreview(_ context.Context, oid, chatID, albumID string) ([]byte, error) {
@@ -335,14 +348,14 @@ func (f *fileAPI) DownloadAlbumPreview(_ context.Context, oid, chatID, albumID s
 	return f.data, f.downloadErr
 }
 
-func (f *fileAPI) DownloadOBSPublicResourceWithOptions(_ context.Context, resourceURL string, opts line.OBSDownloadOptions) ([]byte, error) {
+func (f *fileAPI) DownloadOBSPublicResourceTo(_ context.Context, w io.Writer, resourceURL string, opts line.OBSDownloadOptions) error {
 	f.publicCalls++
 	f.publicURL = resourceURL
 	f.publicOptions = opts
 	if f.publicData != nil || f.publicErr != nil {
-		return f.publicData, f.publicErr
+		return serveObject(w, f.publicData, opts.MaxBytes, f.publicErr)
 	}
-	return f.data, f.downloadErr
+	return serveObject(w, f.data, opts.MaxBytes, f.downloadErr)
 }
 
 func (f *fileAPI) UploadOBSWithSIDContext(_ context.Context, data []byte, sid string) (string, error) {

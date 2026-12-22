@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -250,8 +251,9 @@ func (f *historyAPI) ReactContext(_ context.Context, seq int64, _ string, _ line
 func (f *historyAPI) UnsendMessageContext(ctx context.Context, seq int64, id string) error {
 	return f.ReactContext(ctx, seq, id, line.ReactionType{})
 }
-func (f *historyAPI) DownloadOBSWithSIDOptions(context.Context, string, string, string, line.OBSDownloadOptions) ([]byte, error) {
-	return []byte("media"), nil
+func (f *historyAPI) DownloadOBSTo(_ context.Context, w io.Writer, _, _, _ string, _ line.OBSDownloadOptions) error {
+	_, err := io.WriteString(w, "media")
+	return err
 }
 func (f *historyAPI) RefreshAccessToken(string) (*line.TokenV3IssueResult, error) {
 	return &line.TokenV3IssueResult{AccessToken: "refreshed", RefreshToken: "rotated"}, nil

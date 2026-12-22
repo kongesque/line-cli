@@ -23,6 +23,7 @@ type mediaDownloadAPI struct {
 	message           *line.Message
 	data              []byte
 	err               error
+	options           line.OBSDownloadOptions
 	downloads         int
 	albumPreviewCalls int
 	albumOID          string
@@ -34,12 +35,17 @@ type mediaDownloadAPI struct {
 func (f *mediaDownloadAPI) GetRecentMessagesV2(string, int) ([]*line.Message, error) {
 	return []*line.Message{f.message}, nil
 }
-func (f *mediaDownloadAPI) DownloadOBSWithSIDOptions(context.Context, string, string, string, line.OBSDownloadOptions) ([]byte, error) {
+func (f *mediaDownloadAPI) DownloadOBSTo(_ context.Context, w io.Writer, _, _, _ string, opts line.OBSDownloadOptions) error {
 	f.downloads++
+	f.options = opts
 	if f.onDownload != nil {
 		f.onDownload()
 	}
-	return f.data, f.err
+	// A failed transfer can leave part of the object behind.
+	if _, err := w.Write(f.data); err != nil {
+		return err
+	}
+	return f.err
 }
 func (f *mediaDownloadAPI) DownloadAlbumPreview(_ context.Context, oid, chatID, albumID string) ([]byte, error) {
 	f.albumPreviewCalls++
@@ -466,5 +472,96 @@ func TestGuidedDownloadAlbumChooserAndPreviewPrompt(t *testing.T) {
 	}
 	if api3.albumOID != "oid-1" || strings.Contains(diag3.String(), "Preview number") {
 		t.Fatalf("explicit --message unexpectedly prompted for preview: oid=%q diag=%q", api3.albumOID, diag3.String())
+	}
+}
+
+func TestDownloadMaxSize(t *testing.T) {
+	big := bytes.Repeat([]byte("large attachment"), (21<<20)/16)
+	run := func(t *testing.T, data []byte, metadata map[string]string, args ...string) (*mediaDownloadAPI, *bytes.Buffer, string, error) {
+		t.Helper()
+		dir := t.TempDir()
+		path := filepath.Join(dir, "saved.bin")
+		a, api, out, _ := downloadApp(t, 14)
+		api.data, api.message.ContentMetadata = data, metadata
+		err := a.Run(append(append([]string{"--error-format=json"}, downloadArgs(path)...), args...))
+		files, readErr := os.ReadDir(dir)
+		if readErr != nil || (err == nil) != (len(files) == 1) || len(files) > 1 {
+			t.Fatalf("unexpected files after %v: %v %v", err, files, readErr)
+		}
+		return api, out, path, err
+	}
+
+	api, out, path, err := run(t, big, map[string]string{"FILE_SIZE": fmt.Sprint(len(big))}, "--max-size", "100MiB", "--json")
+	if err != nil || api.options.MaxBytes != 100<<20 {
+		t.Fatalf("limit=%d err=%v", api.options.MaxBytes, err)
+	}
+	saved, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(saved, big) || !strings.Contains(out.String(), fmt.Sprintf(`"bytes": %d`, len(big))) {
+		t.Fatalf("saved %d bytes, receipt %s, %v", len(saved), out, err)
+	}
+
+	// Without a higher limit the typed error carries the sizes in its message only.
+	for _, args := range [][]string{nil, {"--max-size", "21MB"}} {
+		api, out, _, err = run(t, big, map[string]string{"FILE_SIZE": "23000000"}, args...)
+		var machine *MachineError
+		if !errors.As(err, &machine) || machine.Detail.Code != "attachment_too_large" || !strings.Contains(machine.Detail.Message, "23000000 bytes") || api.downloads != 0 || out.Len() != 0 {
+			t.Fatalf("%v: %v", args, err)
+		}
+		encoded, _ := json.Marshal(machine.Detail)
+		var fields map[string]any
+		if json.Unmarshal(encoded, &fields) != nil || len(fields) != 3 {
+			t.Fatalf("error fields changed: %s", encoded)
+		}
+	}
+
+	// A transfer that fails halfway publishes nothing.
+	dir := t.TempDir()
+	a, partial, out, _ := downloadApp(t, 14)
+	partial.err = errors.New("private reset")
+	if err := a.Run(append(downloadArgs(filepath.Join(dir, "saved.bin")), "--max-size", "1GiB")); err == nil || out.Len() != 0 {
+		t.Fatalf("partial download: %v", err)
+	}
+	if files, err := os.ReadDir(dir); err != nil || len(files) != 0 {
+		t.Fatalf("partial download left %v, %v", files, err)
+	}
+}
+
+func TestDownloadMaxSizeValidatesBeforeSession(t *testing.T) {
+	for _, tc := range []struct{ output, size, want string }{
+		{"-", "100MiB", "--output PATH"},
+		{"file", "", "whole number"},
+		{"file", "0", "at least 1 byte"},
+		{"file", "2GiB", "more than 1GiB"},
+		{"file", "lots", "whole number"},
+	} {
+		dir := t.TempDir()
+		output := tc.output
+		if output != "-" {
+			output = filepath.Join(dir, output)
+		}
+		a, _, out, _ := downloadApp(t, 14)
+		a.Lock = func() (func(), error) { t.Fatal("invalid --max-size opened a session"); return nil, nil }
+		err := a.Run(append(downloadArgs(output), "--max-size", tc.size))
+		files, _ := os.ReadDir(dir)
+		if err == nil || !strings.Contains(err.Error(), tc.want) || out.Len() != 0 || len(files) != 0 {
+			t.Fatalf("%+v: %v", tc, err)
+		}
+	}
+}
+
+func TestParseDownloadSize(t *testing.T) {
+	for value, want := range map[string]int64{
+		"1": 1, "20971520": 20 << 20, "5B": 5, "100MiB": 100 << 20, "100mib": 100 << 20, "100MB": 100_000_000,
+		"512KiB": 512 << 10, "7kb": 7000, "1GiB": 1 << 30, "1GB": 1e9, "1024MiB": 1 << 30, "1073741824": 1 << 30,
+	} {
+		if got, err := parseDownloadSize(value); err != nil || got != want {
+			t.Errorf("%q = %d, %v; want %d", value, got, err, want)
+		}
+	}
+	for _, value := range []string{"", " ", "MiB", "0", "0MiB", "-1", "+5", "1.5GiB", "1e6", "100M", "100 MiB", "100MiBs", "MiB100", "10MiBMiB", "0x10",
+		"1073741825", "2GiB", "1025MiB", "9223372036854775807GiB", "99999999999999999999"} {
+		if got, err := parseDownloadSize(value); err == nil {
+			t.Errorf("%q accepted as %d", value, got)
+		}
 	}
 }

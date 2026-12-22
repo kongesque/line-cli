@@ -325,8 +325,9 @@ func (f *guidedAPI) CancelReaction(_ int64, _ string) error { f.removals++; retu
 
 func (f *guidedAPI) UnsendMessage(_ int64, _ string) error { f.unsends++; return nil }
 
-func (f *guidedAPI) DownloadOBSWithSIDOptions(context.Context, string, string, string, line.OBSDownloadOptions) ([]byte, error) {
-	return []byte("file bytes"), nil
+func (f *guidedAPI) DownloadOBSTo(_ context.Context, w io.Writer, _, _, _ string, _ line.OBSDownloadOptions) error {
+	_, err := io.WriteString(w, "file bytes")
+	return err
 }
 
 func (f *guidedAPI) DownloadAlbumPreview(_ context.Context, oid, chatID, albumID string) ([]byte, error) {

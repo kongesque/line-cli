@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"sync"
 	"time"
@@ -74,8 +75,8 @@ type API interface {
 	UploadOBSWithOIDAndSIDContext(context.Context, []byte, string, string) error
 	UploadOBSPlain([]byte, string, string) error
 	UploadOBSPlainContext(context.Context, []byte, string, string) error
-	DownloadOBSWithSIDOptions(context.Context, string, string, string, line.OBSDownloadOptions) ([]byte, error)
-	DownloadOBSPublicResourceWithOptions(context.Context, string, line.OBSDownloadOptions) ([]byte, error)
+	DownloadOBSTo(context.Context, io.Writer, string, string, string, line.OBSDownloadOptions) error
+	DownloadOBSPublicResourceTo(context.Context, io.Writer, string, line.OBSDownloadOptions) error
 	DownloadAlbumPreview(context.Context, string, string, string) ([]byte, error)
 }
 
