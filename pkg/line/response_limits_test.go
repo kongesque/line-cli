@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestResponseBoundariesAndClose(t *testing.T) {
@@ -109,7 +110,7 @@ func TestRPCAndDownloadBudgets(t *testing.T) {
 	if !errors.Is(err, ErrResponseTooLarge) || consumed != maxRPCResponseBytes+1 || !closed {
 		t.Fatal("unbounded RPC")
 	}
-	_, err = c.downloadOBSObject(context.Background(), OBSBaseURL+"/r/talk/m/synthetic", "synthetic", "123", 0)
+	err = c.downloadOBSObject(context.Background(), io.Discard, OBSBaseURL+"/r/talk/m/synthetic", "synthetic", "123", 0)
 	if !errors.Is(err, ErrOBSSizeLimit) || consumed != maxMediaResponseBytes+1 || !closed {
 		t.Fatal("zero download limit was unbounded")
 	}
@@ -219,5 +220,71 @@ func TestErrorBodyBudget(t *testing.T) {
 	_, err := readResponseBody(resp, maxRPCResponseBytes)
 	if !errors.Is(err, ErrResponseTooLarge) || consumed != maxErrorResponseBytes+1 || !closed {
 		t.Fatal("error body budget not enforced")
+	}
+}
+
+type repeatReader struct{}
+
+func (repeatReader) Read(p []byte) (int, error) { return len(p), nil }
+
+func TestMediaDownloadsStreamWithinTheirLimit(t *testing.T) {
+	const size = maxMediaResponseBytes + 5<<20
+	var declared, sent int64
+	respond := roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		if strings.HasSuffix(req.URL.Path, "object_info.obs") {
+			return obsResponse(http.StatusOK, `{"status":"exist","encodeStatus":"done"}`), nil
+		}
+		return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), ContentLength: declared, Request: req,
+			Body: io.NopCloser(io.TeeReader(io.LimitReader(repeatReader{}, size), writeCounter{&sent}))}, nil
+	})
+	client := NewClient("line-token")
+	installCachedOBSToken(client)
+	client.OBSClient = &http.Client{Transport: respond}
+	client.PublicMediaClient = &http.Client{Transport: respond}
+	for name, download := range map[string]func(io.Writer, OBSDownloadOptions) error{
+		"talk object": func(w io.Writer, opts OBSDownloadOptions) error {
+			return client.DownloadOBSTo(context.Background(), w, "oid", "123", "emf", opts)
+		},
+		"public media": func(w io.Writer, opts OBSDownloadOptions) error {
+			return client.DownloadOBSPublicResourceTo(context.Background(), w, "https://cdn.example.com/file", opts)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var received int64
+			declared, sent = size, 0
+			if err := download(writeCounter{&received}, OBSDownloadOptions{MaxBytes: size}); err != nil || received != size {
+				t.Fatalf("exact limit: received %d of %d, %v", received, size, err)
+			}
+			// A declared size above the limit stops the download before its body.
+			received, sent = 0, 0
+			var sized *OBSSizeLimitError
+			if err := download(writeCounter{&received}, OBSDownloadOptions{MaxBytes: size - 1}); !errors.As(err, &sized) || !errors.Is(err, ErrOBSSizeLimit) || sized.Size != size || received != 0 || sent != 0 {
+				t.Fatalf("declared size: received %d, sent %d, %v", received, sent, err)
+			}
+			// An undeclared one stops at the limit.
+			declared, received, sent = -1, 0, 0
+			sized = nil
+			if err := download(writeCounter{&received}, OBSDownloadOptions{MaxBytes: 1000}); !errors.As(err, &sized) || sized.Size != 0 || sent > 1001 {
+				t.Fatalf("undeclared size: sent %d, %v", sent, err)
+			}
+		})
+	}
+}
+
+type writeCounter struct{ n *int64 }
+
+func (w writeCounter) Write(p []byte) (int, error) { *w.n += int64(len(p)); return len(p), nil }
+
+func TestPublicMediaTimeoutLeavesRoomForLargeFiles(t *testing.T) {
+	client := NewClient("")
+	if got := client.publicMediaHTTPClient(maxMediaResponseBytes).Timeout; got != publicMediaDefaultTimeout {
+		t.Fatalf("default timeout = %v", got)
+	}
+	if got := client.publicMediaHTTPClient(maxMediaResponseBytes + 1).Timeout; got != 0 {
+		t.Fatalf("large download timeout = %v, want only the caller's deadline", got)
+	}
+	client.PublicMediaClient = &http.Client{Timeout: time.Second}
+	if got := client.publicMediaHTTPClient(maxMediaResponseBytes + 1).Timeout; got != time.Second {
+		t.Fatalf("explicit timeout = %v", got)
 	}
 }

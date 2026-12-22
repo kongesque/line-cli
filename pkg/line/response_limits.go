@@ -57,6 +57,33 @@ func readResponseBody(resp *http.Response, limit int64) ([]byte, error) {
 	return readBounded(resp.Body, limit)
 }
 
+// OBSSizeLimitError reports an object larger than the caller's limit. Size is the
+// object size the server declared, or zero when it is unknown. It matches
+// ErrOBSSizeLimit.
+type OBSSizeLimitError struct{ Size int64 }
+
+func (e *OBSSizeLimitError) Error() string { return ErrOBSSizeLimit.Error() }
+func (e *OBSSizeLimitError) Unwrap() error { return ErrOBSSizeLimit }
+
+// copyMediaBody streams a successful media response to w without buffering the
+// object. w can hold a partial object when an error is returned.
+func copyMediaBody(w io.Writer, resp *http.Response, limit int64) error {
+	defer resp.Body.Close()
+	if limit < 0 || limit == math.MaxInt64 {
+		return ErrInvalidResponseLimit
+	}
+	// ContentLength is -1 after automatic decompression, so a larger value is
+	// always the real size. The copy below still enforces the limit.
+	if resp.ContentLength > limit {
+		return &OBSSizeLimitError{Size: resp.ContentLength}
+	}
+	n, err := io.Copy(w, io.LimitReader(resp.Body, limit+1))
+	if n > limit {
+		return &OBSSizeLimitError{}
+	}
+	return err
+}
+
 // A bounded line reader avoids ReadBytes' unbounded allocation for a single
 // unterminated line. The terminator counts toward the line and event budgets.
 func readSSELine(r *bufio.Reader) ([]byte, error) {
