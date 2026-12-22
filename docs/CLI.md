@@ -699,6 +699,7 @@ Find a message ID with `line messages CHAT --show-ids` or `--json`:
 line download "Alice" --message MESSAGE_ID --output ./received.pdf
 line download "Alice" --message IMAGE_MESSAGE_ID --output ./photo.jpg
 line download "Weekend Trip" --message ALBUM_MESSAGE_ID --preview 2 --output ./thumb-2.jpg
+line download "Work" --message FILE_MESSAGE_ID --output ./video.mp4 --max-size 200MiB --timeout 10m
 line react "Alice" --message MESSAGE_ID --reaction love
 line react "Alice" --message MESSAGE_ID --remove
 line unsend "Alice" --message MY_MESSAGE_ID
@@ -728,11 +729,23 @@ the latest 100 messages; give an older message ID directly to search further.
 #### Downloads
 
 `download` saves image, video, audio, file, and same-chat Album preview
-messages up to 20 MiB. Its default deadline is two minutes (`--timeout` changes
-it). The bytes are saved unchanged, so a different output extension doesn't
-convert the format. Downloads verify encrypted data before saving, never
-overwrite an existing file, and never let the message choose the output path.
-Reading or downloading never registers a group encryption key.
+messages up to 20 MiB, or up to the limit you set with `--max-size`. Its default
+deadline is two minutes (`--timeout` changes it). The bytes are saved unchanged,
+so a different output extension doesn't convert the format. Downloads verify
+encrypted data before saving, never overwrite an existing file, and never let
+the message choose the output path. Reading or downloading never registers a
+group encryption key.
+
+For a larger file, add `--max-size SIZE` to `--output PATH`. `SIZE` is a whole
+number with an optional unit, such as `100MiB`, `500MB`, or `1GiB`, which is the
+most you can ask for. Raise `--timeout` too if the file may take longer than two
+minutes. The file is written to temporary files next to `PATH`, not held in
+memory, and `PATH` appears only once the download is complete and verified. An
+encrypted file needs free space for about twice its size while it is decrypted.
+`--output -` and Album previews stay limited to 20 MiB.
+
+A file over the limit fails with `attachment_too_large`. The message gives the
+limit and, when LINE reports it, the file's size.
 
 For Album posts with preview thumbnails, `--preview N` picks the thumbnail
 (1-based, default `1`). Interactive `line download` marks multi-preview Albums
@@ -747,7 +760,7 @@ down connection. It:
 - blocks loopback, private, link-local, CGNAT, documentation, reserved, and
   NAT64-mapped private addresses;
 - rejects non-standard ports, user info, and URL fragments;
-- follows at most 3 redirects and enforces the 20 MiB limit;
+- follows at most 3 redirects and enforces the same size limit;
 - never sends LINE sign-in headers to external hosts.
 
 Encrypted messages with a `DOWNLOAD_URL` are rejected, never downloaded without
@@ -1513,8 +1526,9 @@ and fake APIs; live LINE tests need explicit authorization.
   Encrypted native images are turned off, and non-E2EE JPEG and PNG images need
   explicit support from LINE. Native audio and video, animated images, image
   replies, and stickers can't be sent.
-- Downloads support images, video, audio, and files up to 20 MiB. External
-  media URLs are downloaded only for non-encrypted messages.
+- Downloads support images, video, audio, and files up to 20 MiB, or up to
+  1 GiB with `--max-size` and `--output PATH`. External media URLs are
+  downloaded only for non-encrypted messages.
 - Reading never sends read receipts; use `line read`.
 - Release binaries are not signed or notarized.
 - Changes to LINE's protocol may affect compatibility.
