@@ -139,7 +139,15 @@ func (f *fakeCrypto) MyPublicKey() (int, string, error) { return 11, testPublicK
 
 func (f *fakeCrypto) IsMyKey(id int) bool { return id == 11 || id == 10 }
 
+func (f *fakeCrypto) SetOwnMID(string) {}
+
 func (f *fakeCrypto) HasPeerPublicKey(int) bool { return false }
+
+func (f *fakeCrypto) HasMemberPublicKey(mid string, id int) bool {
+	return (mid == "" || mid == "u-self") && f.IsMyKey(id)
+}
+
+func (f *fakeCrypto) RegisterMemberPublicKey(string, int, string) {}
 
 func (f *fakeCrypto) HasGroupKey(chat string, id int) bool {
 	if f.groupKeys == nil {
