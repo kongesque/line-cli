@@ -217,8 +217,8 @@ See [sending and encryption](https://kongesque.github.io/line-cli/guides/send/) 
   unavailable.
 - File sending is limited to 20 MiB, and so are media downloads unless you raise
   the limit with `--max-size` (up to 1 GiB). `--file` preserves original bytes
-  and appears as an ordinary file. Encrypted native image sending
-  is disabled; non-E2EE images require explicit LINE capability. Native
+  and appears as an ordinary file; `--image` sends a JPEG or still PNG inline,
+  converted to JPEG. Native
   audio/video and sticker sends are unsupported. External media URL downloads
   enforce public-network SSRF and size limits without sending LINE credentials.
 - LINE CLI uses LINE's unofficial client protocol (LEGY, or LINE for Chrome

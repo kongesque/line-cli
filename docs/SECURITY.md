@@ -82,21 +82,25 @@ revisions and environments; they do not replace the next release's CI gates.
 | --- | --- |
 | Text | E2EE preferred; explicit unavailability permits HTTPS/TLS delivery unless strict mode is requested. One authorized encrypted group send/readback succeeded. |
 | Generic files | Explicit file capability required. Explicit non-E2EE capability permits automatic HTTPS/TLS delivery. Synthetic encrypted roundtrip passed; live encrypted delivery remains unverified. Plaintext roundtrips succeeded in the authorized group and direct chat. |
-| Native images | Encrypted sending disabled before remote mutations. Non-E2EE delivery requires explicit capability; native-image live interoperability remains unverified. |
+| Native images | Explicit image capability required. The full image and preview are one ciphertext. An encrypted image flow never downgrades to HTTPS/TLS. One authorized encrypted 1:1 send was accepted and downloaded back intact using a test build with the same layout; encrypted group delivery and the recipient's phone remain unverified. |
 
 ### Send policy and attachment changes
 
 - Generic encrypted files keep attachment key material and filenames exclusively
   in the authenticated Letter Sealing payload. Historical downloads still accept
   compatible old envelopes with conflict checks.
-- Encrypted native image sending is disabled before uploads or key registration:
-  the existing image/preview representation reuses an AES-CTR encryption stream.
+- Encrypted native images upload the full image's ciphertext again as the
+  preview. LINE derives the AES-CTR stream from the image's key material alone,
+  so a separate, smaller preview under the same key would reuse the stream and
+  expose the XOR of both plaintexts. With one ciphertext, only the equality of
+  the two objects is visible. Each send uses fresh random key material.
   Generic encrypted `--file` is available only with an explicit encrypted-file
   media capability. Explicit non-E2EE capability permits HTTPS/TLS delivery.
 - CLI sends prefer Letter Sealing and automatically permit non-E2EE delivery
   only after an explicit account/server capability signal. `--require-e2ee`
-  blocks that mode before remote actions. Missing keys, transport failures, and
-  the encrypted-image restriction still stop sends. HTTPS/TLS protects non-E2EE transfers, but LINE
+  blocks that mode before remote actions. Missing keys and transport failures
+  still stop sends, and so does an explicit no-key signal after LINE reports an
+  encrypted image flow. HTTPS/TLS protects non-E2EE transfers, but LINE
   can read their content. Human receipts identify the mode; JSON reports
   `encrypted: false` without extra output or prompts.
 - The messaging API's zero-value `SendOptions` still requires E2EE. The CLI
@@ -121,7 +125,7 @@ Official LINE Chrome extension 3.7.2, package SHA-256
 Shared helpers `gL`/`EL` move media key/name fields into encrypted payloads;
 `yL` restores them after decryption. `_L`/`CL` derive and restart the same CTR
 stream for each object using the same key material. No secure independent
-preview representation was established. Source remains copyright LY Corporation.
+preview representation was established, so the CLI does not send one. Source remains copyright LY Corporation.
 Initial validation used synthetic data; the authorized live follow-up and its
 limitations are recorded below.
 

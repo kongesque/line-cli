@@ -2,11 +2,12 @@
 
 ## Current CLI status
 
-Encrypted native-image sending is disabled before uploads, group-key registration,
-or message creation. Explicit non-E2EE capability permits automatic HTTPS/TLS
-delivery; `--require-e2ee` blocks it before remote actions.
-The encrypted stages below describe the investigated Chrome protocol, not an
-available CLI send path. Native-image live interoperability remains unverified.
+Encrypted native images are sent with one ciphertext: the full image's encrypted
+object is uploaded again, unchanged, as the preview. This differs from Chrome,
+which encrypts a smaller preview with the same key material and so reuses the
+AES-CTR stream. Explicit non-E2EE capability permits automatic HTTPS/TLS
+delivery; `--require-e2ee` blocks it before remote actions. The stages below
+describe the investigated Chrome protocol; differences are stated.
 See the [security changes](../../SECURITY.md#security-change-record) and
 [user guide](../../CLI.md#send-messages-and-files).
 
@@ -25,8 +26,9 @@ copyright LY Corporation. No third-party source or account capture is committed.
 Investigation contract: send one still image in a DM/group with encrypted and
 plaintext media capabilities; establish preparation, upload ordering, preview,
 metadata, receipts, and reply behavior. Static source resolved these questions,
-so no live login, message, or capture was performed. Synthetic tests verify the
-implementation against this contract; live interoperability remains unverified.
+so no live login, message, or capture was performed for that investigation.
+Synthetic tests verify the implementation against this contract. Later live
+results are recorded under [live validation](#live-validation-2026-12-23).
 
 ## Preparation and limits
 
@@ -45,7 +47,8 @@ not suffix), at most 20 MiB, 40 million decoded pixels, and 16384 pixels on eith
 axis. Decode configuration is checked before allocating the decoded image, then
 full decoding must succeed. PNG `acTL` rejects animation. GIF/BMP/WebP and original
 mode are outside this milestone. EXIF orientation is applied, metadata is removed,
-and JPEG bytes plus a preview are prepared before session access. Browser and Go
+and the JPEG bytes are prepared before session access. The CLI does not create
+Chrome's smaller preview. Browser and Go
 JPEG encoders/resampling differ; byte parity is not claimed. These resource limits
 are CLI policy, not claimed server limits. Use generic `--file` for original bytes.
 
@@ -79,11 +82,12 @@ return `x-obs-oid`; absence is an unknown upload outcome and prevents later step
 The preview must succeed before sending. There is no upload retry/resume in the
 CLI, even though Chrome has UI retry facilities.
 
-`CL` uses the same 32-byte key material for full and preview encryption, each
+In Chrome, `CL` uses the same 32-byte key material for full and preview encryption, each
 using FileEncryption HKDF, AES-CTR and HMAC-SHA256 as documented in
 [media download](media-download.md). The preview is a separately authenticated
 object. `jP` supplies `SID=emi`, `OID`, normalized full-image `FILE_SIZE`, and
-`MEDIA_THUMB_INFO` containing preview width/height. `gL` and `EL` place
+`MEDIA_THUMB_INFO` containing preview width/height. The CLI's preview is the full
+image, so it reports the full image's width and height. `gL` and `EL` place
 `keyMaterial` and normalized `fileName` only in the encrypted payload, removing
 `ENC_KM` and `FILE_NAME` from the outgoing outer metadata. `e2eeVersion=2` is
 retained. Plain image metadata is empty in the ordinary mode.
@@ -106,13 +110,30 @@ server rejection or acceptance of image reply fields. The CLI therefore rejects
 Text replies and existing generic-file behavior are unchanged. Text/stdin/file,
 mentions, and image inputs cannot be combined.
 
-## Security restriction (2026-10-18)
+## Preview encryption
 
-The encrypted native-image send path is disabled before uploads, group-key
-registration, or sequence reservation. Reinspection of the version-matched
+Encrypted sends were disabled on 2026-10-18. Reinspection of the version-matched
 package above confirmed `_L` deterministically derives a counter and `CL`
-restarts AES-CTR with it for each object. The full image and preview therefore
-share a keystream. No independent preview nonce/key or compatible secure
-representation was established. Receiving historical images is unchanged.
-Do not restore encrypted sends until both sender and recipient semantics of a
-secure representation are verified. Plaintext capability handling is separate.
+restarts AES-CTR with it for each object, so Chrome's full image and preview
+share a keystream. No independent preview nonce or key was established.
+
+The CLI avoids this by never encrypting a second plaintext with an image's key
+material. It uploads the full image's ciphertext, including its HMAC tag, to
+both `reqid-UUID` and `OID__ud-preview`. An observer learns only that the two
+objects are equal. The cost is that the preview is as large as the full image.
+A failed preview upload stops the send. Do not add a smaller preview unless it
+has its own key or nonce and recipients are shown to accept it.
+
+## Live validation (2026-12-23)
+
+One authorized send in an encrypted 1:1 chat over LEGY, using a v0.9.0 test build
+with the upload and message layout described here:
+
+- LINE accepted both uploads and the message.
+- The image downloaded back intact.
+- It appeared inline on the sending account's phone.
+- A variant with no preview object and no `MEDIA_THUMB_INFO` was also accepted
+  and downloaded intact, but did not appear inline on that phone. It is not
+  implemented.
+
+Not checked: the recipient's phone and encrypted group or room chats.

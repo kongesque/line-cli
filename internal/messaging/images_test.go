@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"hash/crc32"
 	"image"
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -91,37 +94,123 @@ func (f *imageAPI) SendMessageContext(_ context.Context, seq int64, msg *line.Me
 	}
 	return result, err
 }
-func TestImageSendFlows(t *testing.T) {
+func imageSetup(t *testing.T, flow int) (*Client, *imageAPI, *fileCrypto, *memStore) {
+	t.Helper()
+	c, f, crypto, store := setup(t, false)
+	f.group = &line.E2EEGroupSharedKey{GroupKeyID: 33, Creator: "u-self", CreatorKeyID: 11, ReceiverKeyID: 11, EncryptedSharedKey: "wrapped"}
+	api := &imageAPI{fakeAPI: f, flow: flow}
+	crypt := &fileCrypto{fakeCrypto: crypto}
+	c.crypto = crypt
+	c.Session.NewClient = func(string) session.API { return api }
+	return c, api, crypt, store
+}
+
+func TestPlainImageSend(t *testing.T) {
 	img := imageFixture(t)
 	for _, chat := range []string{"u-peer", "c-group", "r-room"} {
-		for _, flow := range []int{1, 2} {
-			t.Run(chat+string(rune('0'+flow)), func(t *testing.T) {
-				c, f, crypto, store := setup(t, false)
-				// Missing group keys must not cause registration before refusing images.
-				f.groupErr = line.ErrGroupKeyNotFound
-				api := &imageAPI{fakeAPI: f, flow: flow}
-				c.crypto = &fileCrypto{fakeCrypto: crypto}
-				c.Session.NewClient = func(string) session.API { return api }
-				for range 2 {
-					result, err := c.SendImageWithOptionsContext(context.Background(), chat, *img, "", SendOptions{AllowPlaintext: true})
-					if flow == 2 {
-						var safe *fault.Error
-						if !errors.As(err, &safe) || safe.Code != "encrypted_image_unavailable" || result != nil || len(api.order) != 0 || f.sends != 0 || f.registrations != 0 || store.state.LastReqSeq != 0 || len(api.full) != 0 || len(api.preview) != 0 {
-							t.Fatal("encrypted image did not fail closed before side effects")
-						}
-						continue
-					}
-					if err != nil || result.Encrypted || result.ID != "server-id" || f.sent.ContentType != 1 || !bytes.Equal(api.plain, img.file.Data) || len(f.sent.ContentMetadata) != 0 {
-						t.Fatal("incorrect plaintext image flow")
-					}
+		t.Run(chat, func(t *testing.T) {
+			c, api, _, _ := imageSetup(t, 1)
+			result, err := c.SendImageWithOptionsContext(context.Background(), chat, *img, "", SendOptions{AllowPlaintext: true})
+			if err != nil || result.Encrypted || result.ID != "server-id" || api.sent.ContentType != 1 || !bytes.Equal(api.plain, img.file.Data) || len(api.sent.ContentMetadata) != 0 {
+				t.Fatal("incorrect plaintext image flow", err)
+			}
+		})
+	}
+}
+
+func TestEncryptedImageSend(t *testing.T) {
+	img := imageFixture(t)
+	for _, chat := range []string{"u-peer", "c-group", "r-room"} {
+		t.Run(chat, func(t *testing.T) {
+			c, api, crypt, store := imageSetup(t, 2)
+			// The zero-value options require end-to-end encryption, like --require-e2ee.
+			result, err := c.SendImageContext(context.Background(), chat, *img, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(api.order, []string{"attachment_upload", "preview_upload", "send"}) {
+				t.Fatal("wrong upload order", api.order)
+			}
+			if !result.Encrypted || result.ID != "server-id" || result.ChatID != chat || result.RequestSequence != store.state.LastReqSeq {
+				t.Fatalf("receipt = %+v", result)
+			}
+			// Different ciphertexts under one key would reuse the keystream.
+			if !bytes.Equal(api.preview, api.full) {
+				t.Fatal("preview ciphertext differs from the full image ciphertext")
+			}
+			var payload map[string]string
+			if err := json.Unmarshal(crypt.payloadSent, &payload); err != nil {
+				t.Fatal(err)
+			}
+			plain, err := decryptFile(api.full, payload["keyMaterial"])
+			if err != nil || !bytes.Equal(plain, img.file.Data) || payload["fileName"] != "screenshot.jpg" {
+				t.Fatal("upload does not decrypt to the prepared image", err)
+			}
+			want, _ := json.Marshal(map[string]string{
+				"OID": "image-object", "SID": "emi", "FILE_SIZE": strconv.Itoa(len(img.file.Data)),
+				"MEDIA_THUMB_INFO": `{"height":4,"width":8}`, "e2eeVersion": "2",
+			})
+			sent := api.sent
+			got, _ := json.Marshal(sent.ContentMetadata)
+			if !bytes.Equal(got, want) || crypt.contentType != 1 || sent.ContentType != 1 || !sent.HasContent || len(sent.Chunks) != 5 || sent.Text != "" {
+				t.Fatalf("metadata = %s, want %s", got, want)
+			}
+			receipt, _ := json.Marshal(result)
+			outer, _ := json.Marshal(sent)
+			if bytes.Contains(append(receipt, outer...), []byte(payload["keyMaterial"])) {
+				t.Fatal("image key left the encrypted payload")
+			}
+		})
+	}
+}
+
+func TestEncryptedImagesUseFreshKeys(t *testing.T) {
+	img := imageFixture(t)
+	c, api, _, _ := imageSetup(t, 2)
+	var uploads [][]byte
+	for range 2 {
+		if _, err := c.SendImageContext(context.Background(), "u-peer", *img, ""); err != nil {
+			t.Fatal(err)
+		}
+		uploads = append(uploads, api.full)
+	}
+	if bytes.Equal(uploads[0], uploads[1]) {
+		t.Fatal("two sends shared a key")
+	}
+}
+
+func TestEncryptedImageNeverDowngrades(t *testing.T) {
+	img := imageFixture(t)
+	for _, chat := range []string{"u-peer", "c-group"} {
+		for _, allow := range []bool{false, true} {
+			t.Run(chat+"/allow="+strconv.FormatBool(allow), func(t *testing.T) {
+				c, api, _, store := imageSetup(t, 2)
+				api.negotiateErr, api.groupErr = line.ErrE2EEDisabled, line.ErrE2EEDisabled
+				_, err := c.SendImageWithOptionsContext(context.Background(), chat, *img, "", SendOptions{AllowPlaintext: allow})
+				var safe *fault.Error
+				if !errors.As(err, &safe) || safe.Code != "encryption_required" {
+					t.Fatal("expected encryption_required", err)
+				}
+				if len(api.order) != 0 || api.sends != 0 || api.registrations != 0 || store.state.LastReqSeq != 0 {
+					t.Fatal("remote action before refusing", api.order)
 				}
 			})
 		}
 	}
 }
+
+func TestPlainImageChatHonoursRequiredEncryption(t *testing.T) {
+	c, api, _, store := imageSetup(t, 1)
+	_, err := c.SendImageContext(context.Background(), "u-peer", *imageFixture(t), "")
+	var safe *fault.Error
+	if !errors.As(err, &safe) || safe.Code != "encryption_required" || len(api.order) != 0 || store.state.LastReqSeq != 0 {
+		t.Fatal("strict send reached a chat without encrypted images", err)
+	}
+}
+
 func TestImageFailuresAndCancellationNeverReplay(t *testing.T) {
 	img := imageFixture(t)
-	for _, flow := range []int{1} {
+	for _, flow := range []int{1, 2} {
 		stages := []string{"send", "attachment_upload"}
 		if flow == 2 {
 			stages = append(stages, "preview_upload")
@@ -175,7 +264,7 @@ func TestImageFailuresAndCancellationNeverReplay(t *testing.T) {
 }
 func TestImageCapabilitiesAndValidationFailClosed(t *testing.T) {
 	img := imageFixture(t)
-	for _, mode := range []string{"missing-flow", "invalid-flow", "flow-error", "missing-key", "bad-key", "incomplete-members", "reply", "already-cancelled"} {
+	for _, mode := range []string{"missing-flow", "invalid-flow", "flow-error", "missing-key", "bad-key", "incomplete-members", "reply", "already-cancelled", "missing-oid", "missing-receipt"} {
 		t.Run(mode, func(t *testing.T) {
 			c, f, crypto, store := setup(t, false)
 			api := &imageAPI{fakeAPI: f, flow: 2}
@@ -211,9 +300,22 @@ func TestImageCapabilitiesAndValidationFailClosed(t *testing.T) {
 			if err == nil {
 				t.Fatal("unsafe image send accepted")
 			}
-
+			var mutation *MutationError
+			if mode == "missing-receipt" {
+				if !errors.As(err, &mutation) || mutation.Mutation.Outcome != fault.Unknown || f.sends != 1 {
+					t.Fatal("missing receipt outcome", err)
+				}
+				return
+			}
 			if f.sends != 0 || f.registrations != 0 || store.state.LastReqSeq != 0 {
 				t.Fatal("mutation after invalid preparation")
+			}
+			if mode == "missing-oid" {
+				var safe *fault.Error
+				if !errors.As(err, &safe) || safe.Code != "remote_failed" || !errors.As(err, &mutation) || mutation.Mutation.Steps[0].Outcome != fault.Unknown || !slices.Equal(api.order, []string{"attachment_upload"}) {
+					t.Fatal("missing upload receipt classification", err)
+				}
+				return
 			}
 			if len(api.order) != 0 {
 				t.Fatal("upload after invalid preparation")
@@ -232,10 +334,10 @@ func TestImagePreparation(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(img.file.Data))
-	if err != nil || format != "jpeg" || cfg.Width*cfg.Height > 1280*1280 || cfg.Width != 1810 || cfg.Height != 905 || img.width != 384 || img.height != 192 || img.file.Name != "wrong.jpg" {
+	if err != nil || format != "jpeg" || cfg.Width*cfg.Height > 1280*1280 || cfg.Width != 1810 || cfg.Height != 905 || img.width != cfg.Width || img.height != cfg.Height || img.file.Name != "wrong.jpg" {
 		t.Fatal("bad normalized image dimensions", cfg, err)
 	}
-	decoded, err := jpeg.Decode(bytes.NewReader(img.preview))
+	decoded, err := jpeg.Decode(bytes.NewReader(img.file.Data))
 	if err != nil {
 		t.Fatal(err)
 	}
