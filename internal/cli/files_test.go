@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -15,8 +16,9 @@ type downloadAPI struct{ session.API }
 func (*downloadAPI) GetRecentMessagesV2(string, int) ([]*line.Message, error) {
 	return []*line.Message{{ID: "123", From: downloadChat, To: "u-self", ContentType: 14}}, nil
 }
-func (*downloadAPI) DownloadOBSWithSIDOptions(context.Context, string, string, string, line.OBSDownloadOptions) ([]byte, error) {
-	return []byte("downloaded file"), nil
+func (*downloadAPI) DownloadOBSTo(_ context.Context, w io.Writer, _, _, _ string, _ line.OBSDownloadOptions) error {
+	_, err := io.WriteString(w, "downloaded file")
+	return err
 }
 
 func TestDownloadPublishesFileAndNeverOverwrites(t *testing.T) {

@@ -257,6 +257,7 @@ func (t *publicMediaTransport) RoundTrip(req *http.Request) (*http.Response, err
 		MaxIdleConns:          1,
 		IdleConnTimeout:       10 * time.Second,
 		TLSHandshakeTimeout:   10 * time.Second,
+		ResponseHeaderTimeout: publicMediaDefaultTimeout,
 		ExpectContinueTimeout: 1 * time.Second,
 	}
 
@@ -313,8 +314,13 @@ func (b *transportClosingBody) Close() error {
 	return err
 }
 
-func (c *Client) publicMediaHTTPClient() *http.Client {
+func (c *Client) publicMediaHTTPClient(maxBytes int64) *http.Client {
 	timeout := publicMediaDefaultTimeout
+	if maxBytes > maxMediaResponseBytes {
+		// A larger file can take longer than the default to arrive. The caller's
+		// context bounds the body; the transport still bounds each connection.
+		timeout = 0
+	}
 	if obs := c.obsHTTPClient(); obs != nil && obs.Timeout > 0 {
 		timeout = obs.Timeout
 	}

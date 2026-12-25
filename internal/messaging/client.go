@@ -55,13 +55,16 @@ func toType(id string) int {
 }
 
 type Crypto interface {
+	SetOwnMID(string)
 	LoadMyKeyFromExportedMap(map[string]string) error
 	MyKeyIDs() (int, int, error)
 	MyPublicKey() (int, string, error)
 	IsMyKey(int) bool
 	HasPeerPublicKey(int) bool
+	HasMemberPublicKey(string, int) bool
 	HasGroupKey(string, int) bool
 	RegisterPeerPublicKey(int, string)
+	RegisterMemberPublicKey(string, int, string)
 	UnwrapGroupSharedKey(string, *line.E2EEGroupSharedKey) (int, error)
 	DecryptMessageV2(*line.Message) (string, error)
 	DecryptGroupMessage(*line.Message, string) (string, int, error)
@@ -110,6 +113,7 @@ func newClient(manager *session.Manager, factory func() (Crypto, error)) (*Clien
 	}
 	c.crypto, err = factory()
 	if err == nil {
+		c.crypto.SetOwnMID(s.MID)
 		err = c.crypto.LoadMyKeyFromExportedMap(s.ExportedKeys)
 	}
 	if err != nil {
@@ -248,7 +252,7 @@ func (c *Client) decryptPayload(ctx context.Context, chat string, msg *line.Mess
 	}
 	var payload string
 	if msg.ToType == 1 || msg.ToType == 2 || toType(chat) != 0 {
-		if err := c.peerByID(ctx, msg.From, sender); err != nil {
+		if err := c.memberByID(ctx, msg.From, sender); err != nil {
 			return "", err
 		}
 		if err := c.groupKey(ctx, chat, receiver); err != nil {

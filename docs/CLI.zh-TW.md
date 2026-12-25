@@ -671,6 +671,7 @@ line send CHAT_ID --image ./screenshot.png --json
 line download "Alice" --message MESSAGE_ID --output ./received.pdf
 line download "Alice" --message IMAGE_MESSAGE_ID --output ./photo.jpg
 line download "Weekend Trip" --message ALBUM_MESSAGE_ID --preview 2 --output ./thumb-2.jpg
+line download "Work" --message FILE_MESSAGE_ID --output ./video.mp4 --max-size 200MiB --timeout 10m
 line react "Alice" --message MESSAGE_ID --reaction love
 line react "Alice" --message MESSAGE_ID --remove
 line unsend "Alice" --message MY_MESSAGE_ID
@@ -701,10 +702,20 @@ line unsend "Alice" --message MY_MESSAGE_ID
 
 #### 下載
 
-`download` 可儲存最大 20 MiB 的圖片、影片、音訊、檔案訊息，以及同一聊天室中的相簿預覽。
+`download` 可儲存圖片、影片、音訊、檔案訊息，以及同一聊天室中的相簿預覽，上限為 20 MiB，
+或以 `--max-size` 指定的大小。
 預設時限為兩分鐘（可用 `--timeout` 調整）。位元組會原封不動地儲存，所以指定其他副檔名
 並不會轉換格式。下載會在儲存前驗證加密資料，絕不覆寫既有檔案，也不會由訊息內容決定輸出路徑。
 讀取或下載絕不會註冊群組加密金鑰。
+
+若檔案更大，請在 `--output PATH` 之外加上 `--max-size SIZE`。`SIZE` 為整數，可加上單位，例如
+`100MiB`、`500MB` 或 `1GiB`，最高為 `1GiB`。若下載可能超過兩分鐘，也請調高 `--timeout`。
+資料會寫入與 `PATH` 同一目錄中的暫存檔，不會整個放進記憶體；只有在下載與驗證都完成後，
+`PATH` 才會出現。加密檔案在解密期間約需檔案大小兩倍的可用空間。`--output -` 與相簿預覽的
+上限仍為 20 MiB。
+
+超過上限的檔案會以 `attachment_too_large` 失敗。錯誤訊息會列出上限；若 LINE 有回報檔案大小，
+也會一併列出。
 
 相簿貼文若附有預覽縮圖，可用 `--preview N` 選擇縮圖（從 1 起算，預設為 `1`）。
 互動式 `line download` 會以 `(N previews)` 標示有多張預覽的相簿，並詢問要下載哪一張。
@@ -717,7 +728,7 @@ line unsend "Alice" --message MY_MESSAGE_ID
 - 封鎖本機回送（loopback）、私有、鏈路本機（link-local）、CGNAT、文件範例專用、保留，以及
   NAT64 對應的私有位址；
 - 拒絕非標準連接埠、使用者資訊（user info）與 URL 片段；
-- 最多跟隨 3 次重新導向，並強制執行 20 MiB 上限；
+- 最多跟隨 3 次重新導向，並強制執行相同的大小上限；
 - 絕不將 LINE 登入標頭傳送給外部主機。
 
 含 `DOWNLOAD_URL` 的加密訊息會被拒絕，絕不會在未加密的情況下下載。
@@ -1431,7 +1442,8 @@ go build -trimpath -o .\bin\line.exe ./cmd/line
 - 傳送檔案需要 LINE 回報支援媒體；非 E2EE 傳送使用 HTTPS/TLS。加密的原生圖片已停用，
   非 E2EE 的 JPEG 與 PNG 圖片則需要 LINE 明確支援。無法傳送原生音訊與影片、動態圖片、
   圖片回覆與貼圖。
-- 下載支援最大 20 MiB 的圖片、影片、音訊與檔案。外部媒體 URL 僅限非加密訊息可下載。
+- 下載支援最大 20 MiB 的圖片、影片、音訊與檔案；搭配 `--max-size` 與 `--output PATH` 時最大為
+  1 GiB。外部媒體 URL 僅限非加密訊息可下載。
 - 讀取不會傳送已讀回條；請使用 `line read`。
 - 發行版執行檔尚未經過數位簽署或公證。
 - LINE 通訊協定的變更可能影響相容性。

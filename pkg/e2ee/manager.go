@@ -48,10 +48,19 @@ type groupKeyCacheID struct {
 	groupKeyID int
 }
 
+// memberKeyID identifies a group member's device key. Raw key IDs are not unique
+// across accounts: group members can share one, and a member's ID can equal one
+// of our own. An empty mid means the caller does not know the sender, which can
+// only be resolved to one of our own keys.
+type memberKeyID struct {
+	mid      string
+	rawKeyID int
+}
+
 type groupChannelCacheID struct {
-	chatMid     string
-	groupKeyID  int
-	senderKeyID int
+	chatMid    string
+	groupKeyID int
+	sender     memberKeyID
 }
 
 func isFatalLTSMError(err error) bool {
@@ -66,20 +75,23 @@ type Manager struct {
 	runnerEpoch uint64
 
 	mu            sync.Mutex
+	ownMID        string
 	myKeyID       int
 	myRawKeyID    int
 	myKeyB64      string
 	myPublicB64   string
-	ownKeyB64s    []string       // own exported keys in ascending load order for runtime-reset reload
-	peerPublic    map[int]string // raw key id -> public key b64
-	keyByRawID    map[int]int    // raw key id -> runner key id
-	channelByPair map[string]int // privRaw/peerRaw -> channelId
-	sequence      map[string]int // portal/chat id -> seq
+	ownKeyB64s    []string               // own exported keys in ascending load order for runtime-reset reload
+	ownPublic     map[int]string         // own raw key id -> public key b64
+	peerPublic    map[int]string         // raw key id -> public key b64 (1:1 chats)
+	memberPublic  map[memberKeyID]string // group member and raw key id -> public key b64
+	keyByRawID    map[int]int            // raw key id -> runner key id
+	channelByPair map[string]int         // privRaw/peerRaw -> channelId
+	sequence      map[string]int         // portal/chat id -> seq
 
 	// groupKeys maps chatMid -> groupKeyId -> e2eeKeyId (unwrapped group private key, runner ID)
 	groupKeys map[string]map[int]int
-	// groupSessionChannels maps chatMid -> groupKeyId -> senderKeyId -> channelId (runner Channel ID)
-	groupSessionChannels map[string]map[int]map[int]int
+	// groupSessionChannels maps chatMid -> groupKeyId -> sender -> channelId (runner Channel ID)
+	groupSessionChannels map[string]map[int]map[memberKeyID]int
 
 	latestGroupKey map[string]int // chatMid -> latest groupKeyId
 
@@ -146,12 +158,14 @@ func newManager(r cryptoRunner) *Manager {
 	return &Manager{
 		runner:               r,
 		runnerEpoch:          r.ResetEpoch(),
+		ownPublic:            make(map[int]string),
 		peerPublic:           make(map[int]string),
+		memberPublic:         make(map[memberKeyID]string),
 		keyByRawID:           make(map[int]int),
 		channelByPair:        make(map[string]int),
 		sequence:             make(map[string]int),
 		groupKeys:            make(map[string]map[int]int),
-		groupSessionChannels: make(map[string]map[int]map[int]int),
+		groupSessionChannels: make(map[string]map[int]map[memberKeyID]int),
 		latestGroupKey:       make(map[string]int),
 	}
 }
@@ -175,7 +189,7 @@ func (m *Manager) syncRunnerEpochLocked() error {
 	m.peerChannelLRU = nil
 	m.groupKeys = make(map[string]map[int]int)
 	m.groupKeyLRU = nil
-	m.groupSessionChannels = make(map[string]map[int]map[int]int)
+	m.groupSessionChannels = make(map[string]map[int]map[memberKeyID]int)
 	m.groupChannelLRU = nil
 	m.latestGroupKey = make(map[string]int)
 
@@ -206,11 +220,15 @@ func (m *Manager) loadMyKeyIntoRunnerLocked(b64Key string) error {
 	if m.peerPublic == nil {
 		m.peerPublic = make(map[int]string)
 	}
+	if m.ownPublic == nil {
+		m.ownPublic = make(map[int]string)
+	}
 	m.myKeyID = keyID
 	m.myRawKeyID = rawID
 	m.myKeyB64 = b64Key
 	m.myPublicB64 = pub
 	m.keyByRawID[rawID] = keyID
+	m.ownPublic[rawID] = pub
 	m.peerPublic[rawID] = pub
 	return nil
 }
@@ -366,6 +384,9 @@ func (m *Manager) InitFromLoginKeyChain(serverPubB64, encryptedKeyChainB64 strin
 		m.RegisterUnwrappedKey(k.RawKeyID, k.KeyID)
 		pub, err := m.runner.KeyGetPublic(k.KeyID)
 		if err == nil {
+			m.mu.Lock()
+			m.ownPublic[k.RawKeyID] = pub
+			m.mu.Unlock()
 			m.RegisterPeerPublicKey(k.RawKeyID, pub)
 		}
 	}
@@ -664,7 +685,7 @@ func (m *Manager) UnwrapGroupSharedKey(chatMid string, sharedKey *line.E2EEGroup
 	}
 
 	creatorRawKeyID := sharedKey.CreatorKeyID
-	creatorPubKeyB64, ok := m.peerPublic[creatorRawKeyID]
+	creatorPubKeyB64, ok := m.memberPublicLocked(memberKeyID{sharedKey.Creator, creatorRawKeyID})
 	if !ok {
 		return 0, fmt.Errorf("missing creator public key for %d", creatorRawKeyID)
 	}
@@ -805,7 +826,7 @@ func (m *Manager) DecryptGroupMessage(msg *line.Message, chatMid string) (string
 		return "", groupKeyID, fmt.Errorf("group key %d not found", groupKeyID)
 	}
 
-	chanID, err := m.ensureGroupChannel(chatMid, groupKeyID, unwrappedKeyID, senderKeyID)
+	chanID, err := m.ensureGroupChannel(chatMid, groupKeyID, unwrappedKeyID, memberKeyID{msg.From, senderKeyID})
 	if err != nil {
 		return "", groupKeyID, err
 	}
@@ -835,7 +856,7 @@ func (m *Manager) DecryptGroupMessage(msg *line.Message, chatMid string) (string
 	return pt, groupKeyID, nil
 }
 
-func (m *Manager) ensureGroupChannel(chatMid string, groupKeyID, unwrappedKeyID, senderKeyID int) (int, error) {
+func (m *Manager) ensureGroupChannel(chatMid string, groupKeyID, unwrappedKeyID int, sender memberKeyID) (int, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if err := m.syncRunnerEpochLocked(); err != nil {
@@ -843,19 +864,20 @@ func (m *Manager) ensureGroupChannel(chatMid string, groupKeyID, unwrappedKeyID,
 	}
 
 	if m.groupSessionChannels[chatMid] == nil {
-		m.groupSessionChannels[chatMid] = make(map[int]map[int]int)
+		m.groupSessionChannels[chatMid] = make(map[int]map[memberKeyID]int)
 	}
 	if m.groupSessionChannels[chatMid][groupKeyID] == nil {
-		m.groupSessionChannels[chatMid][groupKeyID] = make(map[int]int)
+		m.groupSessionChannels[chatMid][groupKeyID] = make(map[memberKeyID]int)
 	}
-	if id, ok := m.groupSessionChannels[chatMid][groupKeyID][senderKeyID]; ok {
-		m.touchGroupChannelLocked(groupChannelCacheID{chatMid: chatMid, groupKeyID: groupKeyID, senderKeyID: senderKeyID})
+	cacheID := groupChannelCacheID{chatMid: chatMid, groupKeyID: groupKeyID, sender: sender}
+	if id, ok := m.groupSessionChannels[chatMid][groupKeyID][sender]; ok {
+		m.touchGroupChannelLocked(cacheID)
 		return id, nil
 	}
 
-	senderPubB64, ok := m.peerPublic[senderKeyID]
+	senderPubB64, ok := m.memberPublicLocked(sender)
 	if !ok {
-		return 0, fmt.Errorf("missing public key for sender %d", senderKeyID)
+		return 0, fmt.Errorf("missing public key for sender %d", sender.rawKeyID)
 	}
 
 	chanID, err := m.runner.ChannelCreate(unwrappedKeyID, senderPubB64)
@@ -863,7 +885,7 @@ func (m *Manager) ensureGroupChannel(chatMid string, groupKeyID, unwrappedKeyID,
 		return 0, fmt.Errorf("failed to create group channel: %w", err)
 	}
 
-	m.putGroupChannelLocked(groupChannelCacheID{chatMid: chatMid, groupKeyID: groupKeyID, senderKeyID: senderKeyID}, chanID)
+	m.putGroupChannelLocked(cacheID, chanID)
 	return chanID, nil
 }
 
@@ -910,7 +932,8 @@ func (m *Manager) EncryptGroupMessageRawVersion(chatMid, fromMid string, version
 		return nil, fmt.Errorf("%w for group %s", ErrGroupKeyNotLoaded, chatMid)
 	}
 
-	chanID, err := m.ensureGroupChannel(chatMid, groupKeyID, unwrappedKeyID, myKeyID)
+	// Without a member ID, only our own keys can match.
+	chanID, err := m.ensureGroupChannel(chatMid, groupKeyID, unwrappedKeyID, memberKeyID{rawKeyID: myKeyID})
 	if err != nil {
 		return nil, err
 	}
@@ -944,6 +967,51 @@ func (m *Manager) EncryptGroupMessageRawVersion(chatMid, fromMid string, version
 	// [first, body, tag, senderKeyID, groupKeyID]
 	chunks := []string{toB64(first), toB64(body), toB64(tag), toB64(senderBuf), toB64(receiverBuf)}
 	return chunks, nil
+}
+
+// SetOwnMID names the account that owns the loaded keys, so group messages and
+// group keys from it can be matched to our own keys.
+func (m *Manager) SetOwnMID(mid string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.ownMID = mid
+}
+
+// memberPublicLocked returns the public key of a group message sender or group
+// key creator. Our own keys match only our own (or an unknown) sender, never a
+// member whose key ID happens to be the same.
+func (m *Manager) memberPublicLocked(id memberKeyID) (string, bool) {
+	if id.mid == "" || id.mid == m.ownMID {
+		if pub, ok := m.ownPublic[id.rawKeyID]; ok {
+			return pub, true
+		}
+	}
+	pub, ok := m.memberPublic[id]
+	return pub, ok
+}
+
+// HasMemberPublicKey reports whether group messages from this member's key can
+// be decrypted without fetching it first.
+func (m *Manager) HasMemberPublicKey(mid string, rawKeyID int) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_, ok := m.memberPublicLocked(memberKeyID{mid, rawKeyID})
+	return ok
+}
+
+// RegisterMemberPublicKey stores a group member's key. It never changes our own
+// keys or the keys that 1:1 chats look up by ID alone.
+func (m *Manager) RegisterMemberPublicKey(mid string, rawKeyID int, pubB64 string) {
+	normalized, err := gen.NormalizePeerPublicKeyB64(pubB64)
+	if err != nil || mid == "" {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.memberPublic == nil {
+		m.memberPublic = make(map[memberKeyID]string)
+	}
+	m.memberPublic[memberKeyID{mid, rawKeyID}] = normalized
 }
 
 func (m *Manager) HasPeerPublicKey(rawKeyID int) bool {
@@ -1184,19 +1252,19 @@ func (m *Manager) touchGroupChannelLocked(id groupChannelCacheID) {
 
 func (m *Manager) putGroupChannelLocked(id groupChannelCacheID, chanID int) {
 	if m.groupSessionChannels == nil {
-		m.groupSessionChannels = make(map[string]map[int]map[int]int)
+		m.groupSessionChannels = make(map[string]map[int]map[memberKeyID]int)
 	}
 	if m.groupSessionChannels[id.chatMid] == nil {
-		m.groupSessionChannels[id.chatMid] = make(map[int]map[int]int)
+		m.groupSessionChannels[id.chatMid] = make(map[int]map[memberKeyID]int)
 	}
 	if m.groupSessionChannels[id.chatMid][id.groupKeyID] == nil {
-		m.groupSessionChannels[id.chatMid][id.groupKeyID] = make(map[int]int)
+		m.groupSessionChannels[id.chatMid][id.groupKeyID] = make(map[memberKeyID]int)
 	}
-	if prev, exists := m.groupSessionChannels[id.chatMid][id.groupKeyID][id.senderKeyID]; exists {
+	if prev, exists := m.groupSessionChannels[id.chatMid][id.groupKeyID][id.sender]; exists {
 		if prev != chanID {
 			m.releaseChannelLocked(prev)
 		}
-		m.groupSessionChannels[id.chatMid][id.groupKeyID][id.senderKeyID] = chanID
+		m.groupSessionChannels[id.chatMid][id.groupKeyID][id.sender] = chanID
 		m.touchGroupChannelLocked(id)
 		return
 	}
@@ -1205,14 +1273,14 @@ func (m *Manager) putGroupChannelLocked(id groupChannelCacheID, chanID int) {
 		m.groupChannelLRU = m.groupChannelLRU[1:]
 		if chatMap := m.groupSessionChannels[evicted.chatMid]; chatMap != nil {
 			if keyMap := chatMap[evicted.groupKeyID]; keyMap != nil {
-				if evictedID, ok := keyMap[evicted.senderKeyID]; ok {
-					delete(keyMap, evicted.senderKeyID)
+				if evictedID, ok := keyMap[evicted.sender]; ok {
+					delete(keyMap, evicted.sender)
 					m.releaseChannelLocked(evictedID)
 				}
 			}
 		}
 	}
-	m.groupSessionChannels[id.chatMid][id.groupKeyID][id.senderKeyID] = chanID
+	m.groupSessionChannels[id.chatMid][id.groupKeyID][id.sender] = chanID
 	m.groupChannelLRU = append(m.groupChannelLRU, id)
 }
 

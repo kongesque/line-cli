@@ -76,11 +76,11 @@ func TestMediaDownloadTypesAndHistoricalKeys(t *testing.T) {
 					if err != nil || !bytes.Equal(data, []byte("attachment\x00\xff")) {
 						t.Fatalf("download = %q, %v", data, err)
 					}
-					wantSID, wantOID, wantMeta, wantTID := "m", "123", "", "original"
+					wantSID, wantOID, wantMeta, wantTID, wantLimit := "m", "123", "", "original", int64(MaxAttachmentBytes)
 					if encrypted {
-						wantSID, wantOID, wantMeta, wantTID = tc.sid, "object-id", "123", ""
+						wantSID, wantOID, wantMeta, wantTID, wantLimit = tc.sid, "object-id", "123", "", MaxAttachmentBytes+32
 					}
-					if api.requestSID != wantSID || api.requestOID != wantOID || api.talkMeta != wantMeta || api.options.TID != wantTID || api.options.OBSPop != "pop value" || api.options.MaxBytes != MaxAttachmentBytes+32 {
+					if api.requestSID != wantSID || api.requestOID != wantOID || api.talkMeta != wantMeta || api.options.TID != wantTID || api.options.OBSPop != "pop value" || api.options.MaxBytes != wantLimit {
 						t.Fatalf("incorrect request: sid=%s oid=%s meta=%s options=%+v", api.requestSID, api.requestOID, api.talkMeta, api.options)
 					}
 					if encrypted && crypto.decryptCalls != 1 {

@@ -261,6 +261,7 @@ reports returned IDs before decryption without message text or encrypted data.
 | `not_found` | Requested LINE ID (`--userid`) or phone number (`--phone`) matched no LINE user. |
 | `lookup_incomplete` | The 10-page lookup budget was reached before finding the target. |
 | `unsupported_content` | Requested download content is unsupported or blocked by the external public-media network safety policy. |
+| `attachment_too_large` | The attachment is over the size limit: 20 MiB for sends, `--output -`, and Album previews, or `--max-size` for other downloads. The message gives the limit and, when known, the file size. Stage `lookup` for downloads (nothing was saved) and `validation` for sends (nothing was sent). |
 | `decryption_failed` | History contains failed decryptions, or an attachment could not be decrypted/authenticated. |
 | `encryption_failed` | Message encryption/key preparation failed. |
 | `group_member_mismatch` | Group membership changed during E2EE group key registration; nothing was sent; retry `line send`. |

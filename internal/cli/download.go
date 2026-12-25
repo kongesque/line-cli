@@ -22,12 +22,13 @@ func (a *App) downloadCommand(args []string) error {
 	fs := newFlagSet("download")
 	timeout := fs.Duration("timeout", 2*time.Minute, "time limit for the whole command, e.g. 30s; 0 means none")
 	h := commandHelp{Command: "download", Usage: []string{"line download CHAT --message ID --output PATH [--preview N] [--json]", "line download CHAT --message ID --output - [--preview N] | COMMAND"},
-		About:    "Download an image, video, audio, file, or album preview thumbnail (up to\n20 MiB). Use line messages CHAT --details --json to find message IDs and\nalbum preview counts. Existing files are never overwritten. Encrypted media\nis verified before the first byte is written.",
-		Groups:   []flagGroup{{"Target", []string{"message", "preview"}}, {"Output", []string{"output", "json"}}, {"Request", []string{"timeout"}}},
-		Examples: []string{`line download "Alice" --message MESSAGE_ID --output ./photo.jpg`, `line download "Trip" --message ALBUM_ID --preview 2 --output ./thumb.jpg`, "line download CHAT_ID --message MESSAGE_ID --output - | consumer"}}
+		About:    "Download an image, video, audio, file, or album preview thumbnail (up to\n20 MiB, or --max-size with --output PATH). Use line messages CHAT --details\n--json to find message IDs and album preview counts. Existing files are never\noverwritten. Encrypted media is verified before it is saved.",
+		Groups:   []flagGroup{{"Target", []string{"message", "preview"}}, {"Output", []string{"output", "max-size", "json"}}, {"Request", []string{"timeout"}}},
+		Examples: []string{`line download "Alice" --message MESSAGE_ID --output ./photo.jpg`, `line download "Trip" --message ALBUM_ID --preview 2 --output ./thumb.jpg`, `line download "Work" --message MESSAGE_ID --output a.zip --max-size 100MiB`, "line download CHAT_ID --message MESSAGE_ID --output - | consumer"}}
 	id := fs.String("message", "", "attachment or album message ID (searched in the latest 1000 messages)")
 	preview := fs.Int("preview", 0, "1-based album thumbnail index (defaults to 1 when omitted)")
 	output := fs.String("output", "", "destination path (never overwritten), or - for binary stdout")
+	maxSize := fs.String("max-size", "", "largest file to save with --output PATH, e.g. 100MiB, up to 1GiB (default 20MiB); a large file may also need a longer --timeout")
 	jsonOutput := fs.Bool("json", false, "write JSON summary")
 	if shown, err := a.parseFlags(fs, h, args); shown || err != nil {
 		return err
@@ -42,14 +43,26 @@ func (a *App) downloadCommand(args []string) error {
 	} else if fs.NArg() != 0 {
 		return errors.New("unexpected download arguments")
 	}
-	previewSet := false
+	previewSet, maxSizeSet := false, false
 	fs.Visit(func(f *flag.Flag) {
-		if f.Name == "preview" {
+		switch f.Name {
+		case "preview":
 			previewSet = true
+		case "max-size":
+			maxSizeSet = true
 		}
 	})
 	if previewSet && *preview < 1 {
 		return errors.New("--preview must be a positive integer starting at 1")
+	}
+	var opts messaging.DownloadOptions
+	if maxSizeSet {
+		if opts.MaxBytes, err = parseDownloadSize(*maxSize); err != nil {
+			return err
+		}
+		if *output == "-" {
+			return errors.New("--max-size needs --output PATH; --output - is limited to 20 MiB")
+		}
 	}
 	if err := a.validateDownloadOutput(*output, *jsonOutput); err != nil {
 		return err
@@ -150,26 +163,29 @@ func (a *App) downloadCommand(args []string) error {
 		return err
 	}
 	ctx := a.loginContext()
-	var opts messaging.DownloadOptions
 	if previewSet {
 		p := *preview
 		opts.Preview = &p
 	}
-	data, err := c.DownloadFileWithOptions(ctx, chat, *id, opts)
-	if err != nil {
-		return err
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
 	if *output == "-" {
+		data, err := c.DownloadFileWithOptions(ctx, chat, *id, opts)
+		if err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		n, err := a.Out.Write(data)
 		if err == nil && n != len(data) {
 			err = io.ErrShortWrite
 		}
 		return err
 	}
-	if _, err = f.Write(data); err != nil {
+	size, err := c.DownloadToFile(ctx, chat, *id, f, opts)
+	if err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if err = f.Sync(); err != nil {
@@ -186,12 +202,31 @@ func (a *App) downloadCommand(args []string) error {
 	if *jsonOutput {
 		return a.json(struct {
 			Path      string `json:"path"`
-			Bytes     int    `json:"bytes"`
+			Bytes     int64  `json:"bytes"`
 			MessageID string `json:"message_id"`
-		}{*output, len(data), *id})
+		}{*output, size, *id})
 	}
-	_, err = fmt.Fprintf(a.Out, "Saved %d bytes to %s\n", len(data), terminalText(*output))
+	_, err = fmt.Fprintf(a.Out, "Saved %d bytes to %s\n", size, terminalText(*output))
 	return err
+}
+
+// parseDownloadSize reads a --max-size value: a whole number of bytes, or one
+// followed by a decimal (KB, MB, GB) or binary (KiB, MiB, GiB) unit.
+func parseDownloadSize(value string) (int64, error) {
+	invalid := errors.New("--max-size needs a whole number with an optional unit (KB, MB, GB, KiB, MiB, or GiB), such as 100MiB")
+	digits := strings.TrimRight(value, "BKMGIbkmgi")
+	scale, ok := map[string]int64{"": 1, "b": 1, "kb": 1e3, "mb": 1e6, "gb": 1e9, "kib": 1 << 10, "mib": 1 << 20, "gib": 1 << 30}[strings.ToLower(value[len(digits):])]
+	if !ok || digits == "" || strings.Trim(digits, "0123456789") != "" {
+		return 0, invalid
+	}
+	n, err := strconv.ParseInt(digits, 10, 64)
+	if err != nil || n > messaging.MaxDownloadBytes/scale {
+		return 0, errors.New("--max-size cannot be more than 1GiB")
+	}
+	if n < 1 {
+		return 0, errors.New("--max-size must be at least 1 byte")
+	}
+	return n * scale, nil
 }
 
 func (a *App) validateDownloadOutput(output string, jsonOutput bool) error {

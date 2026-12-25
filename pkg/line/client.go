@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"net/url"
@@ -926,7 +927,22 @@ func (c *Client) DownloadOBSWithSID(ctx context.Context, oid string, messageID s
 }
 
 func (c *Client) DownloadOBSWithSIDOptions(ctx context.Context, oid string, messageID string, sid string, opts OBSDownloadOptions) ([]byte, error) {
-	return c.downloadOBSWithServiceAndSIDOptions(ctx, "talk", sid, oid, messageID, opts)
+	return inMemory(func(w io.Writer) error { return c.DownloadOBSTo(ctx, w, oid, messageID, sid, opts) })
+}
+
+// DownloadOBSTo streams a talk object to w. Nothing is written before the server
+// starts sending the object, but w can hold part of it when an error is returned.
+func (c *Client) DownloadOBSTo(ctx context.Context, w io.Writer, oid, messageID, sid string, opts OBSDownloadOptions) error {
+	return c.downloadOBSWithServiceAndSIDOptions(ctx, w, "talk", sid, oid, messageID, opts)
+}
+
+// inMemory collects a streamed download and never returns a partial object.
+func inMemory(download func(io.Writer) error) ([]byte, error) {
+	var body bytes.Buffer
+	if err := download(&body); err != nil {
+		return nil, err
+	}
+	return body.Bytes(), nil
 }
 
 // DownloadOBSPublicResource downloads a public OBS resource referenced by
@@ -937,73 +953,74 @@ func (c *Client) DownloadOBSPublicResource(ctx context.Context, resourceURL stri
 	return c.DownloadOBSPublicResourceWithOptions(ctx, resourceURL, OBSDownloadOptions{})
 }
 
-// DownloadOBSPublicResourceWithOptions downloads a public OBS resource path or
-// external http(s) DOWNLOAD_URL while enforcing opts.MaxBytes and network
-// safety policies. LINE auth headers are never sent.
 func (c *Client) DownloadOBSPublicResourceWithOptions(ctx context.Context, resourceURL string, opts OBSDownloadOptions) ([]byte, error) {
+	return inMemory(func(w io.Writer) error { return c.DownloadOBSPublicResourceTo(ctx, w, resourceURL, opts) })
+}
+
+// DownloadOBSPublicResourceTo streams a public OBS resource path or external
+// http(s) DOWNLOAD_URL to w while enforcing opts.MaxBytes and network safety
+// policies. LINE auth headers are never sent. w can hold part of the resource
+// when an error is returned.
+func (c *Client) DownloadOBSPublicResourceTo(ctx context.Context, w io.Writer, resourceURL string, opts OBSDownloadOptions) error {
 	parsed, err := url.Parse(resourceURL)
 	if err != nil {
-		return nil, fmt.Errorf("%w: invalid resource URL", ErrPublicMediaBlocked)
+		return fmt.Errorf("%w: invalid resource URL", ErrPublicMediaBlocked)
+	}
+	maxBytes := opts.MaxBytes
+	if maxBytes <= 0 {
+		maxBytes = maxMediaResponseBytes
 	}
 	var (
 		resp *http.Response
 	)
 	if parsed.IsAbs() {
 		if _, _, err := validatePublicMediaURL(parsed); err != nil {
-			return nil, err
+			return err
 		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, resourceURL, nil)
 		if err != nil {
-			return nil, fmt.Errorf("failed to create public media request: %w", err)
+			return fmt.Errorf("failed to create public media request: %w", err)
 		}
 		req.Header.Set("User-Agent", UserAgent)
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return err
 		}
-		resp, err = c.publicMediaHTTPClient().Do(req)
+		resp, err = c.publicMediaHTTPClient(maxBytes).Do(req)
 		if err != nil {
-			return nil, err
+			return err
 		}
 	} else {
 		if parsed.Host != "" || !strings.HasPrefix(parsed.Path, "/") || strings.HasPrefix(resourceURL, "//") {
-			return nil, fmt.Errorf("%w: public resource must be an absolute path or http(s) URL", ErrPublicMediaBlocked)
+			return fmt.Errorf("%w: public resource must be an absolute path or http(s) URL", ErrPublicMediaBlocked)
 		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, OBSBaseURL+resourceURL, nil)
 		if err != nil {
-			return nil, fmt.Errorf("failed to create public OBS resource request: %w", err)
+			return fmt.Errorf("failed to create public OBS resource request: %w", err)
 		}
 		req.Header.Set("User-Agent", c.userAgent())
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return err
 		}
 		resp, err = doLINERequest(c.obsHTTPClient(), req)
 		if err != nil {
-			return nil, fmt.Errorf("public OBS resource request failed: %w", err)
+			return fmt.Errorf("public OBS resource request failed: %w", err)
 		}
-	}
-	maxBytes := opts.MaxBytes
-	if maxBytes <= 0 {
-		maxBytes = maxMediaResponseBytes
 	}
 	switch resp.StatusCode {
 	case http.StatusOK:
-		body, readErr := readResponseBody(resp, maxBytes)
-		if errors.Is(readErr, ErrResponseTooLarge) {
-			return nil, ErrOBSSizeLimit
+		if err := copyMediaBody(w, resp, maxBytes); err != nil {
+			return fmt.Errorf("failed to read public resource response: %w", err)
 		}
-		if readErr != nil {
-			return nil, fmt.Errorf("failed to read public resource response: %w", readErr)
-		}
-		return body, nil
+		return nil
 	case http.StatusAccepted:
 		_, _ = readResponseBody(resp, maxErrorResponseBytes)
-		return nil, ErrOBSEncodingIncomplete
+		return ErrOBSEncodingIncomplete
 	case http.StatusNotFound:
 		_, _ = readResponseBody(resp, maxErrorResponseBytes)
-		return nil, ErrOBSObjectNotFound
+		return ErrOBSObjectNotFound
 	default:
 		_, _ = readResponseBody(resp, maxErrorResponseBytes)
-		return nil, &PublicMediaStatusError{Status: resp.StatusCode}
+		return &PublicMediaStatusError{Status: resp.StatusCode}
 	}
 }
 
@@ -1011,7 +1028,9 @@ func (c *Client) DownloadOBSPublicResourceWithOptions(ctx context.Context, resou
 // and OID supplied by LINE metadata. Album post previews use service "album"
 // and SID "a".
 func (c *Client) DownloadOBSResource(ctx context.Context, service, sid, oid, messageID string) ([]byte, error) {
-	return c.downloadOBSWithServiceAndSIDOptions(ctx, service, sid, oid, messageID, OBSDownloadOptions{})
+	return inMemory(func(w io.Writer) error {
+		return c.downloadOBSWithServiceAndSIDOptions(ctx, w, service, sid, oid, messageID, OBSDownloadOptions{})
+	})
 }
 
 // DownloadAlbumPreview retrieves the thumbnail referenced by an album post
@@ -1104,9 +1123,9 @@ func isHeaderSafeToken(s string) bool {
 	return true
 }
 
-func (c *Client) downloadOBSWithServiceAndSIDOptions(ctx context.Context, service, sid, oid, messageID string, opts OBSDownloadOptions) ([]byte, error) {
+func (c *Client) downloadOBSWithServiceAndSIDOptions(ctx context.Context, w io.Writer, service, sid, oid, messageID string, opts OBSDownloadOptions) error {
 	if service == "" || sid == "" || oid == "" {
-		return nil, errors.New("OBS service, SID, and OID are required")
+		return errors.New("OBS service, SID, and OID are required")
 	}
 
 	// URL structure: https://obs.line-apps.com/r/{service}/{SID}/{OID}
@@ -1129,7 +1148,7 @@ func (c *Client) downloadOBSWithServiceAndSIDOptions(ctx context.Context, servic
 
 	obsToken, err := c.AcquireEncryptedAccessTokenContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to acquire encrypted access token: %w", err)
+		return fmt.Errorf("failed to acquire encrypted access token: %w", err)
 	}
 
 	// Chrome preflights object_info.obs before downloading media. This is
@@ -1138,27 +1157,27 @@ func (c *Client) downloadOBSWithServiceAndSIDOptions(ctx context.Context, servic
 	for attempt := 0; attempt <= obsMaxRetries; attempt++ {
 		err = c.checkOBSObjectReady(ctx, objectInfoURL, obsToken, messageID)
 		if err == nil {
-			var data []byte
-			data, err = c.downloadOBSObject(ctx, obsURL, obsToken, messageID, opts.MaxBytes)
+			// Only HTTP status errors are retried here, and those write nothing.
+			err = c.downloadOBSObject(ctx, w, obsURL, obsToken, messageID, opts.MaxBytes)
 			if err != nil && opts.TID == "original" && isOBSHTTPStatus(err, http.StatusNotFound) {
-				data, err = c.downloadOBSObject(ctx, objectInfoURL, obsToken, messageID, opts.MaxBytes)
+				err = c.downloadOBSObject(ctx, w, objectInfoURL, obsToken, messageID, opts.MaxBytes)
 			}
 			if err == nil {
-				return data, nil
+				return nil
 			}
 		}
 		if !errors.Is(err, ErrOBSEncodingIncomplete) {
-			return nil, err
+			return err
 		}
 		if attempt >= obsMaxRetries {
-			return nil, fmt.Errorf("%w after %d retries", ErrOBSEncodingIncomplete, obsMaxRetries)
+			return fmt.Errorf("%w after %d retries", ErrOBSEncodingIncomplete, obsMaxRetries)
 		}
 		if err = waitForOBSRetry(ctx); err != nil {
-			return nil, err
+			return err
 		}
 	}
 
-	return nil, fmt.Errorf("%w after %d retries", ErrOBSEncodingIncomplete, obsMaxRetries)
+	return fmt.Errorf("%w after %d retries", ErrOBSEncodingIncomplete, obsMaxRetries)
 }
 
 type obsObjectInfo struct {
@@ -1223,37 +1242,33 @@ func isOBSHTTPStatus(err error, status int) bool {
 	return errors.As(err, &statusErr) && statusErr.status == status
 }
 
-func (c *Client) downloadOBSObject(ctx context.Context, obsURL, obsToken, messageID string, maxBytes int64) ([]byte, error) {
+func (c *Client) downloadOBSObject(ctx context.Context, w io.Writer, obsURL, obsToken, messageID string, maxBytes int64) error {
 	req, err := c.newOBSDownloadRequest(ctx, obsURL, obsToken, messageID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create OBS download request: %w", err)
+		return fmt.Errorf("failed to create OBS download request: %w", err)
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return err
 	}
 	resp, err := doLINERequest(c.obsHTTPClient(), req)
 	if err != nil {
-		return nil, fmt.Errorf("OBS download request failed: %w", err)
+		return fmt.Errorf("OBS download request failed: %w", err)
 	}
 	switch resp.StatusCode {
 	case http.StatusOK:
 		if maxBytes == 0 {
 			maxBytes = maxMediaResponseBytes
 		}
-		body, readErr := readResponseBody(resp, maxBytes)
-		if errors.Is(readErr, ErrResponseTooLarge) {
-			return nil, ErrOBSSizeLimit
+		if err := copyMediaBody(w, resp, maxBytes); err != nil {
+			return fmt.Errorf("failed to read OBS response body: %w", err)
 		}
-		if readErr != nil {
-			return nil, fmt.Errorf("failed to read OBS response body: %w", readErr)
-		}
-		return body, nil
+		return nil
 	case http.StatusAccepted:
 		_, _ = readResponseBody(resp, maxOBSMetadataBytes)
-		return nil, ErrOBSEncodingIncomplete
+		return ErrOBSEncodingIncomplete
 	default:
 		body, _ := readResponseBody(resp, maxOBSMetadataBytes)
-		return nil, &obsHTTPStatusError{status: resp.StatusCode, body: string(body)}
+		return &obsHTTPStatusError{status: resp.StatusCode, body: string(body)}
 	}
 }
 

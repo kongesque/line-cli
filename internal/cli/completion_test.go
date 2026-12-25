@@ -223,7 +223,7 @@ func TestZshCompletionBehavior(t *testing.T) {
 		{[]string{"line", "--error-format", "json", "auth", ""}, "status migrate"},
 		{[]string{"line", "invites", "reject", "--"}, "--timeout --json --help"},
 		{[]string{"line", "contacts", "unblock", "--"}, "--timeout --json --help"},
-		{[]string{"line", "download", "c1234", "--"}, "--timeout --message --preview --output --json --help"},
+		{[]string{"line", "download", "c1234", "--"}, "--timeout --message --preview --output --max-size --json --help"},
 		{[]string{"line", "react", "x", "--reaction", ""}, "like love laugh surprise sad angry"},
 	} {
 		var script strings.Builder

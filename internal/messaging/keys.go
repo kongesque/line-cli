@@ -103,15 +103,38 @@ func (c *Client) peerByID(ctx context.Context, mid string, id int) error {
 	if c.crypto.IsMyKey(id) || c.crypto.HasPeerPublicKey(id) {
 		return nil
 	}
-	var key *line.E2EEPublicKey
-	if err := c.doKeyFetchWithRetry(ctx, func(api session.API) (err error) { key, err = api.GetE2EEPublicKeyContext(ctx, mid, 1, id); return }); err != nil {
-		return fmt.Errorf("required peer device key could not be retrieved: %w", err)
-	}
-	if err := validatePeer(key, id); err != nil {
+	key, err := c.fetchPeerKey(ctx, mid, id)
+	if err != nil {
 		return err
 	}
 	c.crypto.RegisterPeerPublicKey(id, key.PublicKey)
 	return nil
+}
+
+// memberByID loads the key of a group message sender or group key creator.
+// Members can share a raw key ID with each other or with us, so a cached key
+// counts only for the member it was fetched for.
+func (c *Client) memberByID(ctx context.Context, mid string, id int) error {
+	if c.crypto.HasMemberPublicKey(mid, id) {
+		return nil
+	}
+	key, err := c.fetchPeerKey(ctx, mid, id)
+	if err != nil {
+		return err
+	}
+	c.crypto.RegisterMemberPublicKey(mid, id, key.PublicKey)
+	return nil
+}
+
+func (c *Client) fetchPeerKey(ctx context.Context, mid string, id int) (*line.E2EEPublicKey, error) {
+	var key *line.E2EEPublicKey
+	if err := c.doKeyFetchWithRetry(ctx, func(api session.API) (err error) { key, err = api.GetE2EEPublicKeyContext(ctx, mid, 1, id); return }); err != nil {
+		return nil, fmt.Errorf("required peer device key could not be retrieved: %w", err)
+	}
+	if err := validatePeer(key, id); err != nil {
+		return nil, err
+	}
+	return key, nil
 }
 
 // Historical reads never create/replace a group key. A sender may register a
@@ -156,7 +179,7 @@ func (c *Client) groupKey(ctx context.Context, chat string, id int) error {
 	if id == 0 && version != 1 && version != 2 {
 		return errors.New("unsupported negotiated group encryption version; nothing was sent")
 	}
-	if err := c.peerByID(ctx, key.Creator, key.CreatorKeyID); err != nil {
+	if err := c.memberByID(ctx, key.Creator, key.CreatorKeyID); err != nil {
 		return err
 	}
 	if _, err := c.crypto.UnwrapGroupSharedKey(chat, key); err != nil {

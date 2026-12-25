@@ -206,7 +206,7 @@ Letter Sealing 則進一步保護訊息內容，連 LINE 的伺服器也讀不�
   詳見[LINE 2025 年加密報告（英文）](https://www.lycorp.co.jp/en/privacy-security/security/transparency/encryption-report/2025/)。
 - 每頁最多 100 則訊息。使用 `--page --json` 與游標可讀取仍可取得的較舊歷史，
   但不保證完整歷史。讀取不會傳送已讀回條（請用 `line read`）；部分較舊的加密訊息可能無法讀取。
-- 檔案傳送與媒體下載上限為 20 MiB。`--file` 保留原始位元組，並顯示為一般檔案。
+- 檔案傳送上限為 20 MiB；媒體下載預設上限也是 20 MiB，可用 `--max-size` 提高（最高 1 GiB）。`--file` 保留原始位元組，並顯示為一般檔案。
   原生圖片的加密傳送目前已停用；非 E2EE 圖片需要 LINE 明確回報支援。
   原生影音與貼圖也無法傳送。下載外部媒體 URL 時，一律啟用公開網路的 SSRF 防護與檔案大小限制，也不會附上 LINE 驗證資訊。
 - LINE CLI 使用 LINE 的非官方用戶端協定（LEGY，或在 2027 年 1 月 26 日前使用 LINE for Chrome），

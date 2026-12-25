@@ -80,6 +80,7 @@ func TestGoManagerLoginAndMessaging(t *testing.T) {
 	const chat = "c00000000000000000000000000000000"
 	_, aliceKeys, alicePub := goAccount(t, 1001)
 	bob, bobKeys, bobPub := goAccount(t, 2002)
+	bob.SetOwnMID(bobMid)
 	for _, k := range aliceKeys {
 		if !gen.IsGoExportedKey(k) {
 			t.Fatal("exported key is not in the LEGY format")
@@ -94,6 +95,7 @@ func TestGoManagerLoginAndMessaging(t *testing.T) {
 	if _, ok := alice.runner.(*gen.GoRunner); !ok {
 		t.Fatal("LEGY keys did not select the pure-Go runtime")
 	}
+	alice.SetOwnMID(aliceMid)
 	if err := alice.LoadMyKeyFromExportedMap(aliceKeys); err != nil {
 		t.Fatal(err)
 	}
@@ -122,13 +124,13 @@ func TestGoManagerLoginAndMessaging(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	alice.RegisterPeerPublicKey(2002, bobPub)
+	bob.RegisterMemberPublicKey(aliceMid, 1001, alicePub)
 	share := func(m *Manager, receiverPub string, receiverKey int) {
 		wrapped, err := alice.WrapGroupKeyForMember(receiverPub, group)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := m.UnwrapGroupSharedKey(chat, &line.E2EEGroupSharedKey{GroupKeyID: 7, CreatorKeyID: 1001, ReceiverKeyID: receiverKey, EncryptedSharedKey: wrapped}); err != nil {
+		if _, err := m.UnwrapGroupSharedKey(chat, &line.E2EEGroupSharedKey{GroupKeyID: 7, Creator: aliceMid, CreatorKeyID: 1001, ReceiverKeyID: receiverKey, EncryptedSharedKey: wrapped}); err != nil {
 			t.Fatal(err)
 		}
 	}

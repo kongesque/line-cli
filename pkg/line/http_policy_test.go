@@ -43,7 +43,7 @@ func TestAuthenticatedRequestsRejectRedirects(t *testing.T) {
 				case "rpc":
 					_, _ = c.callRPCContext(context.Background(), "TalkService", "sendMessage", 1, map[string]string{"text": "synthetic"})
 				case "obs":
-					_, _ = c.downloadOBSObject(context.Background(), OBSBaseURL+"/r/talk/m/synthetic", "synthetic-obs-token", "123", 1024)
+					_ = c.downloadOBSObject(context.Background(), io.Discard, OBSBaseURL+"/r/talk/m/synthetic", "synthetic-obs-token", "123", 1024)
 				case "sse":
 					old := sseHTTPClient
 					t.Cleanup(func() { sseHTTPClient = old })

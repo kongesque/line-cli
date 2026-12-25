@@ -58,7 +58,8 @@ metadata is not a substitute for successful decryption.
 2. HKDF-SHA256 with empty salt and info `FileEncryption` yields 76 bytes:
    AES key `[0:32]`, HMAC key `[32:64]`, and nonce `[64:76]`.
 3. AES-256-CTR uses the 12-byte nonce followed by four zero bytes. Chrome uses
-   a 32-bit counter; the CLI's 20 MiB bound stays far below counter wrap.
+   a 32-bit counter, which wraps at 64 GiB; the CLI's 1 GiB maximum stays far
+   below that.
 4. The final 32 object bytes are the HMAC-SHA256 tag. Authenticate before
    decrypting or exposing plaintext.
 5. **Images, audio, and files:** HMAC over the ciphertext body.
@@ -88,16 +89,19 @@ URLs through an SSRF-hardened `publicMediaTransport` (adapted from
 `beeper/line#286`): it blocks loopback, private, link-local, CGNAT,
 documentation, reserved, and NAT64-mapped private IPv4/IPv6 addresses, pins
 validated resolved IPs with TLS SNI `ServerName`, rejects non-standard ports,
-userinfo, and URL fragments, caps redirects at 3, enforces the 20 MiB response
+userinfo, and URL fragments, caps redirects at 3, enforces the download size
 limit, strips LINE authentication/session headers, and runs outside
 `Manager.DoContext` so external errors can never trigger LINE token refresh or
 session invalidation. Encrypted messages carrying a `DOWNLOAD_URL` are rejected
 with `unsupported_content` rather than downgraded.
 
 Downloads use shared selected-chat lookup bounded to 10 pages, at most 1000
-returned records, and 30 seconds; see [history](history.md). Plaintext downloads
-remain limited to 20 MiB. Full verified bytes are buffered before publication to a
-file or stdout. No live capture was needed to resolve these code paths; live
+returned records, and 30 seconds; see [history](history.md). Downloads are
+limited to 20 MiB of plaintext unless `--max-size` raises that, up to 1 GiB, for
+`--output PATH`. Stdout downloads buffer the full verified bytes before writing.
+File downloads stream the object to a temporary file in the destination
+directory, authenticate the whole ciphertext, decrypt it to a second temporary
+file, sync it, and only then create `PATH`. No live capture was needed to resolve these code paths; live
 interoperability has not been claimed.
 
 ## Outgoing generic-file confidentiality

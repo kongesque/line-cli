@@ -215,8 +215,9 @@ See [sending and encryption](https://kongesque.github.io/line-cli/guides/send/) 
   for older available history; full history is not guaranteed. Reading never
   sends read receipts; use `line read`. Some older encrypted messages may be
   unavailable.
-- File sending and media downloads are limited to 20 MiB. `--file` preserves
-  original bytes and appears as an ordinary file. Encrypted native image sending
+- File sending is limited to 20 MiB, and so are media downloads unless you raise
+  the limit with `--max-size` (up to 1 GiB). `--file` preserves original bytes
+  and appears as an ordinary file. Encrypted native image sending
   is disabled; non-E2EE images require explicit LINE capability. Native
   audio/video and sticker sends are unsupported. External media URL downloads
   enforce public-network SSRF and size limits without sending LINE credentials.

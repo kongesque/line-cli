@@ -53,8 +53,10 @@ it fails with `invalid_session` rather than destructively rotating the group key
 The [send policy](#send-policy-and-attachment-changes) below defines automatic
 non-E2EE delivery, strict mode, and separate file/image capability checks.
 
-History resolves the sender/receiver key IDs in each encrypted message. It does
-not mark messages read or register group keys. Missing historical device keys can
+History resolves the sender/receiver key IDs in each encrypted message. Key IDs
+aren't unique across accounts, so group messages and group keys look up a public
+key by member and key ID, and use this account's own keys only for its own
+messages. History does not mark messages read or register group keys. Missing historical device keys can
 leave an individual message unreadable.
 
 Generic file attachments use the `emf` OBS service when encrypted and the `m`
@@ -141,7 +143,7 @@ such as official-account or CDN media) use a dedicated SSRF-hardened
 documentation, reserved, and NAT64-mapped private IPv4/IPv6 ranges (failing
 closed if any resolved IP is non-public), pins validated public IPs with TLS
 SNI `ServerName`, rejects non-standard ports, userinfo, and URL fragments, caps
-redirects at 3, enforces the 20 MiB download budget, and strips all LINE
+redirects at 3, enforces the download size limit, and strips all LINE
 authentication/cookie headers. External downloads execute outside
 `Manager.DoContext` and return dedicated `PublicMediaStatusError` values so
 third-party HTTP 401/403 or spoofed transport errors can never trigger LINE
@@ -150,6 +152,11 @@ token refresh or session invalidation.
 Network response budgets apply after transport decompression: RPC/login/page
 metadata 16 MiB (QR retains its stricter 1 MiB), OBS metadata/upload replies
 64 KiB, HTTP error bodies 4 KiB, default media 20 MiB plus the authentication tag.
+`line download --max-size` raises the media budget to at most 1 GiB, only for
+`--output PATH`. Those downloads stream to private temporary files in the
+destination directory. The CLI checks the authentication tag over the whole
+ciphertext before it decrypts anything, and `PATH` appears only after the
+plaintext is complete and synced; a failure removes the temporary files.
 SSE allows 1 MiB per line, 4 MiB and 4096 lines per event, including comments and
 event names. Oversized events never reach delivery/checkpoint callbacks.
 Synthetic maximum-count history pages fit the RPC budget; live server maximum

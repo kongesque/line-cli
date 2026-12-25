@@ -47,7 +47,8 @@ func TestGroupEncryptionV1RoundTrip(t *testing.T) {
 	const chat = "c00000000000000000000000000000000"
 	const from = "u11111111111111111111111111111111"
 	m.myKeyID, m.myRawKeyID = sender, 11
-	m.peerPublic[11] = public
+	m.SetOwnMID(from)
+	m.ownPublic[11] = public
 	m.groupKeys[chat] = map[int]int{33: group}
 	m.latestGroupKey[chat] = 33
 	chunks, err := m.EncryptGroupMessageVersion(chat, from, 1, "synthetic")
@@ -79,7 +80,7 @@ func TestGroupEncryptionV1RoundTrip(t *testing.T) {
 	}
 	// Force a V2 runner failure after channel preparation. Preserve that error;
 	// the former fallback replaced it with a "V1 encrypt failed" error.
-	m.groupSessionChannels[chat][33][11] = -1
+	m.groupSessionChannels[chat][33][memberKeyID{rawKeyID: 11}] = -1
 	if chunks, err := m.EncryptGroupMessageVersion(chat, from, 2, "synthetic"); err == nil || err.Error() != "unknown channel: -1" || chunks != nil {
 		t.Fatalf("V2 failure fell back or returned chunks: %v", err)
 	}
@@ -87,11 +88,12 @@ func TestGroupEncryptionV1RoundTrip(t *testing.T) {
 
 func TestUnwrapGroupSharedKeyReturnsMissingOwnPrivateKey(t *testing.T) {
 	manager := &Manager{
-		peerPublic: map[int]string{1234: "creator-public-key"},
-		keyByRawID: map[int]int{},
+		memberPublic: map[memberKeyID]string{{"u-creator", 1234}: "creator-public-key"},
+		keyByRawID:   map[int]int{},
 	}
 
 	_, err := manager.UnwrapGroupSharedKey("c-group", &line.E2EEGroupSharedKey{
+		Creator:       "u-creator",
 		CreatorKeyID:  1234,
 		ReceiverKeyID: 5625926,
 	})
@@ -163,7 +165,7 @@ func TestManagerLRUBoundsPeerAndGroupCaches(t *testing.T) {
 	m := &Manager{
 		channelByPair:        make(map[string]int),
 		groupKeys:            make(map[string]map[int]int),
-		groupSessionChannels: make(map[string]map[int]map[int]int),
+		groupSessionChannels: make(map[string]map[int]map[memberKeyID]int),
 		latestGroupKey:       make(map[string]int),
 	}
 	for i := 0; i < maxCachedPeerChannels+10; i++ {
@@ -179,7 +181,7 @@ func TestManagerLRUBoundsPeerAndGroupCaches(t *testing.T) {
 		t.Fatalf("group key cache unbounded: lru=%d", len(m.groupKeyLRU))
 	}
 	for i := 0; i < maxCachedGroupChannels+10; i++ {
-		m.putGroupChannelLocked(groupChannelCacheID{chatMid: "c-1", groupKeyID: 1, senderKeyID: i}, i+1)
+		m.putGroupChannelLocked(groupChannelCacheID{chatMid: "c-1", groupKeyID: 1, sender: memberKeyID{"u-member", i}}, i+1)
 	}
 	if len(m.groupChannelLRU) != maxCachedGroupChannels {
 		t.Fatalf("group channel cache unbounded: lru=%d", len(m.groupChannelLRU))
@@ -189,7 +191,7 @@ func TestManagerLRUBoundsPeerAndGroupCaches(t *testing.T) {
 func TestPutGroupKeyEvictingSameChatDoesNotPanic(t *testing.T) {
 	m := &Manager{
 		groupKeys:            make(map[string]map[int]int),
-		groupSessionChannels: make(map[string]map[int]map[int]int),
+		groupSessionChannels: make(map[string]map[int]map[memberKeyID]int),
 		latestGroupKey:       make(map[string]int),
 	}
 	// Fill cache to capacity with c-0 as the oldest entry (only 1 key for c-0).
@@ -234,7 +236,7 @@ func TestManagerInvalidatesCachedHandlesAfterRunnerReset(t *testing.T) {
 	m.putGroupKeyLocked("c-group", 33, 500)
 	m.latestGroupKey["c-group"] = 33
 	m.putPeerChannelLocked("11|22", 600)
-	m.putGroupChannelLocked(groupChannelCacheID{chatMid: "c-group", groupKeyID: 33, senderKeyID: 11}, 700)
+	m.putGroupChannelLocked(groupChannelCacheID{chatMid: "c-group", groupKeyID: 33, sender: memberKeyID{rawKeyID: 11}}, 700)
 
 	if !m.HasGroupKey("c-group", 33) {
 		t.Fatal("expected group key resident before runtime reset")
