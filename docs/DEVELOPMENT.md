@@ -46,6 +46,11 @@ headings, anchors, or links:
 cd site && go test ./... && STRICT=1 ./build.sh
 ```
 
+The English README and CLI guide are the source for translations. Contributors may
+update only the English docs; the maintainer updates the other languages before a
+release. Translate explanations naturally, but keep commands, options, JSON
+fields, limits, and anchors in sync.
+
 Translations must keep the same `##`/`###` heading structure as `CLI.md`; the site
 splits pages by heading position. If a commit edits a translation without
 retranslating it (for example, renaming headings), end the message with the
