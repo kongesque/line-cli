@@ -46,10 +46,10 @@ headings, anchors, or links:
 cd site && go test ./... && STRICT=1 ./build.sh
 ```
 
-Docs are optional for contributors. Before a release, the maintainer adds any
-missing English docs, changelog entries, and translations. The English README and
-CLI guide are the source for translations: translate explanations naturally, but
-keep commands, options, JSON fields, limits, and anchors in sync.
+The English README and CLI guide are the source for translations. Contributors may
+update only the English docs; the maintainer updates the other languages before a
+release. Translate explanations naturally, but keep commands, options, JSON
+fields, limits, and anchors in sync.
 
 Translations must keep the same `##`/`###` heading structure as `CLI.md`; the site
 splits pages by heading position. If a commit edits a translation without

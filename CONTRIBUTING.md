@@ -55,9 +55,10 @@ I can't merge a change that breaks one of these:
 
 - Keep it to one change. Say what it does and why, and link the issue.
 - For a bug fix, add a test that fails without it.
-- Docs, translations, and the changelog are optional. Just say what users will
-  notice, and I'll write what's missing. If the docs check fails, I'll sort that
-  out too.
+- If users will notice the change, update the English docs and add a line under
+  "Unreleased" in the [changelog](CHANGELOG.md).
+- Translations are optional. I'll update the other languages if you don't. If
+  the docs check fails because you added a heading, I'll sort that out too.
 - Say what you tested and what you couldn't.
 - You don't have to test on real LINE. If you do, use your own account and only
   message people who agreed to it.
