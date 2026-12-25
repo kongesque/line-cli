@@ -16,7 +16,7 @@ Found a security problem? Please don't open an issue.
 
 ## Before you write code
 
-- **Small fix, docs, or a typo:** just send a pull request.
+- **Small fix, docs, translations, or a typo:** just send a pull request.
 - **New feature, or a change to sign-in, encryption, or sending:** open an issue
   first, so you don't spend time on something I can't merge.
 - **Working on an open issue:** leave a comment, so two people don't do the same
