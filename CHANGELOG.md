@@ -27,6 +27,10 @@ and the documentation at your installed version's tag.
 - Encrypted group messages no longer fail to decrypt when two members' Letter
   Sealing keys have the same key ID, or when a member's key ID matches one of
   your own. Previously, only one of those members' messages could be read.
+- QR login over LEGY no longer fails with `local setup failed` when LINE's login
+  keychain lists the same key twice. The repeated entry is skipped. Login still
+  fails if one key ID comes with two different keys.
+  ([#58](https://github.com/kongesque/line-cli/issues/58))
 
 ## [0.9.0] - 2026-12-15
 
