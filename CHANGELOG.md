@@ -4,6 +4,16 @@ User-visible changes are recorded here. Development-branch documentation may
 describe options that are not yet in the latest release; use `line version`
 and the documentation at your installed version's tag.
 
+## [0.9.2] - Unreleased
+
+### Added
+
+- `line send CHAT --image PATH` works in end-to-end encrypted chats. The same
+  encrypted JPEG is uploaded as the full image and as its preview, so the upload
+  is twice the size of the JPEG. The error code `encrypted_image_unavailable` is
+  no longer returned.
+  ([#55](https://github.com/kongesque/line-cli/issues/55))
+
 ## [Unreleased]
 
 ### Added

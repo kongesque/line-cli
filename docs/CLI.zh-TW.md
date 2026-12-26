@@ -642,22 +642,26 @@ line send CHAT_ID --file ./report.pdf --require-e2ee --json
 
 #### 原生圖片
 
-目前已停用加密的 `--image` 傳送，因為現行的完整圖片與預覽格式會重複使用同一個加密串流。
-這類傳送會在任何上傳、群組金鑰註冊或訊息建立之前停止，也不會自動改走非 E2EE 傳送來繞過此限制。
-請改用 `--file` 將原始圖片當作檔案傳送，但仍須通過上述檔案檢查。
-
-LINE 明確支援非 E2EE 圖片時，就可以傳送圖片。傳輸受 HTTPS/TLS 保護，但 LINE 可以讀取圖片：
+`--image` 傳送的圖片會直接顯示在聊天室中：
 
 ```sh
 line send CHAT_ID --image ./screenshot.png --json
 ```
+
+在 LINE 回報支援加密圖片的聊天室中，圖片會以 Letter Sealing 傳送。同一份加密後的 JPEG 會上傳兩次，
+分別作為完整圖片與預覽，因為另外加密較小的預覽會重複使用圖片的加密串流。因此上傳量是 JPEG 的兩倍。
+若這類聊天室沒有可用的 Letter Sealing 金鑰，傳送會以 `encryption_required` 停止，不會改走 HTTPS/TLS。
+
+若 LINE 明確回報該聊天室只支援非 E2EE 圖片，傳輸受 HTTPS/TLS 保護，但 LINE 可以讀取圖片。
+加上 `--require-e2ee` 即可阻擋這種傳送。
 
 `--image` 接受真正的 JPEG 或靜態 PNG 資料，上限為 20 MiB、解碼後 4,000 萬像素，
 且每邊不超過 16384 像素。開啟工作階段前，CLI 會先套用 EXIF 方向、移除中繼資料，並以白色填滿透明區域，
 再轉成品質 60 的 JPEG，同時維持長寬比，總像素不超過 1280×1280。
 
 不支援 GIF、動態 PNG、BMP、WebP、原生音訊與影片，以及圖片回覆。圖片不能與文字、stdin、
-檔案或提及併用。原生圖片傳送尚未在實際的 LINE 環境中驗證；請見
+檔案或提及併用。加密圖片已在一個實際的 LINE 一對一聊天室中驗證，
+並直接顯示在傳送者手機的聊天室中。接收者的手機與加密群組聊天室尚未確認；請見
 [協定證據](protocol/endpoints/image-send.md)。
 
 <a id="download-or-change-a-message"></a>
@@ -1331,8 +1335,7 @@ line-cli 將更新權杖的時間（`refresh_due`）。在 LEGY 上，`next_acce
 | 症狀 | 下一步檢查 |
 | --- | --- |
 | 說明文件中的選項無法辨識 | 執行 `line version` 與 `line COMMAND --help`，並與該發行標籤的說明文件比對。用 `line update --check` 檢查更新。`PATH` 上有多個 `line` 副本時，`line doctor` 會發出警告。 |
-| `encryption_required` | LINE 回報不支援 E2EE，且 `--require-e2ee` 阻擋了傳送。移除此選項即可透過 HTTPS/TLS 傳送；LINE 可以讀取該內容。 |
-| `encrypted_image_unavailable` | 加密的原生圖片已停用。可嘗試用 `--file` 傳送原始位元組；檔案檢查仍然適用。 |
+| `encryption_required` | LINE 回報不支援 E2EE，且 `--require-e2ee` 阻擋了傳送。移除此選項即可透過 HTTPS/TLS 傳送；LINE 可以讀取該內容。使用 `--image` 時，若 LINE 要求加密圖片，卻回報沒有 Letter Sealing 金鑰，移除此選項也無法傳送圖片。 |
 | 登入或 SSH 服務無法存取儲存 | 以相同的使用者與環境執行 `line auth status --check --json`。請依照[診斷服務](#diagnose-a-service)處理；不要為了排除錯誤而刪除工作階段檔案。 |
 | 傳送失敗，或最近的歷史紀錄中找不到該訊息 | 重複操作前請先到 LINE 確認。使用[結構化錯誤](#structured-errors)區分已確認的操作與結果不明的操作。最近的歷史紀錄中沒有，不代表訊息未送達。 |
 | 歷史紀錄頁面較短或部分無法讀取 | 除非 `exhausted` 為 true，否則請用該頁的游標繼續。檢查每則訊息的狀態與結束代碼；較舊的金鑰或歷史紀錄可能已無法取得。 |
@@ -1439,9 +1442,8 @@ go build -trimpath -o .\bin\line.exe ./cmd/line
 - QR 登入需要可用的 Letter Sealing 金鑰。
 - 歷史紀錄每頁最多 100 則訊息；若要讀取仍可取得的較舊紀錄，請使用 `--page --json` 與其游標。
   操作與回覆的訊息查詢會在滿 10 頁或超過 30 秒後停止。
-- 傳送檔案需要 LINE 回報支援媒體；非 E2EE 傳送使用 HTTPS/TLS。加密的原生圖片已停用，
-  非 E2EE 的 JPEG 與 PNG 圖片則需要 LINE 明確支援。無法傳送原生音訊與影片、動態圖片、
-  圖片回覆與貼圖。
+- 傳送檔案需要 LINE 回報支援媒體；非 E2EE 傳送使用 HTTPS/TLS。
+  無法傳送原生音訊與影片、動態圖片、圖片回覆與貼圖。
 - 下載支援最大 20 MiB 的圖片、影片、音訊與檔案；搭配 `--max-size` 與 `--output PATH` 時最大為
   1 GiB。外部媒體 URL 僅限非加密訊息可下載。
 - 讀取不會傳送已讀回條；請使用 `line read`。

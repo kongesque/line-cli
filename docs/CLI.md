@@ -665,18 +665,22 @@ transfer.
 
 #### Native images
 
-Encrypted `--image` sends are turned off, because the current full-image and
-preview format reuses an encryption stream. Such a send stops before any upload,
-group-key registration, or message creation, and automatic non-E2EE delivery
-doesn't get around it. Use `--file` to send the original image as a file,
-subject to the file checks above.
-
-When LINE explicitly supports non-E2EE images, you can send one. HTTPS/TLS
-protects the transfer, but LINE can read the image:
+`--image` sends a picture that appears inline in the chat:
 
 ```sh
 line send CHAT_ID --image ./screenshot.png --json
 ```
+
+In a chat where LINE reports support for encrypted images, the image is sent
+with Letter Sealing. The same encrypted JPEG is uploaded twice, as the full
+image and as its preview, because encrypting a separate, smaller preview would
+reuse the image's encryption stream. The upload is therefore twice the size of
+the JPEG. If no Letter Sealing key is available in such a chat, the send stops
+with `encryption_required` instead of using HTTPS/TLS.
+
+When LINE explicitly supports only non-E2EE images in the chat, HTTPS/TLS
+protects the transfer, but LINE can read the image. Add `--require-e2ee` to
+block that.
 
 `--image` accepts real JPEG or still PNG data up to 20 MiB, 40 million decoded
 pixels, and 16384 pixels per side. Before the session is opened, the CLI applies
@@ -686,7 +690,9 @@ converts the image to JPEG at quality 60, keeping the aspect ratio within
 
 GIF, animated PNG, BMP, WebP, native audio and video, and image replies are not
 supported. Images can't be combined with text, stdin, files, or mentions.
-Native-image sends haven't been verified against live LINE yet; see the
+An encrypted image has been verified live in one 1:1 chat, where it appeared
+inline on the sender's phone. The recipient's phone and encrypted group chats
+haven't been checked; see the
 [protocol evidence](protocol/endpoints/image-send.md).
 
 <a id="download-or-change-a-message"></a>
@@ -1413,8 +1419,7 @@ so you can paste it into a GitHub issue.
 | Symptom | What to check next |
 | --- | --- |
 | A documented option is unknown | Run `line version` and `line COMMAND --help`, and compare with the docs at that release tag. Check for updates with `line update --check`. `line doctor` warns when several `line` copies are on `PATH`. |
-| `encryption_required` | LINE reports no E2EE support and `--require-e2ee` blocked the send. Leave it out to send over HTTPS/TLS; LINE can read that content. |
-| `encrypted_image_unavailable` | Encrypted native images are turned off. Try `--file` to send the original bytes; file checks still apply. |
+| `encryption_required` | LINE reports no E2EE support and `--require-e2ee` blocked the send. Leave it out to send over HTTPS/TLS; LINE can read that content. Leaving it out does not help with `--image` when LINE expects an encrypted image but reports no Letter Sealing key; the image is not sent. |
 | Login or an SSH service can't access storage | Run `line auth status --check --json` as the same user and environment. Follow [Diagnose a service](#diagnose-a-service); don't delete session files to get past the error. |
 | A send failed or is missing from recent history | Check LINE before repeating it. Use [structured errors](#structured-errors) to tell a confirmed action from an unknown outcome. Recent history doesn't prove the message wasn't delivered. |
 | A history page is short or partly unreadable | Continue with its cursor unless `exhausted` is true. Check each message's status and the exit code; older keys or history may be unavailable. |
@@ -1523,8 +1528,7 @@ and fake APIs; live LINE tests need explicit authorization.
   for older history that is still available. Lookups for actions and replies
   stop after 10 pages or 30 seconds.
 - Files need LINE to report media support; non-E2EE delivery uses HTTPS/TLS.
-  Encrypted native images are turned off, and non-E2EE JPEG and PNG images need
-  explicit support from LINE. Native audio and video, animated images, image
+  Native audio and video, animated images, image
   replies, and stickers can't be sent.
 - Downloads support images, video, audio, and files up to 20 MiB, or up to
   1 GiB with `--max-size` and `--output PATH`. External media URLs are
