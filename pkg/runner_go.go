@@ -270,7 +270,7 @@ func (r *GoRunner) LoginUnwrapKeyChain(serverPubB64, encryptedKeyChainB64 string
 	if len(entries) == 0 {
 		return nil, errors.New("login keychain is empty")
 	}
-	seen := make(map[int]bool, len(entries))
+	seen := make(map[int][]byte, len(entries))
 	keys := make([]UnwrappedKey, 0, len(entries))
 	for i, item := range entries {
 		st, ok := item.(thrift.Struct)
@@ -278,13 +278,21 @@ func (r *GoRunner) LoginUnwrapKeyChain(serverPubB64, encryptedKeyChainB64 string
 			return nil, fmt.Errorf("keychain entry %d is malformed", i)
 		}
 		k := &goKey{version: int(st.I32(1)), rawKeyID: int(st.I32(2)), pubKey: bytes.Clone(st.Bytes(4)), privKey: bytes.Clone(st.Bytes(5))}
-		if k.rawKeyID <= 0 || seen[k.rawKeyID] || len(k.privKey) != 32 || len(k.pubKey) != 32 {
+		if k.rawKeyID <= 0 || len(k.privKey) != 32 || len(k.pubKey) != 32 {
 			return nil, fmt.Errorf("keychain entry %d is malformed", i)
 		}
-		seen[k.rawKeyID] = true
 		if derived, err := ltsm.PublicKeyFromPrivate(k.privKey); err != nil || !bytes.Equal(derived, k.pubKey) {
 			return nil, fmt.Errorf("keychain entry %d key pair mismatch", i)
 		}
+		// LINE can list one key more than once. The pair is verified above, so an
+		// equal public key means an equivalent private key: keep the first entry.
+		if pub, dup := seen[k.rawKeyID]; dup {
+			if !bytes.Equal(pub, k.pubKey) {
+				return nil, fmt.Errorf("keychain entry %d reuses a key ID for another key", i)
+			}
+			continue
+		}
+		seen[k.rawKeyID] = k.pubKey
 		keys = append(keys, UnwrappedKey{KeyID: r.putKey(k), Exported: encodeExportedKey(k), Version: k.version, RawKeyID: k.rawKeyID})
 	}
 	return keys, nil
