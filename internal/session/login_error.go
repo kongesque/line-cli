@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	gen "github.com/kongesque/line-cli/pkg"
 	"github.com/kongesque/line-cli/pkg/line"
 )
 
@@ -64,7 +65,13 @@ func (e *LoginError) Error() string {
 				" Retrying QR login can replace it again. If this account has an email and password, use line login --email you@example.com." +
 				" Diagnostic: qrCodeLoginV2 metadata (" + metadata.Diagnostic() + ")."
 		}
-		return "LINE approved login, but local setup failed. The new session was not saved." + displaced
+		message := "LINE approved login, but local setup failed. The new session was not saved." + displaced
+		var keychain *gen.KeyChainError
+		if errors.As(e.cause, &keychain) {
+			// Diagnostic holds only fixed words and counts, never key data or IDs.
+			message += " Retrying can sign it out again. Diagnostic: login keychain (" + keychain.Diagnostic() + ")."
+		}
+		return message
 	}
 	if e.Dispatched {
 		return "Login's outcome could not be confirmed. Your saved session was not changed." + displaced

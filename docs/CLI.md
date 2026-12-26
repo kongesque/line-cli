@@ -227,7 +227,10 @@ success message goes to stdout.
   `--transport chrome`, your previous Chrome-style session), and trying again
   can do so again. Try email login if your account has one. The
   `Diagnostic: qrCodeLoginV2 metadata` line contains only fixed field states and
-  a count: no key, token, or raw server response.
+  a count: no key, token, or raw server response. If LINE returns keys that the
+  CLI can't use, a `Diagnostic: login keychain` line gives a fixed reason and,
+  when one key is at fault, its position in the list. You can paste it into a
+  GitHub issue.
 
 #### Signing in again with email
 

@@ -92,6 +92,10 @@ LEGY keychains decrypt to raw Curve25519 key pairs. Saved keys use base64 of
 for them. The keychain layout, confirm hash, and group-key wrapping are tested
 against the LTSM runtime in `pkg/ltsm/unsalted_crosscheck_test.go`.
 
+A login keychain can list the same key twice (seen with 4 entries, reported in
+[#58](https://github.com/kongesque/line-cli/issues/58)). Repeats of a verified key
+pair are skipped; one key ID for two different keys fails the login.
+
 ## Live validation
 
 2026-12-07, line-cli `7cfceae`, QR login as `ANDROIDSECONDARY` 26.6.2. LINE

@@ -216,7 +216,8 @@ line send
   （使用 `--transport chrome` 時則是先前的 Chrome 類型工作階段），重新登入時可能又會發生相同情況。
   若帳號已設定電子郵件，可改用電子郵件登入。
   `Diagnostic: qrCodeLoginV2 metadata` 這一行只包含固定的欄位狀態與一個計數，不含金鑰、
-  權杖或伺服器原始回應。
+  權杖或伺服器原始回應。若 LINE 傳回的金鑰無法使用，`Diagnostic: login keychain` 這一行會列出
+  固定的原因；若問題出在某一把金鑰，也會列出它在清單中的位置。這一行可以直接貼到 GitHub issue。
 
 <a id="signing-in-again-with-email"></a>
 

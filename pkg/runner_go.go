@@ -28,6 +28,25 @@ const (
 // ErrLegacyKeyFormat means saved keys came from a LINE for Chrome session.
 var ErrLegacyKeyFormat = errors.New("saved Letter Sealing keys are from a LINE for Chrome session; run line login")
 
+// KeyChainError reports why a login keychain could not be used. Its text holds
+// only fixed words and counts, so it is safe to show.
+type KeyChainError struct {
+	Entry, Entries int // 1-based position and total; Entry is 0 for the whole keychain
+	Reason         string
+	cause          error
+}
+
+func (e *KeyChainError) Unwrap() error { return e.cause }
+
+func (e *KeyChainError) Error() string { return "login keychain: " + e.Diagnostic() }
+
+func (e *KeyChainError) Diagnostic() string {
+	if e.Entry == 0 {
+		return e.Reason
+	}
+	return fmt.Sprintf("entry %d of %d %s", e.Entry, e.Entries, e.Reason)
+}
+
 type goKey struct {
 	version  int
 	rawKeyID int
@@ -254,42 +273,44 @@ func (r *GoRunner) LoginUnwrapKeyChain(serverPubB64, encryptedKeyChainB64 string
 	}
 	enc, err := base64.StdEncoding.DecodeString(encryptedKeyChainB64)
 	if err != nil {
-		return nil, fmt.Errorf("invalid encrypted key chain: %w", err)
+		return nil, &KeyChainError{Reason: "is not valid base64", cause: err}
 	}
 	plain, err := ch.DecryptKeyChain(enc)
 	if err != nil {
-		return nil, fmt.Errorf("decrypt key chain: %w", err)
+		return nil, &KeyChainError{Reason: "could not be decrypted", cause: err}
 	}
 	// Keys below are cloned out of plain before it is cleared.
 	defer clear(plain)
 	root, err := thrift.ReadStruct(plain)
 	if err != nil {
-		return nil, fmt.Errorf("decode key chain: %w", err)
+		return nil, &KeyChainError{Reason: "could not be decoded", cause: err}
 	}
 	entries := root.List(1)
 	if len(entries) == 0 {
-		return nil, errors.New("login keychain is empty")
+		return nil, &KeyChainError{Reason: "is empty"}
 	}
 	seen := make(map[int][]byte, len(entries))
 	keys := make([]UnwrappedKey, 0, len(entries))
 	for i, item := range entries {
+		bad := func(reason string) error { return &KeyChainError{Entry: i + 1, Entries: len(entries), Reason: reason} }
 		st, ok := item.(thrift.Struct)
 		if !ok {
-			return nil, fmt.Errorf("keychain entry %d is malformed", i)
+			return nil, bad("is malformed")
 		}
 		k := &goKey{version: int(st.I32(1)), rawKeyID: int(st.I32(2)), pubKey: bytes.Clone(st.Bytes(4)), privKey: bytes.Clone(st.Bytes(5))}
 		if k.rawKeyID <= 0 || len(k.privKey) != 32 || len(k.pubKey) != 32 {
-			return nil, fmt.Errorf("keychain entry %d is malformed", i)
+			return nil, bad("is malformed")
 		}
 		if derived, err := ltsm.PublicKeyFromPrivate(k.privKey); err != nil || !bytes.Equal(derived, k.pubKey) {
-			return nil, fmt.Errorf("keychain entry %d key pair mismatch", i)
+			return nil, bad("has a private key that does not match its public key")
 		}
 		// LINE can list one key more than once. The pair is verified above, so an
 		// equal public key means an equivalent private key: keep the first entry.
 		if pub, dup := seen[k.rawKeyID]; dup {
 			if !bytes.Equal(pub, k.pubKey) {
-				return nil, fmt.Errorf("keychain entry %d reuses a key ID for another key", i)
+				return nil, bad("reuses a key ID for another key")
 			}
+			clear(k.privKey)
 			continue
 		}
 		seen[k.rawKeyID] = k.pubKey
