@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	gen "github.com/kongesque/line-cli/pkg"
 	"github.com/kongesque/line-cli/pkg/line"
 )
 
@@ -124,6 +125,22 @@ func TestQRLoginReportsMissingLetterSealingKeys(t *testing.T) {
 	}
 	if strings.Contains(message, "local setup failed") {
 		t.Fatal(message)
+	}
+}
+
+func TestQRLoginReportsUnusableKeychain(t *testing.T) {
+	m, s, _, key := qrTestManager(t)
+	m.ExportKeys = func(context.Context, API, *line.LoginResult) (map[string]string, error) {
+		return nil, &gen.KeyChainError{Entry: 2, Entries: 4, Reason: "reuses a key ID for another key"}
+	}
+	_, err := m.LoginQR(context.Background(), ignoreQREvent)
+	if err == nil || s.saves != 0 || s.state.AccessToken != "old" || key.closed != 1 {
+		t.Fatal("unusable keychain saved a session", err)
+	}
+	for _, want := range []string{"local setup failed", "was not saved", "Diagnostic: login keychain (entry 2 of 4 reuses a key ID for another key)."} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("missing %q in %q", want, err)
+		}
 	}
 }
 

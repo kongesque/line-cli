@@ -29,7 +29,14 @@ and the documentation at your installed version's tag.
   your own. Previously, only one of those members' messages could be read.
 - QR login over LEGY no longer fails with `local setup failed` when LINE's login
   keychain lists the same key twice. The repeated entry is skipped. Login still
-  fails if one key ID comes with two different keys.
+  fails if one key ID comes with two different keys. Thanks to
+  [MogamiTsuchikawa](https://github.com/MogamiTsuchikawa) for the diagnosis and
+  fix.
+  ([#58](https://github.com/kongesque/line-cli/issues/58),
+  [#63](https://github.com/kongesque/line-cli/pull/63))
+- When LINE returns login keys that the CLI can't use, the login error now
+  includes a `Diagnostic: login keychain` line with the reason. It is safe to
+  share.
   ([#58](https://github.com/kongesque/line-cli/issues/58))
 
 ## [0.9.0] - 2026-12-15
