@@ -1335,7 +1335,7 @@ line-cli 將更新權杖的時間（`refresh_due`）。在 LEGY 上，`next_acce
 | 症狀 | 下一步檢查 |
 | --- | --- |
 | 說明文件中的選項無法辨識 | 執行 `line version` 與 `line COMMAND --help`，並與該發行標籤的說明文件比對。用 `line update --check` 檢查更新。`PATH` 上有多個 `line` 副本時，`line doctor` 會發出警告。 |
-| `encryption_required` | LINE 回報不支援 E2EE，且 `--require-e2ee` 阻擋了傳送。移除此選項即可透過 HTTPS/TLS 傳送；LINE 可以讀取該內容。 |
+| `encryption_required` | LINE 回報不支援 E2EE，且 `--require-e2ee` 阻擋了傳送。移除此選項即可透過 HTTPS/TLS 傳送；LINE 可以讀取該內容。使用 `--image` 時，若 LINE 要求加密圖片，卻回報沒有 Letter Sealing 金鑰，移除此選項也無法傳送圖片。 |
 | 登入或 SSH 服務無法存取儲存 | 以相同的使用者與環境執行 `line auth status --check --json`。請依照[診斷服務](#diagnose-a-service)處理；不要為了排除錯誤而刪除工作階段檔案。 |
 | 傳送失敗，或最近的歷史紀錄中找不到該訊息 | 重複操作前請先到 LINE 確認。使用[結構化錯誤](#structured-errors)區分已確認的操作與結果不明的操作。最近的歷史紀錄中沒有，不代表訊息未送達。 |
 | 歷史紀錄頁面較短或部分無法讀取 | 除非 `exhausted` 為 true，否則請用該頁的游標繼續。檢查每則訊息的狀態與結束代碼；較舊的金鑰或歷史紀錄可能已無法取得。 |

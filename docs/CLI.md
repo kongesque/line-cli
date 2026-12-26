@@ -1419,7 +1419,7 @@ so you can paste it into a GitHub issue.
 | Symptom | What to check next |
 | --- | --- |
 | A documented option is unknown | Run `line version` and `line COMMAND --help`, and compare with the docs at that release tag. Check for updates with `line update --check`. `line doctor` warns when several `line` copies are on `PATH`. |
-| `encryption_required` | LINE reports no E2EE support and `--require-e2ee` blocked the send. Leave it out to send over HTTPS/TLS; LINE can read that content. |
+| `encryption_required` | LINE reports no E2EE support and `--require-e2ee` blocked the send. Leave it out to send over HTTPS/TLS; LINE can read that content. Leaving it out does not help with `--image` when LINE expects an encrypted image but reports no Letter Sealing key; the image is not sent. |
 | Login or an SSH service can't access storage | Run `line auth status --check --json` as the same user and environment. Follow [Diagnose a service](#diagnose-a-service); don't delete session files to get past the error. |
 | A send failed or is missing from recent history | Check LINE before repeating it. Use [structured errors](#structured-errors) to tell a confirmed action from an unknown outcome. Recent history doesn't prove the message wasn't delivered. |
 | A history page is short or partly unreadable | Continue with its cursor unless `exhausted` is true. Check each message's status and the exit code; older keys or history may be unavailable. |

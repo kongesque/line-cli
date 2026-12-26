@@ -60,10 +60,13 @@ The success data has a `flowMap` keyed by decimal content type; image key `"1"`
 returns 1 (plaintext) or 2 (encrypted). Chrome caches this with `cacheTtlMillis`.
 The CLI reads it fresh for each image send with session read recovery. Missing,
 malformed, unknown flow or transport failures stop the send. It permits plaintext
-only for explicit flow 1, an explicitly non-E2EE session, or the existing explicit
-Letter Sealing-unavailable signals. Flow 2 retains normal peer/group key validation
-and complete membership before any required group registration. No failure of a
-key, registration, upload, or send triggers plaintext fallback or mutation replay.
+only for explicit flow 1 or an explicitly non-E2EE session, and `--require-e2ee`
+blocks both. Flow 2 retains normal peer/group key validation and complete
+membership before any required group registration. If key lookup then explicitly
+reports that Letter Sealing is unavailable, the image stops with
+`encryption_required`, with or without `--require-e2ee`; text and generic files
+may still use plaintext on that signal. No failure of a key, registration, upload,
+or send triggers plaintext fallback or mutation replay.
 
 `qC` (enqueueFileMessages), `sP`, `kP`, `PP`, `jP`, `VP`, `UP`, and `MP` establish:
 
