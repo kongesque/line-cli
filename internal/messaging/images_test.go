@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"hash/crc32"
 	"image"
 	"image/color"
@@ -264,63 +265,66 @@ func TestImageFailuresAndCancellationNeverReplay(t *testing.T) {
 }
 func TestImageCapabilitiesAndValidationFailClosed(t *testing.T) {
 	img := imageFixture(t)
-	for _, mode := range []string{"missing-flow", "invalid-flow", "flow-error", "missing-key", "bad-key", "incomplete-members", "reply", "already-cancelled", "missing-oid", "missing-receipt"} {
-		t.Run(mode, func(t *testing.T) {
-			c, f, crypto, store := setup(t, false)
-			api := &imageAPI{fakeAPI: f, flow: 2}
-			c.crypto = &fileCrypto{fakeCrypto: crypto}
-			c.Session.NewClient = func(string) session.API { return api }
-			ctx, cancel := context.WithCancel(context.Background())
-			defer cancel()
-			chat, reply := "u-peer", ""
-			switch mode {
-			case "missing-flow":
-				api.flow = 0
-			case "invalid-flow":
-				api.flow = 3
-			case "flow-error":
-				api.flowErr = errors.New("transport failure")
-			case "missing-key":
-				f.key = nil
-			case "bad-key":
-				f.key.PublicKey = "bad"
-			case "incomplete-members":
-				chat = "c-group"
-				f.groupErr = line.ErrGroupKeyNotFound
-			case "reply":
-				reply = "123"
-			case "already-cancelled":
-				cancel()
-			case "missing-oid":
-				api.emptyOID = true
-			case "missing-receipt":
-				api.emptyReceipt = true
-			}
-			_, err := c.SendImageContext(ctx, chat, *img, reply)
-			if err == nil {
-				t.Fatal("unsafe image send accepted")
-			}
-			var mutation *MutationError
-			if mode == "missing-receipt" {
-				if !errors.As(err, &mutation) || mutation.Mutation.Outcome != fault.Unknown || f.sends != 1 {
-					t.Fatal("missing receipt outcome", err)
+	// AllowPlaintext is the CLI default. It must not turn a failure into plaintext.
+	for _, options := range []SendOptions{{}, {AllowPlaintext: true}} {
+		for _, mode := range []string{"missing-flow", "invalid-flow", "flow-error", "missing-key", "bad-key", "incomplete-members", "reply", "already-cancelled", "missing-oid", "missing-receipt"} {
+			t.Run(fmt.Sprintf("%s/allow-plaintext=%t", mode, options.AllowPlaintext), func(t *testing.T) {
+				c, f, crypto, store := setup(t, false)
+				api := &imageAPI{fakeAPI: f, flow: 2}
+				c.crypto = &fileCrypto{fakeCrypto: crypto}
+				c.Session.NewClient = func(string) session.API { return api }
+				ctx, cancel := context.WithCancel(context.Background())
+				defer cancel()
+				chat, reply := "u-peer", ""
+				switch mode {
+				case "missing-flow":
+					api.flow = 0
+				case "invalid-flow":
+					api.flow = 3
+				case "flow-error":
+					api.flowErr = errors.New("transport failure")
+				case "missing-key":
+					f.key = nil
+				case "bad-key":
+					f.key.PublicKey = "bad"
+				case "incomplete-members":
+					chat = "c-group"
+					f.groupErr = line.ErrGroupKeyNotFound
+				case "reply":
+					reply = "123"
+				case "already-cancelled":
+					cancel()
+				case "missing-oid":
+					api.emptyOID = true
+				case "missing-receipt":
+					api.emptyReceipt = true
 				}
-				return
-			}
-			if f.sends != 0 || f.registrations != 0 || store.state.LastReqSeq != 0 {
-				t.Fatal("mutation after invalid preparation")
-			}
-			if mode == "missing-oid" {
-				var safe *fault.Error
-				if !errors.As(err, &safe) || safe.Code != "remote_failed" || !errors.As(err, &mutation) || mutation.Mutation.Steps[0].Outcome != fault.Unknown || !slices.Equal(api.order, []string{"attachment_upload"}) {
-					t.Fatal("missing upload receipt classification", err)
+				_, err := c.SendImageWithOptionsContext(ctx, chat, *img, reply, options)
+				if err == nil {
+					t.Fatal("unsafe image send accepted")
 				}
-				return
-			}
-			if len(api.order) != 0 {
-				t.Fatal("upload after invalid preparation")
-			}
-		})
+				var mutation *MutationError
+				if mode == "missing-receipt" {
+					if !errors.As(err, &mutation) || mutation.Mutation.Outcome != fault.Unknown || f.sends != 1 {
+						t.Fatal("missing receipt outcome", err)
+					}
+					return
+				}
+				if f.sends != 0 || f.registrations != 0 || store.state.LastReqSeq != 0 {
+					t.Fatal("mutation after invalid preparation")
+				}
+				if mode == "missing-oid" {
+					var safe *fault.Error
+					if !errors.As(err, &safe) || safe.Code != "remote_failed" || !errors.As(err, &mutation) || mutation.Mutation.Steps[0].Outcome != fault.Unknown || !slices.Equal(api.order, []string{"attachment_upload"}) {
+						t.Fatal("missing upload receipt classification", err)
+					}
+					return
+				}
+				if len(api.order) != 0 {
+					t.Fatal("upload after invalid preparation")
+				}
+			})
+		}
 	}
 }
 func TestImagePreparation(t *testing.T) {
