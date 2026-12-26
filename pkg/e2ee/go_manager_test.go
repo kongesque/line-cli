@@ -22,7 +22,26 @@ import (
 // holding the account's key.
 func goAccount(t *testing.T, rawKeyID int32) (m *Manager, exported map[string]string, pub string) {
 	t.Helper()
-	m = newManager(gen.NewGoRunner())
+	priv, public, err := ltsm.GenerateKeyPair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, exported, err = goLogin(t, []keyChainEntry{{rawKeyID, public, priv}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m, exported, base64.StdEncoding.EncodeToString(public)
+}
+
+type keyChainEntry struct {
+	rawKeyID  int32
+	pub, priv []byte
+}
+
+// goLogin unwraps a synthetic login keychain that lists entries in order.
+func goLogin(t *testing.T, entries []keyChainEntry) (*Manager, map[string]string, error) {
+	t.Helper()
+	m := newManager(gen.NewGoRunner())
 	secret, err := m.runner.(*gen.GoRunner).GenerateE2EESecret()
 	if err != nil {
 		t.Fatal(err)
@@ -32,25 +51,66 @@ func goAccount(t *testing.T, rawKeyID int32) (m *Manager, exported map[string]st
 	if err != nil {
 		t.Fatal(err)
 	}
-	priv, public, err := ltsm.GenerateKeyPair()
-	if err != nil {
-		t.Fatal(err)
+	var items []any
+	for _, e := range entries {
+		items = append(items, []thrift.Field{
+			{ID: 1, Type: thrift.TypeI32, Value: int32(1)},
+			{ID: 2, Type: thrift.TypeI32, Value: e.rawKeyID},
+			{ID: 4, Type: thrift.TypeString, Value: e.pub},
+			{ID: 5, Type: thrift.TypeString, Value: e.priv},
+		})
 	}
-	plain, err := thrift.WriteStruct([]thrift.Field{{ID: 1, Type: thrift.TypeList, Value: thrift.List{ElemType: thrift.TypeStruct, Items: []any{[]thrift.Field{
-		{ID: 1, Type: thrift.TypeI32, Value: int32(1)},
-		{ID: 2, Type: thrift.TypeI32, Value: rawKeyID},
-		{ID: 4, Type: thrift.TypeString, Value: public},
-		{ID: 5, Type: thrift.TypeString, Value: priv},
-	}}}}})
+	plain, err := thrift.WriteStruct([]thrift.Field{{ID: 1, Type: thrift.TypeList, Value: thrift.List{ElemType: thrift.TypeStruct, Items: items}}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	shared, _ := curve25519.X25519(serverPriv, loginPub)
-	exported, err = m.InitFromLoginKeyChain(base64.StdEncoding.EncodeToString(serverPub), base64.StdEncoding.EncodeToString(encryptKeyChain(t, shared, plain)))
-	if err != nil {
-		t.Fatal(err)
+	exported, err := m.InitFromLoginKeyChain(base64.StdEncoding.EncodeToString(serverPub), base64.StdEncoding.EncodeToString(encryptKeyChain(t, shared, plain)))
+	return m, exported, err
+}
+
+// LINE can list the same key more than once in a login keychain (issue #58).
+func TestGoLoginKeyChainRepeatedKeys(t *testing.T) {
+	entry := func(rawKeyID int32) keyChainEntry {
+		priv, pub, err := ltsm.GenerateKeyPair()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return keyChainEntry{rawKeyID, pub, priv}
 	}
-	return m, exported, base64.StdEncoding.EncodeToString(public)
+	old, current := entry(1001), entry(2002)
+
+	t.Run("same key", func(t *testing.T) {
+		for name, entries := range map[string][]keyChainEntry{
+			"old repeated":     {old, old, current},
+			"current repeated": {current, old, current},
+		} {
+			m, exported, err := goLogin(t, entries)
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			if len(exported) != 2 || exported["1001"] == "" || exported["2002"] == "" {
+				t.Fatalf("%s: exported %d keys", name, len(exported))
+			}
+			if raw, pub, err := m.MyPublicKey(); err != nil || raw != 2002 || pub != base64.StdEncoding.EncodeToString(current.pub) {
+				t.Fatalf("%s: my key = %d, %v", name, raw, err)
+			}
+		}
+	})
+	t.Run("one ID for two keys", func(t *testing.T) {
+		_, exported, err := goLogin(t, []keyChainEntry{old, current, entry(1001)})
+		var bad *gen.KeyChainError
+		if !errors.As(err, &bad) || bad.Diagnostic() != "entry 3 of 3 reuses a key ID for another key" || exported != nil {
+			t.Fatalf("shared key ID: %v", err)
+		}
+	})
+	t.Run("repeat with another private key", func(t *testing.T) {
+		_, exported, err := goLogin(t, []keyChainEntry{current, {2002, current.pub, old.priv}})
+		var bad *gen.KeyChainError
+		if !errors.As(err, &bad) || bad.Diagnostic() != "entry 2 of 2 has a private key that does not match its public key" || exported != nil {
+			t.Fatalf("mismatched repeat: %v", err)
+		}
+	})
 }
 
 func encryptKeyChain(t *testing.T, shared, plain []byte) []byte {
