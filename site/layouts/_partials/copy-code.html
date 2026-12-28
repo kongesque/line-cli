@@ -1,10 +1,5 @@
-<button class="copy-btn" type="button" title="{{ i18n "copy" }}" data-copy-code data-copied="{{ i18n "copied" }}" data-failed="{{ i18n "copyFailed" }}" data-pagefind-ignore>
+<button class="copy-btn" type="button" title="{{ i18n "copy" }}" data-copy-code data-copied="{{ i18n "copied" }}" data-failed="{{ i18n "copyFailed" }}">
+  {{- partial "copy-icons.html" . -}}
   {{- /* The label is the button's name; it changes to report the result. */ -}}
-  <span class="on-idle">{{ partial "icon.html" (dict "name" "copy" "size" 16) }}</span>
-  {{- /**/ -}}
-  <span class="on-copied">{{ partial "icon.html" (dict "name" "check" "size" 16) }}</span>
-  {{- /**/ -}}
-  <span class="on-failed">{{ partial "icon.html" (dict "name" "close" "size" 16) }}</span>
-  {{- /**/ -}}
   <span class="sr-only" aria-live="polite" data-copy-label>{{ i18n "copy" }}</span>
 </button>

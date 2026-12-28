@@ -1,9 +1,10 @@
 {{- $lang := .Type | default "text" -}}
 {{- /* Shell commands are the default here, so only other kinds are labelled. */ -}}
 {{- $labels := dict "powershell" "PowerShell" "ps1" "PowerShell" "json" "JSON" "yaml" "YAML" "toml" "TOML" "ini" "systemd" "go" "Go" "text" (i18n "output") -}}
-<div class="code">
+{{- /* A single long command wraps; longer blocks keep their lines and scroll. */ -}}
+<div class="code{{ if not (in (strings.TrimSpace .Inner) "\n") }} code-wrap{{ end }}">
   {{- with index $labels $lang }}
-  <div class="code-h" data-pagefind-ignore>{{ . }}</div>
+  <div class="code-h">{{ . }}</div>
   {{- end }}
   <div class="code-body">{{ transform.Highlight .Inner $lang "" }}{{ partial "copy-code.html" . }}</div>
 </div>

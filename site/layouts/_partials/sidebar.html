@@ -8,7 +8,7 @@
     {{- $secURL := printf "%s%s/" site.Home.RelPermalink $sec }}
   <h2><a href="{{ $secURL }}"{{ if eq $secURL $here }} aria-current="page"{{ end }}>{{ .title }}</a></h2>
   {{- else }}
-  <h2><span>{{ .title }}</span></h2>
+  <h2><a href="{{ site.Home.RelPermalink }}guides/#{{ .key }}">{{ .title }}</a></h2>
   {{- end }}
   <ul>
     {{- range .items }}

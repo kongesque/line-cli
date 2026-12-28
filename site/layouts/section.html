@@ -1,11 +1,10 @@
 {{ define "main" }}
 {{- $group := partial "group-title.html" . -}}
 <div class="page">
-  {{- /* A contents page only repeats the summaries of its guides, so it stays out of search. */}}
-  <article class="doc"{{ if .Content }} data-pagefind-body data-pagefind-meta="group:{{ $group }}"{{ end }}>
+  <article class="doc">
     {{- if and .Content (ne $group .Title) }}
     <div class="doc-top">
-      <span data-pagefind-ignore><a href="{{ .Parent.RelPermalink }}">{{ $group }}</a></span>
+      <span><a href="{{ .Parent.RelPermalink }}">{{ $group }}</a></span>
       {{ partial "copy-page.html" . }}
     </div>
     <h1>{{ .Title }}</h1>
@@ -20,7 +19,7 @@
     {{ partial "pager.html" . }}
     {{- else }}
     {{- range $idx, $g := partial "section-groups.html" . }}
-      {{- if gt $idx 0 }}<h2 class="section-title">{{ $g.title }}</h2>{{ end }}
+      {{- if gt $idx 0 }}<h2 class="section-title" id="{{ $g.key }}">{{ $g.title }}</h2>{{ end }}
     <dl class="contents">
       {{- range $g.items }}
       {{- $url := .url }}

@@ -1,11 +1,11 @@
 {{ define "main" }}
 {{- $group := partial "group-title.html" . -}}
 <div class="page">
-  <article class="doc" data-pagefind-body data-pagefind-meta="group:{{ $group }}"{{ if eq .Params.translationKey "changelog" }} data-pagefind-weight="0.2"{{ end }}>
+  <article class="doc">
     <div class="doc-top">
-      <span data-pagefind-ignore>
-        {{- with index (dict "start" "start" "daily" "guides" "more" "guides" "ref" "reference") (.Params.group | default "") -}}
-          <a href="{{ printf "%s%s/" site.Home.RelPermalink . }}">{{ $group }}</a>
+      <span>
+        {{- with index (dict "start" "start" "daily" "guides" "more" "guides/#more" "ref" "reference") (.Params.group | default "") -}}
+          <a href="{{ printf "%s%s" site.Home.RelPermalink . }}{{ if not (in . "#") }}/{{ end }}">{{ $group }}</a>
         {{- else }}{{ $group }}{{ end -}}
         {{- if and .Parent (not .Parent.IsHome) .Parent.Content }} <span class="sep" aria-hidden="true">/</span> <a href="{{ .Parent.RelPermalink }}">{{ .Parent.Title }}</a>{{ end -}}
       </span>
@@ -19,7 +19,7 @@
     {{ partial "pager.html" . }}
     {{- $hasLastmod := and .Lastmod (not .Lastmod.IsZero) }}
     {{- if or $hasLastmod .Params.editURL }}
-    <div class="page-meta" data-pagefind-ignore>
+    <div class="page-meta">
       <span>{{ if $hasLastmod }}{{ i18n "lastUpdated" }} {{ .Lastmod | time.Format ":date_medium" }}{{ end }}</span>
       {{- with .Params.editURL }}<a href="{{ . }}" rel="noopener">{{ i18n "editPage" }}</a>{{ end }}
     </div>

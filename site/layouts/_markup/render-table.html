@@ -1,21 +1,40 @@
+{{- /*
+  Two-column tables stack on phones. That changes their display type, which
+  would drop their table semantics, so the roles are explicit.
+  A row with text only in its first cell names the rows below it: it starts a
+  row group, and its id makes the group linkable ("#delivery").
+*/ -}}
+{{- $cols := 0 }}{{ range first 1 .THead }}{{ $cols = len . }}{{ end -}}
 <div class="table-wrap">
-<table>
-  <thead data-pagefind-ignore>
+<table{{ if eq $cols 2 }} class="pairs"{{ end }} role="table">
+  <thead role="rowgroup">
     {{- range .THead }}
-    <tr>
+    <tr role="row">
       {{- range . }}
-      <th scope="col"{{ with .Alignment }} style="text-align: {{ . }}"{{ end }}>{{ .Text }}</th>
+      <th scope="col" role="columnheader"{{ with .Alignment }} style="text-align: {{ . }}"{{ end }}>{{ .Text }}</th>
       {{- end }}
     </tr>
     {{- end }}
   </thead>
-  <tbody>
-    {{- range .TBody }}
-    <tr>
-      {{- range . }}
-      <td{{ with .Alignment }} style="text-align: {{ . }}"{{ end }}>{{ .Text }}</td>
+  <tbody role="rowgroup">
+    {{- range $i, $row := .TBody }}
+    {{- $rest := "" }}{{ range after 1 $row }}{{ $rest = print $rest .Text }}{{ end }}
+    {{- if and (gt $cols 1) (not $rest) }}
+    {{- $name := (index $row 0).Text | plainify }}
+    {{- if $i }}
+  </tbody>
+  <tbody role="rowgroup">
+    {{- end }}
+    <tr class="group" role="row">
+      <th scope="rowgroup" role="rowheader" colspan="{{ $cols }}" id="{{ $name | anchorize }}">{{ $name }}</th>
+    </tr>
+    {{- else }}
+    <tr role="row">
+      {{- range $row }}
+      <td role="cell"{{ with .Alignment }} style="text-align: {{ . }}"{{ end }}>{{ .Text }}</td>
       {{- end }}
     </tr>
+    {{- end }}
     {{- end }}
   </tbody>
 </table>
