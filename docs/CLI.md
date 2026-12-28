@@ -710,9 +710,8 @@ converts the image to JPEG at quality 60, keeping the aspect ratio within
 
 GIF, animated PNG, BMP, WebP, native audio and video, and image replies are not
 supported. Images can't be combined with text, stdin, files, or mentions.
-An encrypted image has been verified live in one 1:1 chat, where it appeared
-inline on the sender's phone. The recipient's phone and encrypted group chats
-haven't been checked; see the
+Encrypted images have been verified live in one 1:1 chat and one group, where
+they appeared inline on the recipients' phones; see the
 [protocol evidence](protocol/endpoints/image-send.md).
 
 <a id="download-or-change-a-message"></a>
