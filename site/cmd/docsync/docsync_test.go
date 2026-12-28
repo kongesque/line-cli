@@ -114,7 +114,7 @@ func TestParseHelp(t *testing.T) {
 		t.Fatalf("examples = %q", h.examples)
 	}
 	md := renderHelp(h)
-	for _, want := range []string{"## Usage", "\n## Options\n", "\n### Filter\n", "\n### Output\n", "| `--search NAME` |", "## Examples", `line chats --search "Family" --show-ids`} {
+	for _, want := range []string{"## Usage", "\n## Options\n", "| **Filter** | |", "| **Output** | |", "| `--search NAME` |", "## Examples", `line chats --search "Family" --show-ids`} {
 		if !strings.Contains(md, want) {
 			t.Errorf("rendered help lacks %q:\n%s", want, md)
 		}

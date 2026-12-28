@@ -206,31 +206,7 @@ func renderHelp(h *helpDoc) string {
 		b.WriteString(u + "\n")
 	}
 	b.WriteString("```\n")
-	inOptions := false
-	for _, g := range h.groups {
-		if len(g.entries) == 0 {
-			continue
-		}
-		// Option groups are often a single row, so they share one section
-		// instead of each taking a top-level heading.
-		head, level := "Name", "##"
-		if strings.HasPrefix(g.entries[0].name, "-") {
-			head = "Option"
-			if g.name != "Options" {
-				if !inOptions {
-					b.WriteString("\n## Options\n")
-				}
-				level = "###"
-			}
-			inOptions = true
-		} else {
-			inOptions = false
-		}
-		fmt.Fprintf(&b, "\n%s %s\n\n| %s | Description |\n| --- | --- |\n", level, g.name, head)
-		for _, e := range g.entries {
-			fmt.Fprintf(&b, "| `%s` | %s |\n", strings.ReplaceAll(e.name, "|", `\|`), cell(e.desc))
-		}
-	}
+	writeGroups(&b, h.groups)
 	if len(h.examples) > 0 {
 		b.WriteString("\n## Examples\n\n```sh\n")
 		for _, e := range h.examples {
@@ -242,6 +218,39 @@ func renderHelp(h *helpDoc) string {
 		b.WriteString("\n" + escapeProse(n) + "\n")
 	}
 	return b.String()
+}
+
+// writeGroups renders the option groups as one table, with a row naming each
+// group: most groups have a single option, too few for a heading and a table of
+// their own. Groups that list something else, such as subcommands, keep theirs.
+func writeGroups(b *strings.Builder, groups []helpGroup) {
+	var options []helpGroup
+	for _, g := range groups {
+		switch {
+		case len(g.entries) == 0:
+		case strings.HasPrefix(g.entries[0].name, "-"):
+			options = append(options, g)
+		default:
+			fmt.Fprintf(b, "\n## %s\n\n| Name | Description |\n| --- | --- |\n", g.name)
+			writeEntries(b, g.entries)
+		}
+	}
+	if len(options) == 0 {
+		return
+	}
+	b.WriteString("\n## Options\n\n| Option | Description |\n| --- | --- |\n")
+	for _, g := range options {
+		if len(options) > 1 {
+			fmt.Fprintf(b, "| **%s** | |\n", g.name)
+		}
+		writeEntries(b, g.entries)
+	}
+}
+
+func writeEntries(b *strings.Builder, entries []helpEntry) {
+	for _, e := range entries {
+		fmt.Fprintf(b, "| `%s` | %s |\n", strings.ReplaceAll(e.name, "|", `\|`), cell(e.desc))
+	}
 }
 
 func cell(s string) string {
