@@ -39,17 +39,21 @@
     return false;
   }
 
+  // Tab moves through focusables in the order given, which can differ from the
+  // page's, and wraps around.
   function trapTab(e, focusables) {
     if (e.key !== "Tab" || !focusables.length) return;
-    var first = focusables[0];
-    var last = focusables[focusables.length - 1];
-    if (e.shiftKey && (document.activeElement === first || focusables.indexOf(document.activeElement) === -1)) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
+    e.preventDefault();
+    var i = focusables.indexOf(document.activeElement);
+    var next = i === -1 ? (e.shiftKey ? -1 : 0) : i + (e.shiftKey ? -1 : 1);
+    focusables[(next + focusables.length) % focusables.length].focus();
+  }
+
+  // The button shows the matching icon while data-state is set.
+  function showState(btn, state) {
+    btn.dataset.state = state;
+    clearTimeout(btn._stateTimer);
+    btn._stateTimer = setTimeout(function () { delete btn.dataset.state; }, 1600);
   }
 
   // Theme
@@ -188,24 +192,46 @@
 
   // Keep short options and values whole across line breaks. As inline-blocks they
   // still allow a break beside them, which "、--json" otherwise forbids.
-  document.querySelectorAll(".prose :not(pre) > code").forEach(function (c) {
+  document.querySelectorAll(":is(.prose, .callout) :not(pre) > code").forEach(function (c) {
     var t = c.textContent || "";
-    if (t.length <= 24 && !/\s/.test(t)) c.classList.add("whole");
+    if (t.length <= (/\s/.test(t) ? 16 : 24)) c.classList.add("whole");
+    else keepOptions(c);
   });
+  document.querySelectorAll(".code-wrap pre code").forEach(keepOptions);
+  // Browsers break after a hyphen, which would split an option such as --qr-url.
+  function keepOptions(code) {
+    var walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    var texts = [];
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    texts.forEach(function (node) {
+      var parts = node.data.split(/((?:^|\s)-{1,2}[A-Za-z][\w-]{0,28})(?![\w-])/);
+      if (parts.length < 2) return;
+      var out = document.createDocumentFragment();
+      parts.forEach(function (part, i) {
+        var lead = i % 2 ? /^\s?/.exec(part)[0] : part;
+        out.appendChild(document.createTextNode(lead));
+        if (i % 2) {
+          var span = document.createElement("span");
+          span.className = "nobr";
+          span.textContent = part.slice(lead.length);
+          out.appendChild(span);
+        }
+      });
+      node.parentNode.replaceChild(out, node);
+    });
+  }
 
   // Code block copy buttons
   document.querySelectorAll("[data-copy-code]").forEach(function (btn) {
     var label = btn.querySelector("[data-copy-label]") || btn;
     btn.addEventListener("click", function () {
-      var block = btn.closest(".code");
+      var block = btn.closest(".code-body");
       var code = block && (block.querySelector("pre code") || block.querySelector("pre"));
       if (!code) return;
       var text = code.textContent.replace(/\n$/, "");
       var report = function (state) {
         flash(label, btn.dataset[state]);
-        btn.dataset.state = state;
-        clearTimeout(btn._stateTimer);
-        btn._stateTimer = setTimeout(function () { delete btn.dataset.state; }, 1600);
+        showState(btn, state);
       };
       copyText(text).then(function () { report("copied"); }, function () { report("failed"); });
     });
@@ -214,16 +240,13 @@
   // Install tabs on the home page
   document.querySelectorAll("[data-install]").forEach(function (box) {
     var tabs = Array.prototype.slice.call(box.querySelectorAll("[role=tab]"));
-    var out = box.querySelector("[data-install-cmd]");
-    var panel = box.querySelector("[role=tabpanel]");
     function selectTab(tab, moveFocus) {
       tabs.forEach(function (t) {
         var on = t === tab;
         t.setAttribute("aria-selected", on ? "true" : "false");
         t.setAttribute("tabindex", on ? "0" : "-1");
+        document.getElementById(t.getAttribute("aria-controls")).classList.toggle("selected", on);
       });
-      if (out) out.textContent = tab.dataset.cmd;
-      if (panel) panel.setAttribute("aria-labelledby", tab.id);
       if (moveFocus) tab.focus();
     }
     tabs.forEach(function (tab, idx) {
@@ -275,8 +298,8 @@
         if (fromMenu && mainBtn) mainBtn.focus();
         var job = el.dataset.act === "link" ? Promise.resolve(location.href.split("#")[0]) : markdown();
         job.then(copyText).then(
-          function () { flash(label, box.dataset.copied); },
-          function () { flash(label, box.dataset.failed); }
+          function () { flash(label, box.dataset.copied); showState(mainBtn, "copied"); },
+          function () { flash(label, box.dataset.failed); showState(mainBtn, "failed"); }
         );
       });
     });
@@ -292,7 +315,7 @@
   });
 
   // "On this page" highlighting
-  var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".toc a[href^='#']"));
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".toc:not(.toc-flat) a, .toc-flat > nav > ul > li > a"));
   if (tocLinks.length) {
     var heads = [];
     tocLinks.forEach(function (a) {
@@ -328,7 +351,7 @@
     updateToc();
   }
 
-  // Search: Pagefind's JS API with our own results list, loaded on first open.
+  // Search dialog. search.js ranks the sections; the index loads on first open.
   var dialog = document.querySelector("[data-search]");
   var openSearch = null;
   var closeSearch = null;
@@ -338,113 +361,63 @@
     var list = dialog.querySelector("[data-search-results]");
     var status = dialog.querySelector("[data-search-status]");
     var lastFocus = null;
-    var pagefind = null;
+    var find = null;
+    var loading = false;
     var active = -1;
-    var seq = 0;
 
-    var loadPagefind = function () {
-      if (!pagefind) {
-        pagefind = import(dialog.dataset.bundle + "pagefind.js").then(function (pf) {
-          return pf.options({ excerptLength: 22, baseUrl: dialog.dataset.base }).then(function () { return pf; });
-        });
-      }
-      return pagefind;
-    };
     var setActive = function (i) {
-      var items = list.querySelectorAll("li");
+      var items = list.querySelectorAll("[role=option]");
       if (!items.length) { active = -1; input.removeAttribute("aria-activedescendant"); return; }
       active = (i + items.length) % items.length;
       items.forEach(function (li, n) { li.setAttribute("aria-selected", n === active ? "true" : "false"); });
       input.setAttribute("aria-activedescendant", items[active].id);
       items[active].scrollIntoView({ block: "nearest" });
     };
-    // One entry per matching section, best first, so results open where the
-    // match is. The top pages may show two sections; the rest show one.
-    var sectionsOf = function (page, rank) {
-      var title = (page.meta && page.meta.title) || page.url;
-      var group = page.meta && page.meta.group;
-      // Sections of a command page or the changelog share generic names, such as
-      // "Options" and "Added", so those pages appear once, under their own title.
-      var flat = /\/(changelog|reference\/commands\/[^/]+)\/$/.test(page.url);
-      var score = function (s) {
-        return s.weighted_locations.reduce(function (sum, w) { return sum + w.balanced_score; }, 0);
-      };
-      return page.sub_results.slice().sort(function (x, y) { return score(y) - score(x); })
-        .slice(0, rank < 3 && !flat ? 2 : 1)
-        .map(function (s) {
-          var own = flat || s.title === title;
-          return {
-            url: s.url, excerpt: s.excerpt, title: own ? title : s.title,
-            trail: [group, own ? "" : title].filter(Boolean)
-          };
-        });
+    var element = function (parent, tag, text) {
+      var el = document.createElement(tag);
+      if (text) el.textContent = text;
+      parent.appendChild(el);
+      return el;
     };
-    // Excerpts are cut from running text: drop a repeated section title from the
-    // start, and mark the cuts.
-    var trimExcerpt = function (p, title) {
-      var text = p.textContent;
-      if (/^[\s.。、，]+/.test(text) && p.firstChild.nodeType === 3) {
-        p.firstChild.textContent = p.firstChild.textContent.replace(/^[\s.。、，]+/, "");
-        text = p.textContent;
-      }
-      var skip = 0; // the cut can fall inside the title
-      while (skip < title.length && text.indexOf(title.slice(skip) + ".") !== 0) skip++;
-      if (skip < title.length) {
-        var left = title.length - skip + 1;
-        while (left > 0 && p.firstChild) {
-          var node = p.firstChild;
-          if (node.textContent.length <= left) { left -= node.textContent.length; p.removeChild(node); }
-          else { node.textContent = node.textContent.slice(left); left = 0; }
-        }
-        text = p.textContent;
-      }
-      if (skip === title.length && /^\s*[a-z]/.test(text)) p.insertBefore(document.createTextNode("… "), p.firstChild);
-      if (!/[.!?。！？]\s*$/.test(text)) p.appendChild(document.createTextNode(" …"));
+    var highlight = function (el, parts) {
+      parts.forEach(function (p) {
+        if (p.m) element(el, "mark", p.t);
+        else el.appendChild(document.createTextNode(p.t));
+      });
     };
-    // Pagefind shortens a word it can't find until something matches ("asdf"
-    // finds "as"). Keep a result only if a highlighted word starts like the query.
-    var isRelevant = function (section, q) {
-      var words = q.toLowerCase().match(/[a-z0-9]{3,}/g);
-      if (!words || /[^\x00-\x7f]/.test(q)) return true;
-      var marks = (section.excerpt.match(/<mark>.*?<\/mark>/g) || []).join(" ").toLowerCase();
-      return words.some(function (w) { return marks.indexOf(w.slice(0, 4)) !== -1; });
-    };
-    var render = function (results, q) {
+    var render = function () {
+      var q = input.value.trim();
+      var results = q && find ? find(q, 10) : [];
       list.textContent = "";
       results.forEach(function (r, n) {
-        var li = document.createElement("li");
+        var li = element(list, "li");
         li.id = "search-result-" + n;
         li.setAttribute("role", "option");
-        var a = document.createElement("a");
-        a.href = r.url;
-        var b = document.createElement("b");
-        b.textContent = r.title;
-        var small = document.createElement("small");
-        small.textContent = r.trail.join(" / ");
-        var p = document.createElement("p");
-        p.innerHTML = r.excerpt; // Pagefind escapes page text and adds only <mark>.
-        trimExcerpt(p, r.title);
-        a.appendChild(b); a.appendChild(small); a.appendChild(p);
-        li.appendChild(a);
-        list.appendChild(li);
+        var a = element(li, "a");
+        a.href = dialog.dataset.base + r.url;
+        a.tabIndex = -1; // focus stays in the field, which names the active result
+        element(a, "b", r.title);
+        element(a, "small", r.trail.concat(r.english && document.documentElement.lang !== "en" ? dialog.dataset.english : []).join(" / "));
+        if (r.excerpt.code.length) highlight(element(a, "code"), r.excerpt.code);
+        if (r.excerpt.text.length) highlight(element(a, "p"), r.excerpt.text);
+        keepOptions(a);
       });
-      status.textContent = results.length ? "" : (q ? dialog.dataset.empty.replace("%s", q) : "");
+      list.scrollTop = 0;
+      status.textContent = q && find && !results.length ? dialog.dataset.empty.replace("%s", q) : "";
       input.setAttribute("aria-expanded", results.length ? "true" : "false");
       setActive(0);
     };
-    var search = function () {
-      var q = input.value.trim();
-      var mine = ++seq;
-      if (!q) { render([], ""); return; }
-      loadPagefind().then(function (pf) { return pf.debouncedSearch(q, {}, 120); }).then(function (res) {
-        if (!res || mine !== seq) return null;
-        return Promise.all(res.results.slice(0, 10).map(function (x) { return x.data(); }));
-      }).then(function (data) {
-        if (!data || mine !== seq) return;
-        var found = [];
-        data.forEach(function (page, rank) { found = found.concat(sectionsOf(page, rank)); });
-        render(found.filter(function (s) { return isRelevant(s, q); }).slice(0, 10), q);
-      }).catch(function () { status.textContent = dialog.dataset.failed; });
+    // A failed load is tried again when the reader types or reopens the dialog.
+    var load = function () {
+      if (find || loading) return;
+      loading = true;
+      fetch(dialog.dataset.index).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.json();
+      }).then(function (index) {
+        find = window.lineSearch.create(index, dialog.dataset.lang);
+        render();
+      }).catch(function () { status.textContent = dialog.dataset.failed; }).then(function () { loading = false; });
     };
     openSearch = function () {
       if (!dialog.hidden) return;
@@ -456,7 +429,7 @@
       document.body.classList.add("search-open");
       input.focus();
       input.select();
-      loadPagefind().catch(function () { status.textContent = dialog.dataset.failed; });
+      load();
     };
     closeSearch = function (restore) {
       if (dialog.hidden) return false;
@@ -465,8 +438,10 @@
       if (restore !== false && lastFocus) lastFocus.focus();
       return true;
     };
-    input.addEventListener("input", search);
+    // Results follow the field at once, so Enter never opens an earlier match.
+    input.addEventListener("input", function () { load(); render(); });
     input.addEventListener("keydown", function (e) {
+      if (isComposing(e)) return;
       if (e.key === "ArrowDown") { e.preventDefault(); setActive(active + 1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); setActive(active - 1); }
       else if (e.key === "Enter") {
@@ -477,15 +452,15 @@
     list.addEventListener("click", function (e) {
       if (e.target.closest("a")) closeSearch(false);
     });
-    dialog.addEventListener("keydown", function (e) {
-      if (dialog.hidden) return;
-      var focusables = [input, closeBtn].concat(Array.prototype.slice.call(list.querySelectorAll("a"))).filter(Boolean);
-      trapTab(e, focusables);
-    });
+    dialog.addEventListener("keydown", function (e) { trapTab(e, [input, closeBtn]); });
     document.querySelectorAll("[data-open-search]").forEach(function (b) { b.addEventListener("click", openSearch); });
     if (closeBtn) closeBtn.addEventListener("click", function () { closeSearch(true); });
     dialog.addEventListener("click", function (e) { if (e.target === dialog) closeSearch(true); });
   }
+
+  // While a Japanese, Chinese, or Thai input method is open, Enter, Escape, and
+  // the arrows belong to it.
+  function isComposing(e) { return e.isComposing || e.keyCode === 229; }
 
   // Global keyboard shortcuts & modal/drawer Tab/Escape management
   document.addEventListener("keydown", function (e) {
@@ -493,7 +468,7 @@
       var navFocusables = [navBtn].concat(Array.prototype.slice.call(sidebar.querySelectorAll("a")));
       trapTab(e, navFocusables);
     }
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || isComposing(e)) return;
     var el = e.target || document.activeElement;
     var typing = el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || "") || el.isContentEditable);
     if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey) && !e.altKey && dialog) {

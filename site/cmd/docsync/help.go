@@ -31,7 +31,7 @@ type helpDoc struct {
 }
 
 var (
-	groupRE = regexp.MustCompile(`^([A-Z][A-Za-z ]*):$`)
+	groupRE = regexp.MustCompile(`^([A-Z][A-Za-z -]*):$`)
 	entryRE = regexp.MustCompile(`^ {2}(\S(?:.*?\S)?)(?: {2,}(\S.*))?$`)
 )
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -133,6 +134,110 @@ func TestParseHelp(t *testing.T) {
 	}
 	if len(h.notes) != 0 || strings.Contains(md, "example.invalid") {
 		t.Errorf("rendered help repeats its own docs link:\n%s", md)
+	}
+}
+
+// TestParseHelpHyphenatedGroup covers "Sign-in method:", which once fell into
+// the preceding paragraph and left its options in a group named "Other".
+func TestParseHelpHyphenatedGroup(t *testing.T) {
+	h := parseHelp(`Usage: line login [--qr | --email ADDRESS] [options]
+
+Sign in by QR code (the default) or email and password.
+
+Sign-in method:
+  --qr              Sign in using a QR code (default)
+  --qr-url          Show the sensitive one-time URL instead of a terminal QR
+                    code
+
+Session:
+  --force           Skip saved-session replacement confirmation
+`)
+	var names []string
+	for _, g := range h.groups {
+		names = append(names, g.name)
+	}
+	if strings.Join(names, ",") != "Sign-in method,Session" || len(h.notes) != 0 {
+		t.Fatalf("groups = %q, notes = %q", names, h.notes)
+	}
+}
+
+func TestReadmeParts(t *testing.T) {
+	d := parseDoc("ja", "README.ja.md", strings.Join([]string{
+		"> [!IMPORTANT]",
+		"> 追加の端末として",
+		"> 扱います。",
+		">",
+		"> **アップグレード** `line login`",
+		"",
+		"> [!NOTE]",
+		"> Not this one.",
+		"",
+		"| Task | Command |",
+		"| --- | --- |",
+		"| Send | `line send` |",
+		"",
+		"| Other | table |",
+	}, "\n"))
+	notes, table := readmeParts(d)
+	if strings.Join(notes, "/") != "追加の端末として扱います。/**アップグレード** `line login`" {
+		t.Errorf("notes = %q", notes)
+	}
+	if len(table) != 3 {
+		t.Errorf("table = %q", table)
+	}
+}
+
+func TestSearchSections(t *testing.T) {
+	secs := searchSections(strings.Join([]string{
+		"First line",
+		"second line with [a link](site:x/) and `code`.",
+		"",
+		`## Send files {id="files"}`,
+		"",
+		"- one item",
+		"  goes on",
+		"- a \\* literal &lt;NAME&gt;",
+		"",
+		"```sh",
+		"line send \"Alice\"",
+		"```",
+		"",
+		"> [!NOTE]",
+		"> Noted.",
+		"",
+		"## Options",
+		"",
+		"| Option | Description |",
+		"| --- | --- |",
+		"| **Sign-in method** | |",
+		"| `--qr\\|--pin` | Use a code |",
+		"| Plain | Two | Three |",
+		"#### Deeper",
+		"Kept above.",
+	}, "\n"), 3)
+	var got []string
+	for _, s := range secs {
+		got = append(got, "# "+s.Heading+" "+s.ID)
+		for _, b := range s.Blocks {
+			got = append(got, b.Code+"~"+b.Text)
+		}
+	}
+	want := []string{
+		"#  ",
+		"~First line second line with a link and code.",
+		"# Send files files",
+		"~one item goes on",
+		"~a * literal <NAME>",
+		"line send \"Alice\"~",
+		"~Noted.",
+		"# Options options",
+		"# Sign-in method sign-in-method",
+		"--qr|--pin~Use a code",
+		"~Plain · Two · Three",
+		"~Kept above.",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 
@@ -328,5 +433,34 @@ func TestIsJumpLinks(t *testing.T) {
 		if got := isJumpLinks(line); got != want {
 			t.Errorf("isJumpLinks(%q) = %v", line, got)
 		}
+	}
+}
+
+// TestSearchQueries checks what the site's search returns for real queries. It
+// needs Node to run search.js; CI has it.
+func TestSearchQueries(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node not found")
+	}
+	repo, err := filepath.Abs(filepath.Join("..", "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := t.TempDir()
+	lineBin := filepath.Join(out, "line")
+	build := exec.Command("go", "build", "-o", lineBin, "./cmd/line")
+	build.Dir = repo
+	if b, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build line: %v\n%s", err, b)
+	}
+	s := &site{repo: repo, out: out, lineBin: lineBin, github: githubBase}
+	if err := s.run(); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(node, filepath.Join("testdata", "search.test.mjs"),
+		filepath.Join(repo, "site", "assets", "js", "search.js"), filepath.Join(out, "assets", "search"))
+	if b, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, b)
 	}
 }

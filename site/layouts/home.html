@@ -6,7 +6,7 @@
   <div class="hero">
     <div>
       <h1>{{ i18n "tagline" }}</h1>
-      <p class="lead">{{ .Params.lead }}</p>
+      <p class="lead">{{ i18n "lead" }}</p>
     </div>
     {{- /* Matches what `line messages` and `line send` print; see renderMessages in internal/cli/display.go. */}}
     {{- $who := i18n "sampleRecipient" }}
@@ -25,42 +25,58 @@ Write: line send "{{ $who }}"
 Sent to {{ $who }} · <em>end-to-end encrypted</em></pre>
   </div>
 
-  <section>
+  <section class="start">
     <h2 class="section-title" id="install">{{ (index $nav 0).title }}</h2>
     <dl class="steps">
       {{- with index $titles "install" }}
       <dt><a href="{{ relURL .url }}">{{ .title }}</a></dt>
       {{- end }}
       <dd>
-        <div class="code" data-install>
+        {{- /* Without JavaScript, all three commands show with their labels. */}}
+        <div class="code code-wrap" data-install>
+          {{- $installs := slice
+            (dict "id" "brew" "label" "Homebrew" "cmd" "brew install kongesque/tap/line-cli")
+            (dict "id" "sh" "label" "macOS / Linux" "cmd" "curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.sh | sh")
+            (dict "id" "ps" "label" "Windows" "cmd" "irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex") }}
           <div class="tabs" role="tablist" aria-label="{{ i18n "install" }}">
-            <button type="button" role="tab" id="tab-brew" aria-controls="install-cmd" aria-selected="true" tabindex="0" data-cmd="brew install kongesque/tap/line-cli">Homebrew</button>
-            <button type="button" role="tab" id="tab-sh" aria-controls="install-cmd" aria-selected="false" tabindex="-1" data-cmd="curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.sh | sh">macOS / Linux</button>
-            <button type="button" role="tab" id="tab-ps" aria-controls="install-cmd" aria-selected="false" tabindex="-1" data-cmd="irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex">Windows</button>
+            {{- range $i, $c := $installs }}
+            <button type="button" role="tab" id="tab-{{ .id }}" aria-controls="install-{{ .id }}" aria-selected="{{ eq $i 0 }}" tabindex="{{ cond (eq $i 0) 0 -1 }}">{{ .label }}</button>
+            {{- end }}
           </div>
-          <div class="code-body" id="install-cmd" role="tabpanel" aria-labelledby="tab-brew"><pre><code data-install-cmd>brew install kongesque/tap/line-cli</code></pre>{{ partial "copy-code.html" . }}</div>
+          {{- range $i, $c := $installs }}
+          <div class="tab-panel{{ if eq $i 0 }} selected{{ end }}" id="install-{{ .id }}" role="tabpanel" aria-labelledby="tab-{{ .id }}">
+            <div class="code-h">{{ .label }}</div>
+            <div class="code-body"><pre><code>{{ .cmd }}</code></pre>{{ partial "copy-code.html" $ }}</div>
+          </div>
+          {{- end }}
         </div>
       </dd>
-      {{- range slice (slice "sign-in" "line login") (slice "send" "line send") }}
+      {{- range slice (slice "sign-in" "line login" .Params.signInNote) (slice "send" "line send" "") }}
       {{- $cmd := index . 1 }}
+      {{- $note := index . 2 }}
       {{- with index $titles (index . 0) }}
       <dt><a href="{{ relURL .url }}">{{ .title }}</a></dt>
       {{- end }}
-      <dd><div class="code"><div class="code-body"><pre><code>{{ $cmd }}</code></pre>{{ partial "copy-code.html" $ }}</div></div></dd>
+      <dd>
+        {{- with $note }}
+        <div class="callout callout-important" role="note" aria-label="{{ i18n "alert_important" }}">
+          {{ partial "icon.html" (dict "name" "alert" "size" 18) }}
+          <div class="callout-body"><p>{{ $.RenderString . }}</p></div>
+        </div>
+        {{- end }}
+        <div class="code code-wrap"><div class="code-body"><pre><code>{{ $cmd }}</code></pre>{{ partial "copy-code.html" $ }}</div></div>
+      </dd>
       {{- end }}
     </dl>
-    {{- with .Params.note }}
-    <div class="callout callout-important" role="note">
-      {{ partial "icon.html" (dict "name" "alert" "size" 18) }}
-      <div class="callout-body">
-        <p class="callout-title">{{ i18n "alert_important" }}</p>
-        <p>{{ $.RenderString . }}</p>
-      </div>
+    {{- with .Params.upgradeNote }}
+    <div class="callout callout-note" role="note">
+      {{ partial "icon.html" (dict "name" "info" "size" 18) }}
+      <div class="callout-body"><p>{{ $.RenderString . }}</p></div>
     </div>
     {{- end }}
   </section>
 
-  <section>
+  <section class="common">
     <h2 class="section-title">{{ i18n "commonTasks" }}</h2>
     <div class="prose tasks">{{ .Content }}</div>
   </section>

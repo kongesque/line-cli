@@ -1,22 +1,22 @@
 # Documentation site
 
-The LINE CLI documentation site, built with [Hugo](https://gohugo.io) and searched
-with [Pagefind](https://pagefind.app). It publishes to GitHub Pages from `main`.
+The LINE CLI documentation site, built with [Hugo](https://gohugo.io). It publishes
+to GitHub Pages from `main`.
 
-`docs/` stays the single source of truth. Nothing under `site/content/` or
-`site/data/` is written by hand: `cmd/docsync` generates it on every build.
+`docs/` stays the single source of truth. Nothing under `site/content/`,
+`site/data/`, or `site/assets/search/` is written by hand: `cmd/docsync` generates
+it on every build.
 
 ## Build locally
 
-Requirements: Go 1.27.5, Hugo v0.170.1, and optionally Pagefind 1.6.0 for search.
+Requirements: Go 1.27.5 and Hugo v0.170.1.
 
 ```sh
 go install github.com/gohugoio/hugo@v0.170.1
-pip install 'pagefind[extended]==1.6.0'   # or let build.sh use uvx
 
 cd site
-./build.sh            # full build into site/public, with search
-./build.sh serve      # live preview at http://localhost:1313/line-cli/ (no search)
+./build.sh            # full build into site/public
+./build.sh serve      # live preview at http://localhost:1313/line-cli/
 STRICT=1 ./build.sh   # what CI runs: unresolved links and drifting translations fail
 ```
 
@@ -62,11 +62,12 @@ Every page also publishes a Markdown copy at `index.md`, which powers the
 
 | Path | Contents |
 | --- | --- |
-| `cmd/docsync` | Markdown → Hugo content converter and its tests |
+| `cmd/docsync` | Markdown → Hugo content and search index converter, and its tests |
 | `layouts/` | Page templates and Markdown render hooks |
 | `layouts/_partials/icon.html` | Inlined [Lucide](https://lucide.dev) v1.85.0 interface icons (ISC) |
 | `assets/css/site.css` | All styles; colors are tokens at the top, with a dark theme |
-| `assets/js/site.js` | Theme, mobile menu, copy buttons, Copy page, and search |
+| `assets/js/site.js` | Theme, mobile menu, copy buttons, Copy page, and the search dialog |
+| `assets/js/search.js` | Search ranking and excerpts |
 | `i18n/` | Interface strings for English, Japanese, Thai, and Traditional Chinese |
 
 ## Design
@@ -77,5 +78,15 @@ the light theme. Text is IBM Plex, which has matching Latin, Thai, and monospace
 faces; Japanese and Chinese use the reader's system fonts. The home page terminal
 shows what `line messages` and `line send` really print, so update it with them.
 
-Search lists matching sections rather than pages. The home and section pages are
-left out of the index because they only repeat the guides.
+## Search
+
+`cmd/docsync` writes one JSON index per language, split into sections and then into
+paragraphs, list items, table rows, and commands. `search.js` ranks the sections and
+quotes the block that matched. The home and section pages are left out because they
+only repeat the guides. A translated index also has the pages that exist only in
+English, ranked lower.
+
+Every word of a query must match, so a search for something the docs don't cover
+finds nothing. `cmd/docsync/testdata/search.test.mjs` lists queries and the result
+each must open; add one when you fix a search. `go test` runs it if `node` is on
+`PATH`, as it is in CI.

@@ -190,7 +190,7 @@ func firstParagraph(lines []string, fence []bool, limit int) string {
 	out := joinLines(parts)
 	if limit > 0 && len([]rune(out)) > limit {
 		rs := []rune(out)
-		if end := lastSentenceEnd(rs[:limit+1]); end >= limit/4 {
+		if end := lastSentenceEnd(rs[:limit+1]); end >= limit/5 {
 			return string(rs[:end])
 		}
 		cut := limit
@@ -217,15 +217,15 @@ func lastSentenceEnd(rs []rune) int {
 	return 0
 }
 
-// joinLines joins wrapped source lines. Japanese and Chinese text is wrapped
-// without word spaces, so no space is added next to a CJK character.
+// joinLines joins wrapped source lines, with a space only where the rendered
+// page has one; see continuesCJK.
 func joinLines(lines []string) string {
 	var b strings.Builder
 	for i, l := range lines {
 		if i > 0 {
 			prev, _ := utf8.DecodeLastRuneInString(b.String())
 			next, _ := utf8.DecodeRuneInString(l)
-			if !isCJK(prev) && !isCJK(next) {
+			if !(isCJK(prev) && isCJK(next) || isCJKPunct(prev) || isCJKPunct(next)) {
 				b.WriteByte(' ')
 			}
 		}

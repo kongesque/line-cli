@@ -7,11 +7,13 @@
   {{- if eq .Kind "404" }}{{ $pageTitle = printf "%s · %s" (i18n "notFoundTitle") site.Title }}
   {{- else if .IsHome }}{{ $pageTitle = printf "%s: %s" site.Title (i18n "tagline") }}{{ end }}
   <title>{{ $pageTitle }}</title>
-  {{- with .Description }}<meta name="description" content="{{ . }}">{{ end }}
+  {{- $description := cond .IsHome (i18n "lead") .Description }}
+  {{- with $description }}<meta name="description" content="{{ . }}">{{ end }}
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff" data-theme-color>
   <script>
     (function () {
+      document.documentElement.classList.add("js");
       var t = null;
       try { t = localStorage.getItem("theme"); } catch (e) {}
       if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -31,7 +33,7 @@
   <link rel="canonical" href="{{ .Permalink }}">
   <meta property="og:site_name" content="{{ site.Title }}">
   <meta property="og:title" content="{{ $pageTitle }}">
-  {{- with .Description }}<meta property="og:description" content="{{ . }}">{{ end }}
+  {{- with $description }}<meta property="og:description" content="{{ . }}">{{ end }}
   <meta property="og:url" content="{{ .Permalink }}">
   <meta property="og:type" content="{{ if .IsHome }}website{{ else }}article{{ end }}">
   <meta property="og:locale" content="{{ replace site.Language.Locale "-" "_" }}">
@@ -56,7 +58,7 @@
   </div>
   {{ partial "footer.html" . }}
   {{ partial "search.html" . }}
-  {{- $js := resources.Get "js/site.js" | minify | fingerprint }}
+  {{- $js := slice (resources.Get "js/search.js") (resources.Get "js/site.js") | resources.Concat "js/docs.js" | minify | fingerprint }}
   <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
 </body>
 </html>
