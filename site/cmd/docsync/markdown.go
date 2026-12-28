@@ -190,6 +190,9 @@ func firstParagraph(lines []string, fence []bool, limit int) string {
 	out := joinLines(parts)
 	if limit > 0 && len([]rune(out)) > limit {
 		rs := []rune(out)
+		if end := lastSentenceEnd(rs[:limit+1]); end >= limit/4 {
+			return string(rs[:end])
+		}
 		cut := limit
 		for cut > limit/2 && rs[cut] != ' ' {
 			cut--
@@ -200,6 +203,18 @@ func firstParagraph(lines []string, fence []bool, limit int) string {
 		out = strings.TrimRight(string(rs[:cut]), " ,.;:、。") + "…"
 	}
 	return out
+}
+
+// lastSentenceEnd returns the length of the longest prefix of rs that ends with
+// a complete sentence, or 0. A period counts only before a space, so "v0.9.1"
+// and "file.txt" don't end one.
+func lastSentenceEnd(rs []rune) int {
+	for i := len(rs) - 2; i >= 0; i-- {
+		if rs[i] == '。' || rs[i+1] == ' ' && strings.ContainsRune(".!?", rs[i]) {
+			return i + 1
+		}
+	}
+	return 0
 }
 
 // joinLines joins wrapped source lines. Japanese and Chinese text is wrapped

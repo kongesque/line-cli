@@ -72,6 +72,15 @@ func TestFirstParagraph(t *testing.T) {
 	if got := firstParagraph(words, nil, 12); got != "one two…" {
 		t.Fatalf("word truncation: %q", got)
 	}
+	for in, want := range map[string]string{
+		"Needs v0.9.1 or later. The rest is cut off here.": "Needs v0.9.1 or later.",
+		"最初の文です。次の文はとても長いので途中で切れてしまいます。":                   "最初の文です。",
+	} {
+		limit := len([]rune(in)) - 4
+		if got := firstParagraph([]string{in}, nil, limit); got != want {
+			t.Fatalf("sentence truncation: %q, want %q", got, want)
+		}
+	}
 }
 
 const chatsHelp = `Usage: line chats [options]
