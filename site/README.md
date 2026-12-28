@@ -51,6 +51,10 @@ history for this. A commit that touches a translation without retranslating it,
 such as renaming headings, should end with the trailer `Docs-Translation: stale`;
 those commits don't count as translation updates.
 
+A page's first paragraph is its summary on the section pages and in search
+engines, so start each guide with a sentence that says what it helps you do, in
+every language.
+
 Every page also publishes a Markdown copy at `index.md`, which powers the
 **Copy page** button.
 
@@ -64,3 +68,14 @@ Every page also publishes a Markdown copy at `index.md`, which powers the
 | `assets/css/site.css` | All styles; colors are tokens at the top, with a dark theme |
 | `assets/js/site.js` | Theme, mobile menu, copy buttons, Copy page, and search |
 | `i18n/` | Interface strings for English, Japanese, Thai, and Traditional Chinese |
+
+## Design
+
+Keep the pages quiet: type, space, and hairlines give them structure. Green marks
+links and the current page, and the home page terminal is the only dark surface in
+the light theme. Text is IBM Plex, which has matching Latin, Thai, and monospaced
+faces; Japanese and Chinese use the reader's system fonts. The home page terminal
+shows what `line messages` and `line send` really print, so update it with them.
+
+Search lists matching sections rather than pages. The home and section pages are
+left out of the index because they only repeat the guides.

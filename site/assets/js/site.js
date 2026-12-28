@@ -186,10 +186,11 @@
     });
   });
 
-  // Keep short flag/token inline code intact across line breaks while preserving pure ASCII copy
+  // Keep short options and values whole across line breaks. As inline-blocks they
+  // still allow a break beside them, which "、--json" otherwise forbids.
   document.querySelectorAll(".prose :not(pre) > code").forEach(function (c) {
     var t = c.textContent || "";
-    if (t.length <= 24 && !/\s/.test(t)) c.style.whiteSpace = "nowrap";
+    if (t.length <= 24 && !/\s/.test(t)) c.classList.add("whole");
   });
 
   // Code block copy buttons
@@ -214,6 +215,7 @@
   document.querySelectorAll("[data-install]").forEach(function (box) {
     var tabs = Array.prototype.slice.call(box.querySelectorAll("[role=tab]"));
     var out = box.querySelector("[data-install-cmd]");
+    var panel = box.querySelector("[role=tabpanel]");
     function selectTab(tab, moveFocus) {
       tabs.forEach(function (t) {
         var on = t === tab;
@@ -221,6 +223,7 @@
         t.setAttribute("tabindex", on ? "0" : "-1");
       });
       if (out) out.textContent = tab.dataset.cmd;
+      if (panel) panel.setAttribute("aria-labelledby", tab.id);
       if (moveFocus) tab.focus();
     }
     tabs.forEach(function (tab, idx) {
@@ -355,6 +358,57 @@
       input.setAttribute("aria-activedescendant", items[active].id);
       items[active].scrollIntoView({ block: "nearest" });
     };
+    // One entry per matching section, best first, so results open where the
+    // match is. The top pages may show two sections; the rest show one.
+    var sectionsOf = function (page, rank) {
+      var title = (page.meta && page.meta.title) || page.url;
+      var group = page.meta && page.meta.group;
+      // Sections of a command page or the changelog share generic names, such as
+      // "Options" and "Added", so those pages appear once, under their own title.
+      var flat = /\/(changelog|reference\/commands\/[^/]+)\/$/.test(page.url);
+      var score = function (s) {
+        return s.weighted_locations.reduce(function (sum, w) { return sum + w.balanced_score; }, 0);
+      };
+      return page.sub_results.slice().sort(function (x, y) { return score(y) - score(x); })
+        .slice(0, rank < 3 && !flat ? 2 : 1)
+        .map(function (s) {
+          var own = flat || s.title === title;
+          return {
+            url: s.url, excerpt: s.excerpt, title: own ? title : s.title,
+            trail: [group, own ? "" : title].filter(Boolean)
+          };
+        });
+    };
+    // Excerpts are cut from running text: drop a repeated section title from the
+    // start, and mark the cuts.
+    var trimExcerpt = function (p, title) {
+      var text = p.textContent;
+      if (/^[\s.。、，]+/.test(text) && p.firstChild.nodeType === 3) {
+        p.firstChild.textContent = p.firstChild.textContent.replace(/^[\s.。、，]+/, "");
+        text = p.textContent;
+      }
+      var skip = 0; // the cut can fall inside the title
+      while (skip < title.length && text.indexOf(title.slice(skip) + ".") !== 0) skip++;
+      if (skip < title.length) {
+        var left = title.length - skip + 1;
+        while (left > 0 && p.firstChild) {
+          var node = p.firstChild;
+          if (node.textContent.length <= left) { left -= node.textContent.length; p.removeChild(node); }
+          else { node.textContent = node.textContent.slice(left); left = 0; }
+        }
+        text = p.textContent;
+      }
+      if (skip === title.length && /^\s*[a-z]/.test(text)) p.insertBefore(document.createTextNode("… "), p.firstChild);
+      if (!/[.!?。！？]\s*$/.test(text)) p.appendChild(document.createTextNode(" …"));
+    };
+    // Pagefind shortens a word it can't find until something matches ("asdf"
+    // finds "as"). Keep a result only if a highlighted word starts like the query.
+    var isRelevant = function (section, q) {
+      var words = q.toLowerCase().match(/[a-z0-9]{3,}/g);
+      if (!words || /[^\x00-\x7f]/.test(q)) return true;
+      var marks = (section.excerpt.match(/<mark>.*?<\/mark>/g) || []).join(" ").toLowerCase();
+      return words.some(function (w) { return marks.indexOf(w.slice(0, 4)) !== -1; });
+    };
     var render = function (results, q) {
       list.textContent = "";
       results.forEach(function (r, n) {
@@ -364,14 +418,12 @@
         var a = document.createElement("a");
         a.href = r.url;
         var b = document.createElement("b");
-        b.textContent = (r.meta && r.meta.title) || r.url;
+        b.textContent = r.title;
         var small = document.createElement("small");
-        var rawPath = decodeURI(r.url.replace(/^https?:\/\/[^/]+/, "")).replace(/index\.html$/, "");
-        var basePrefix = (dialog.dataset.base || "").replace(/\/$/, "");
-        if (basePrefix && rawPath.indexOf(basePrefix + "/") === 0) rawPath = rawPath.slice(basePrefix.length);
-        small.textContent = rawPath || "/";
+        small.textContent = r.trail.join(" / ");
         var p = document.createElement("p");
         p.innerHTML = r.excerpt; // Pagefind escapes page text and adds only <mark>.
+        trimExcerpt(p, r.title);
         a.appendChild(b); a.appendChild(small); a.appendChild(p);
         li.appendChild(a);
         list.appendChild(li);
@@ -388,7 +440,10 @@
         if (!res || mine !== seq) return null;
         return Promise.all(res.results.slice(0, 10).map(function (x) { return x.data(); }));
       }).then(function (data) {
-        if (data && mine === seq) render(data, q);
+        if (!data || mine !== seq) return;
+        var found = [];
+        data.forEach(function (page, rank) { found = found.concat(sectionsOf(page, rank)); });
+        render(found.filter(function (s) { return isRelevant(s, q); }).slice(0, 10), q);
       }).catch(function () { status.textContent = dialog.dataset.failed; });
     };
     openSearch = function () {

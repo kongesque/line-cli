@@ -29,7 +29,6 @@ staleTitle = "คำแปลนี้ยังไม่เป็นปัจจ
 staleBody = "หน้าภาษาอังกฤษถูกแก้ไขหลังจากแปลหน้านี้แล้ว"
 readEnglish = "อ่านฉบับภาษาอังกฤษ"
 englishOnly = "อังกฤษ"
-terminal = "เทอร์มินัล"
 output = "ผลลัพธ์"
 install = "ติดตั้ง"
 commonTasks = "งานที่ใช้บ่อย"

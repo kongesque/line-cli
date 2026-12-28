@@ -1,7 +1,7 @@
 {{ define "main" }}
 {{- $group := partial "group-title.html" . -}}
 <div class="page">
-  <article class="doc" data-pagefind-body>
+  <article class="doc" data-pagefind-body data-pagefind-meta="group:{{ $group }}"{{ if eq .Params.translationKey "changelog" }} data-pagefind-weight="0.2"{{ end }}>
     <div class="doc-top">
       <span data-pagefind-ignore>
         {{- with index (dict "start" "start" "daily" "guides" "more" "guides" "ref" "reference") (.Params.group | default "") -}}

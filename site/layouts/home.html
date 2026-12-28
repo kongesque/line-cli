@@ -2,7 +2,7 @@
 {{- $nav := index hugo.Data.nav site.Language.Lang | default (index hugo.Data.nav "en") -}}
 {{- $titles := dict -}}
 {{- range $nav }}{{ range .items }}{{ $titles = merge $titles (dict (path.Base .url) .) }}{{ end }}{{ end -}}
-<article class="doc home" data-pagefind-body>
+<article class="doc home">
   <div class="hero">
     <div>
       <h1>{{ i18n "tagline" }}</h1>
@@ -10,7 +10,7 @@
     </div>
     {{- /* Matches what `line messages` and `line send` print; see renderMessages in internal/cli/display.go. */}}
     {{- $who := i18n "sampleRecipient" }}
-    <pre class="session" role="img" aria-label="{{ i18n "terminal" }}" data-pagefind-ignore><b>$ line messages "{{ $who }}" --limit 2</b>
+    <pre class="session"><b>$ line messages "{{ $who }}" --limit 2</b>
 {{ $who }} · 2 recent messages
 
 Sat, 5 Dec 2026
