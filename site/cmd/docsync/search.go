@@ -158,8 +158,7 @@ func rowBlock(cells []string) searchBlock {
 func (s *site) searchIndex(l language) []searchPage {
 	out := []searchPage{}
 	for _, p := range s.pages {
-		// The command list repeats each command page's summary.
-		if p.index || p.lang.code != l.code && (p.lang.code != "en" || s.byLang[l.code][p.slug] != nil) {
+		if p.lang.code != l.code && (p.lang.code != "en" || s.byLang[l.code][p.slug] != nil) {
 			continue
 		}
 		sp := searchPage{URL: p.url(), Title: p.title, English: p.lang.code != l.code, Group: s.groups[l.code][p.group]}
@@ -170,14 +169,36 @@ func (s *site) searchIndex(l language) []searchPage {
 		switch {
 		case strings.HasPrefix(p.slug, "reference/commands/"):
 			sp.Kind = "command"
+		case p.slug == "reference/commands":
+			sp.Sections = commandList(s.commands)
 		case p.slug == "changelog":
 			sp.Kind = "changelog"
 			deepest = 2 // one section per release
 		}
-		sp.Sections = searchSections(s.render(p), deepest)
+		if sp.Sections == nil {
+			sp.Sections = searchSections(s.render(p), deepest)
+		}
 		out = append(out, sp)
 	}
 	return out
+}
+
+// commandList indexes the page that lists every command by its groups and the
+// names in them. The summaries are left out: each command's own page has them.
+func commandList(cmds []command) []searchSection {
+	secs := []searchSection{{Blocks: []searchBlock{{Text: commandsSummary}}}}
+	for i, c := range cmds {
+		if i == 0 || c.group != cmds[i-1].group {
+			h := c.group + " commands"
+			secs = append(secs, searchSection{Heading: h, ID: githubSlug(h), Blocks: []searchBlock{{}}})
+		}
+		b := &secs[len(secs)-1].Blocks[0]
+		if b.Code != "" {
+			b.Code += ", "
+		}
+		b.Code += "line " + c.name
+	}
+	return secs
 }
 
 func (s *site) writeSearch() error {

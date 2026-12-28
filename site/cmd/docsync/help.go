@@ -158,6 +158,8 @@ func (s *site) lineHelp(args ...string) (string, error) {
 	return string(out), nil
 }
 
+const commandsSummary = "Options, output, and examples for every line command."
+
 func (s *site) addCommandPages(l language) error {
 	top, err := s.lineHelp()
 	if err != nil {
@@ -192,7 +194,7 @@ func (s *site) addCommandPages(l language) error {
 		})
 	}
 	s.addPage(&page{lang: l, slug: "reference/commands", group: "ref", title: "Commands",
-		body: index.String(), desc: "Options, output, and examples for every line command.", generated: true, index: true})
+		body: index.String(), desc: commandsSummary, generated: true, index: true})
 	return nil
 }
 

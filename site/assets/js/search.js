@@ -7,26 +7,48 @@
 (function (global) {
   "use strict";
 
-  // The same thing under other names, in every docs language. The first
-  // alternative that fits wins, so longer ones come first.
+  // A longer query is pasted text rather than a search.
+  var MAX_QUERY = 200;
+  var MAX_WORD = 60;
+
+  // The same thing under other names, in every docs language. Each one is taken
+  // out of the query before the next is tried, so phrases come before the words
+  // in them.
   var CONCEPTS = [
+    // sign in, sign out
     /\b(?:log(?:s|ged|ging)?|sign(?:s|ed|ing)?)[\s-]?in\b|ログイン|サインイン|เข้าสู่ระบบ|ลงชื่อเข้าใช้|ล็อกอิน|登入|登錄|登录/,
-    /\b(?:log(?:s|ged|ging)?|sign(?:s|ed|ing)?)[\s-]?(?:out|off)\b|ログアウト|サインアウト|ออกจากระบบ|ล็อกเอาท์|登出/,
-    /\bunsen(?:d|ds|t|ding)\b|\bdelet(?:e|ing) (?:a |my )?messages?\b|送信を?取り?消[しすせさ]?|ยกเลิก(?:การส่ง|ข้อความ)|收回|撤回/,
-    /\bmark(?:s|ed|ing)? (?:\w+ )?(?:as )?read\b|既読|(?:ทำเครื่องหมายว่า)?อ่านแล้ว|(?:標記?為)?已讀/,
+    /\b(?:log(?:s|ged|ging)?|sign(?:s|ed|ing)?)[\s-]?(?:out|off)\b|ログアウト|サインアウト|ออกจากระบบ|ล็อกเอา[ทต]์|登出/,
+    // unsend
+    /\bunsen(?:d|ds|t|ding)\b|\bdelet(?:e|ing) (?:a |my )?messages?\b|送信を?取り?消[しすせさ]?|(?:メッセージを?)?削除|ยกเลิก(?:การส่ง|ข้อความ)|ลบข้อความ|收回|撤回|刪除訊息/,
+    // unread, mark as read
+    /\bunread\b|未読|ยังไม่(?:ได้)?อ่าน|未讀/,
+    /\bmark(?:s|ed|ing)? (?:\w+ )?(?:as )?read\b|既読|(?:ทำเครื่องหมายว่า)?อ่านแล้ว|(?:標記?為|標成|設為|設成)?已讀/,
+    // image, install, download, send
     /\b(?:image|picture|photo|pic)s?\b|画像|写真|รูปภาพ|รูป(?!แบบ)|圖片|照片|相片|圖像/,
-    /\b(?:send(?:s|ing|er)?|sent)\b|送信|送[るりっ]|ส่ง|傳送|發送|发送/,
     /\binstall(?:s|ed|er|ers|ing|ation)?\b|(?<!アン)インストール|(?<!ถอนการ)ติดตั้ง|(?<!解除)(?:安裝|安装)/,
-    /\bencrypt(?:s|ed|ion|ing)?\b|暗号化|เข้ารหัส|加密/
+    /\bdownload(?:s|ed|ing|er)?\b|ダウンロード|ดาวน์โหลด|下載|下载/,
+    /\b(?:send(?:s|ing|er)?|sent)\b|送信|送[るりっれ]|ส่ง(?!ออก)|傳送|發送|发送|傳(?=訊|檔|圖|照|相|影|給)|寄(?:送|出)/,
+    // reply, mention, update, encryption
+    /\brepl(?:y|ies|ied|ying)\b|返信|ตอบกลับ|回覆|回复/,
+    /\bmention(?:s|ed|ing)?\b|メンション|(?:การ)?กล่าวถึง|เมนชัน|提及/,
+    /\b(?:updat|upgrad)(?:e|es|ed|er|ing)\b|アップデート|アップグレード|อั[ปพ]เดต|อัปเกรด|更新|升級/,
+    /\bencrypt(?:s|ed|ion|ing)?\b|暗号化|เข้ารหัส|加密/,
+    // message, file, group, contact, command
+    /\bmessages?\b|メッセージ|ข้อความ|訊息/,
+    /\bfiles?\b|ファイル|ไฟล์|檔案/,
+    /\bgroups?\b|グループ|กลุ่ม|群組/,
+    /\b(?:friend|contact)s?\b|友だち|友達|連絡先|เพื่อน|รายชื่อติดต่อ|好友|聯絡人/,
+    /\bcommands?\b|コマンド|คำสั่ง|指令(?!稿)|命令/
   ];
 
   // Words that say nothing about the subject. LINE and CLI are on every page.
   var STOP = {};
-  ("a an the to of for in on at by with my me i you your we is are am be do does did how what when where why which " +
+  ("a an all the to of for in on at by with my me i you your we is are am be do does did how what when where why which " +
    "can can't cannot could should would will it its this that there and or if from into about not don't doesn't isn't please line cli " +
-   "を に の は が で と へ も や か から まで する した して し た て だ です ます ない でき できる できない 方法 仕方 たい ください こと " +
-   "วิธี การ ที่ ใน ของ และ หรือ จะ ได้ ให้ กับ ไป มา อย่างไร ยังไง ไม่ ครับ ค่ะ ความ ฉัน ทำ " +
-   "如何 怎麼 怎么 怎樣 的 了 在 我 要 是 和 與 或 嗎 把 為 請 可以 什麼").split(" ").forEach(function (w) { STOP[w] = true; });
+   "を に の は が で と へ も や か から まで には では への での とは する した して し た て だ です ます ない でき できる できない " +
+   "つける つけ 付ける なる 方 どう どうやって 方法 仕方 やり方 たい ください こと 一覧 すべて 全て " +
+   "วิธี การ ที่ ใน ของ และ หรือ จะ ได้ ให้ กับ ไป มา อย่างไร ยังไง ไม่ ครับ ค่ะ ความ ฉัน ทำ เป็น ด้วย ทั้งหมด รายการ " +
+   "如何 怎麼 怎么 怎樣 的 了 在 我 要 是 和 與 或 嗎 把 為 請 可以 什麼 所有 全部 列表").split(" ").forEach(function (w) { STOP[w] = true; });
 
   // fold makes text comparable without changing its length, so match positions
   // also hold in the original.
@@ -40,7 +62,7 @@
   function escape(s) { return s.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&"); }
 
   // A term matches strongly (the word, in any form) or weakly (a longer word
-  // that starts with it, which also covers words still being typed).
+  // that starts with it, because the reader may still be typing).
   function term(strong, weak) {
     return { strong: new RegExp(strong, "g"), weak: weak ? new RegExp(weak, "g") : null };
   }
@@ -64,8 +86,7 @@
     var base = stem(w);
     var last = base.charAt(base.length - 1);
     var forms = "\\b" + base + "(?:" + last + "?(?:ing|ed|er|ers))?(?:e|s|es|d|r|rs|y|ies|ied|ion|ions|ation|ations|able|ment)?\\b";
-    var prefix = base.length > 3 ? base : w;
-    return term(forms, prefix.length > 1 ? "\\b" + prefix + "[a-z0-9]*" : null);
+    return term(forms, w.length > 1 ? "\\b" + w + "[a-z0-9]*" : null);
   }
 
   // Options, versions, file names, and other words with punctuation match as
@@ -78,41 +99,58 @@
     return term(start + body + "(?![a-z0-9-])", start + body);
   }
 
-  function segments(run, lang) {
-    if (typeof Intl === "undefined" || !Intl.Segmenter) return [run];
+  // words splits a run of Japanese, Thai, or Chinese text, which has no spaces,
+  // and leaves out the words that only join others.
+  function words(run, lang) {
+    var parts = typeof Intl === "undefined" || !Intl.Segmenter ? [run]
+      : Array.from(new Intl.Segmenter(lang, { granularity: "word" }).segment(run), function (x) { return x.segment; });
+    while (parts.length && STOP[parts[0]]) parts.shift();
+    while (parts.length && STOP[parts[parts.length - 1]]) parts.pop();
     var out = [];
-    var joinNext = false;
-    Array.from(new Intl.Segmenter(lang, { granularity: "word" }).segment(run)).forEach(function (x) {
-      var s = x.segment;
-      if (STOP[s]) { joinNext = out.open = false; return; }
-      // A single character is a fragment of the word beside it.
-      var single = s.length === 1;
-      if (out.length && (joinNext || single && out.open)) out[out.length - 1] += s;
+    var open = false; // the last word can take a fragment
+    var short = false; // the last word is itself a fragment
+    parts.forEach(function (s) {
+      if (STOP[s]) { open = false; return; }
+      // The splitter leaves pieces of names and rare words that mean nothing alone.
+      var fragment = s.length === 1 || /^[\u0e00-\u0e7f]{1,2}$/.test(s);
+      if (open && (fragment || short)) out[out.length - 1] += s;
       else out.push(s);
-      joinNext = single;
-      out.open = true;
+      short = fragment && !(open && !short);
+      open = true;
     });
-    return out;
+    return { whole: parts.join(""), list: out };
   }
 
-  // Japanese, Thai, and Chinese don't put spaces between words. Use the text as
-  // typed if a heading contains it, and split it into words otherwise. The split
-  // is a guess, so parts that the docs never use are dropped.
+  // A run that a heading contains is one term. Otherwise each word is.
   function runTerms(run, lang, docs) {
-    if (STOP[run]) return [];
-    if (docs.inHeading(run)) return [term(escape(run))];
-    var parts = segments(run, lang).map(function (w) {
-      var root = /[\u4e00-\u9fff]/.test(w) ? w.replace(/[\u3041-\u309f]+$/, "") : w; // drop a verb's ending
-      return root || w;
-    }).filter(docs.inText);
-    return (parts.length ? parts : [run]).map(function (w) { return term(escape(w)); });
+    var w = words(run, lang);
+    if (!w.list.length) return [];
+    if (docs.inHeading(w.whole)) return [term(escape(w.whole))];
+    return w.list.map(function (word) {
+      var root = /[\u4e00-\u9fff]/.test(word) ? word.replace(/[\u3041-\u309f]+$/, "") : word; // drop a verb's ending
+      return term(escape(root || word));
+    });
   }
 
   function parse(query, lang, docs) {
     var q = fold(query).replace(/\s+/g, " ").trim();
+    if (q.length > MAX_QUERY) return { text: "", terms: [] };
     var terms = [];
     var stopped = [];
-    var rest = q;
+    var literal = function (w) {
+      var t = literalTerm(w);
+      if (docs.matches(t.strong)) t.weak = null;
+      return t;
+    };
+    // Options come first: --image is the option, not the word "image". Phones
+    // turn "--" into a dash. A value after "=" is the reader's own unless the
+    // docs mention it.
+    var rest = q.replace(/(^|\s)[\u2013\u2014](?=[a-z])/g, "$1--")
+      .replace(/(^|\s)(--?[a-z][a-z0-9-]*)(?:=(\S*))?(?=\s|$)/g, function (_, space, option, value) {
+        if (option.length > MAX_WORD) option = option.slice(0, MAX_WORD);
+        terms.push(literal(option));
+        return value && docs.inText(value) ? " " + value + " " : " ";
+      });
     CONCEPTS.forEach(function (re) {
       var hit = false;
       rest = rest.replace(new RegExp(re.source, "g"), function () { hit = true; return " "; });
@@ -126,10 +164,9 @@
           });
           return;
         }
-        var w = part.replace(/^[^a-z0-9@-]+|[^a-z0-9]+$/g, "").replace(/^-+(?![a-z0-9-])/, "");
+        var w = part.replace(/^[^a-z0-9@-]+|[^a-z0-9]+$/g, "").replace(/^-+(?![a-z0-9-])/, "").slice(0, MAX_WORD);
         if (!w) return;
-        var t = /^[a-z0-9]+$/.test(w) ? wordTerm(w) : literalTerm(w);
-        (STOP[w] ? stopped : terms).push(t);
+        (STOP[w] ? stopped : terms).push(/^[a-z0-9]+$/.test(w) ? wordTerm(w) : literal(w));
       });
     });
     return { text: q, terms: terms.length ? terms : stopped };
@@ -144,7 +181,7 @@
   }
 
   function strength(t, s) {
-    return count(t.strong, s) ? 1 : count(t.weak, s) ? 0.5 : 0;
+    return count(t.strong, s) ? 1 : count(t.weak, s) ? 0.3 : 0;
   }
 
   // ranges returns the matched [start, end) spans of s, merged.
@@ -202,6 +239,7 @@
       return {
         page: p,
         title: fold(p.t),
+        group: fold(p.g),
         sections: p.s.map(function (s) {
           return {
             heading: fold(s.h || p.t), top: !s.h, id: s.i || "", name: s.h || "", blocks: s.b || [],
@@ -212,9 +250,10 @@
     });
     pages.forEach(function (p) {
       p.sections.forEach(function (s) { s.body = s.folded.join("\n"); });
-      p.all = p.title + "\n" + p.sections.map(function (s) { return s.heading + "\n" + s.body; }).join("\n");
+      p.all = p.title + "\n" + p.group + "\n" + p.sections.map(function (s) { return s.heading + "\n" + s.body; }).join("\n");
     });
     var docs = {
+      matches: function (re) { return pages.some(function (p) { return count(re, p.all); }); },
       inText: function (s) { return pages.some(function (p) { return p.all.indexOf(s) !== -1; }); },
       inHeading: function (s) {
         return pages.some(function (p) { return p.sections.some(function (x) { return x.heading.indexOf(s) !== -1; }); });
@@ -228,7 +267,7 @@
       var inHeading = 0;
       terms.forEach(function (t, i) {
         var h = strength(t, s.heading);
-        var title = s.top ? 0 : strength(t, p.title);
+        var title = (s.top ? 0 : strength(t, p.title)) || 0.5 * strength(t, p.group);
         var tf = count(t.strong, s.body) || 0.4 * count(t.weak, s.body);
         var body = 3 * tf / (tf + 0.6 + s.body.length / 900);
         if (h || title || tf) covered++;
@@ -259,12 +298,14 @@
       return { score: total, coverage: coverage };
     }
 
-    function excerpt(s, terms) {
+    // The excerpt is the block that matches most. A word already in the heading
+    // says little about a block; a rare one, such as an exit code, says a lot.
+    function excerpt(s, terms, weights) {
       var best = -1;
       var bestScore = 0;
       s.folded.forEach(function (b, i) {
         var n = 0;
-        terms.forEach(function (t) { n += strength(t, b); });
+        terms.forEach(function (t, k) { n += strength(t, b) * weights[k] * (strength(t, s.heading) ? 0.4 : 1); });
         if (!s.blocks[i].x) n *= 0.7;
         if (n > bestScore) { bestScore = n; best = i; }
       });
@@ -283,17 +324,13 @@
       var found = pages.map(function (p) {
         return q.terms.map(function (t) { return strength(t, p.all) > 0; });
       });
-      var need = q.terms.length;
-      var hits = function (f) { return f.filter(Boolean).length; };
-      // With three or more words, one may be missing if no page has them all.
-      if (need > 2 && !found.some(function (f) { return hits(f) === need; })) need--;
       var weights = q.terms.map(function (_, i) {
         var df = found.filter(function (f) { return f[i]; }).length;
         return Math.log(1 + pages.length / (df + 0.5));
       });
       var results = [];
       pages.forEach(function (p, n) {
-        if (hits(found[n]) < need) return;
+        if (!found[n].every(Boolean)) return;
         var own = [];
         p.sections.forEach(function (s, at) {
           var r = score(p, s, q, weights);
@@ -315,7 +352,7 @@
           title: own ? page.t : r.s.name,
           trail: own ? [page.g] : [page.g, page.t],
           english: !!page.e,
-          excerpt: excerpt(r.s, q.terms)
+          excerpt: excerpt(r.s, q.terms, weights)
         };
       });
     };

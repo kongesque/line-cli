@@ -26,6 +26,20 @@ const cases = {
     ["--qr-url", "start/login-options/"],
     ["v0.9.1", "changelog/#091"],
     ["exit codes", "guides/linux-servers/#storage-exit-codes"],
+    ["exit code 69", "guides/linux-servers/#storage-exit-codes"],
+    ["reply", "reference/commands/send/#target"],
+    ["replies", "reference/commands/send/#target"],
+    ["--image", "guides/send/#native-images"],
+    ["\u2014json", "reference/json/"],
+    ["--transport=chrome", "start/login-options/"],
+    ["--timeout=45s", "start/timeouts/"],
+    ["all commands", "reference/commands/"],
+    ["command reference", "reference/commands/"],
+    ["message commands", "reference/commands/#message-commands"],
+    // Every word counts, so these must not fall back to pages about the rest.
+    ["line send --text --schedule", null],
+    ["send voice message", null],
+    ["send image foobar", null],
     ["line foobar", null],
     ["foobar", null],
     ["asdfqwer", null],
@@ -40,6 +54,9 @@ const cases = {
     ["ログイン", "ja/start/sign-in/"],
     ["ログインできない", "ja/start/sign-in/"],
     ["install", "ja/start/install/"],
+    ["メッセージの送信", "ja/start/sign-in/#最初のメッセージを送る"],
+    ["既読をつける", "ja/guides/mark-read/"],
+    ["コマンド一覧", "reference/commands/"],
     ["画像を送る", "ja/guides/send/#"],
     ["既読にする", "ja/guides/mark-read/"],
     ["暗号化", "ja/guides/send/#"],
@@ -49,12 +66,17 @@ const cases = {
     ["line send", "reference/commands/send/"],
     ["วิธีส่งรูปภาพ", "th/guides/send/#"],
     ["การกล่าวถึง", "th/guides/members/"],
+    ["ล็อกเอาต์", "th/guides/account/"],
+    ["รายการคำสั่ง", "reference/commands/"],
     ["ยกเลิกข้อความ", "th/guides/download/"],
   ],
   "zh-tw": [
     ["如何登入", "zh-tw/start/sign-in/"],
     ["line send", "reference/commands/send/"],
     ["傳送圖片", "zh-tw/guides/send/#"],
+    ["傳檔案", "zh-tw/guides/send/"],
+    ["傳訊息", "zh-tw/start/sign-in/#傳送第一則訊息"],
+    ["設為已讀", "zh-tw/guides/mark-read/"],
     ["標記為已讀", "zh-tw/guides/mark-read/"],
     ["怎麼下載檔案", "zh-tw/guides/download/"],
   ],
@@ -79,6 +101,23 @@ const option = search("--qr-url").find((r) => r.url.startsWith("reference/comman
 check(option && plain(option.excerpt.code) === "--qr-url" && /^Show the sensitive one-time URL/.test(plain(option.excerpt.text)),
   `--qr-url excerpt: ${JSON.stringify(option)}`);
 check(option && option.excerpt.code.some((p) => p.m), "--qr-url isn't highlighted");
+// The quoted row is the one with the code, not another that mentions exit codes.
+const exit = search("exit code 69")[0];
+check(exit && plain(exit.excerpt.text).startsWith("69 "), `exit code excerpt: ${JSON.stringify(exit)}`);
+// An option finds pages with that option only.
+for (const r of search("--image")) {
+  check(!/^(guides\/download|start\/login)/.test(r.url), `--image: unrelated ${r.url}`);
+}
+// The Japanese and Chinese guides are on the first screen for their main task.
+for (const [lang, query, url] of [["ja", "メッセージの送信", "ja/guides/send/"], ["zh-tw", "傳訊息", "zh-tw/guides/send/"]]) {
+  check(engine(lang)(query).slice(0, 3).some((r) => r.url.startsWith(url)), `${lang} ${query}: ${url} isn't in the top three`);
+}
+// Pasted text must not throw or take long.
+for (const text of ["a".repeat(65000), "a-".repeat(16000), "a-".repeat(99), "ログ".repeat(9000), "-".repeat(5000), "ก".repeat(150), "x ".repeat(100)]) {
+  const start = performance.now();
+  check(search(text).length === 0 || text.startsWith("x "), `pasted ${text.slice(0, 6)}… has results`);
+  check(performance.now() - start < 500, `pasted ${text.slice(0, 6)}… is slow`);
+}
 // A page may appear twice at most, and a command page once.
 for (const query of ["message", "send", "--json"]) {
   const counts = {};

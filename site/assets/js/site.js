@@ -369,7 +369,7 @@
       var items = list.querySelectorAll("[role=option]");
       if (!items.length) { active = -1; input.removeAttribute("aria-activedescendant"); return; }
       active = (i + items.length) % items.length;
-      items.forEach(function (li, n) { li.setAttribute("aria-selected", n === active ? "true" : "false"); });
+      items.forEach(function (a, n) { a.setAttribute("aria-selected", n === active ? "true" : "false"); });
       input.setAttribute("aria-activedescendant", items[active].id);
       items[active].scrollIntoView({ block: "nearest" });
     };
@@ -387,13 +387,15 @@
     };
     var render = function () {
       var q = input.value.trim();
+      list.textContent = ""; // first, so a failure can't leave an old result to open
+      setActive(-1);
       var results = q && find ? find(q, 10) : [];
-      list.textContent = "";
       results.forEach(function (r, n) {
         var li = element(list, "li");
-        li.id = "search-result-" + n;
-        li.setAttribute("role", "option");
+        li.setAttribute("role", "presentation");
         var a = element(li, "a");
+        a.id = "search-result-" + n;
+        a.setAttribute("role", "option");
         a.href = dialog.dataset.base + r.url;
         a.tabIndex = -1; // focus stays in the field, which names the active result
         element(a, "b", r.title);
@@ -403,7 +405,7 @@
         keepOptions(a);
       });
       list.scrollTop = 0;
-      status.textContent = q && find && !results.length ? dialog.dataset.empty.replace("%s", q) : "";
+      status.textContent = q && find && !results.length ? dialog.dataset.empty.replace("%s", function () { return q.length > 60 ? q.slice(0, 60) + "…" : q; }) : "";
       input.setAttribute("aria-expanded", results.length ? "true" : "false");
       setActive(0);
     };
@@ -419,9 +421,17 @@
         render();
       }).catch(function () { status.textContent = dialog.dataset.failed; }).then(function () { loading = false; });
     };
+    // Opening the dialog closes the menu or drawer that has focus, so focus must
+    // return to the control that opened that.
+    var visibleTrigger = function (el) {
+      if (document.body.classList.contains("nav-open")) return navBtn;
+      var copy = el && el.closest(".copy-page");
+      var lang = el && el.closest("details.lang");
+      return copy && el.closest(".cp-menu") ? copy.querySelector(".cp-more") : lang ? lang.querySelector("summary") : el;
+    };
     openSearch = function () {
       if (!dialog.hidden) return;
-      lastFocus = document.activeElement;
+      lastFocus = visibleTrigger(document.activeElement);
       closeCopyMenus(null, false);
       closeLangMenus(null, false);
       setNav(false, false);
@@ -445,7 +455,7 @@
       if (e.key === "ArrowDown") { e.preventDefault(); setActive(active + 1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); setActive(active - 1); }
       else if (e.key === "Enter") {
-        var link = list.querySelector('[aria-selected="true"] a');
+        var link = list.querySelector('[aria-selected="true"]');
         if (link) { e.preventDefault(); closeSearch(false); location.href = link.href; }
       }
     });
