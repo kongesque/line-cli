@@ -206,15 +206,27 @@ func renderHelp(h *helpDoc) string {
 		b.WriteString(u + "\n")
 	}
 	b.WriteString("```\n")
+	inOptions := false
 	for _, g := range h.groups {
 		if len(g.entries) == 0 {
 			continue
 		}
-		head := "Option"
-		if !strings.HasPrefix(g.entries[0].name, "-") {
-			head = "Name"
+		// Option groups are often a single row, so they share one section
+		// instead of each taking a top-level heading.
+		head, level := "Name", "##"
+		if strings.HasPrefix(g.entries[0].name, "-") {
+			head = "Option"
+			if g.name != "Options" {
+				if !inOptions {
+					b.WriteString("\n## Options\n")
+				}
+				level = "###"
+			}
+			inOptions = true
+		} else {
+			inOptions = false
 		}
-		fmt.Fprintf(&b, "\n## %s\n\n| %s | Description |\n| --- | --- |\n", g.name, head)
+		fmt.Fprintf(&b, "\n%s %s\n\n| %s | Description |\n| --- | --- |\n", level, g.name, head)
 		for _, e := range g.entries {
 			fmt.Fprintf(&b, "| `%s` | %s |\n", strings.ReplaceAll(e.name, "|", `\|`), cell(e.desc))
 		}
@@ -236,8 +248,12 @@ func cell(s string) string {
 	return strings.ReplaceAll(escapeProse(s), "|", `\|`)
 }
 
-// escapeProse keeps help text literal when it is rendered as Markdown.
+// flagRE matches a long option in help prose, such as --require-e2ee.
+var flagRE = regexp.MustCompile(`(^|[\s(/,])(--[a-z][a-z0-9]*(?:-[a-z0-9]+)*)`)
+
+// escapeProse keeps help text literal when it is rendered as Markdown, and
+// sets the options it mentions as code.
 func escapeProse(s string) string {
-	r := strings.NewReplacer("<", "&lt;", ">", "&gt;", "*", `\*`, "_", `\_`, "[", `\[`)
-	return r.Replace(s)
+	r := strings.NewReplacer("<", "&lt;", ">", "&gt;", "*", `\*`, "_", `\_`, "[", `\[`, "`", "\\`")
+	return flagRE.ReplaceAllString(r.Replace(s), "$1`$2`")
 }

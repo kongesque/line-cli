@@ -114,7 +114,7 @@ func TestParseHelp(t *testing.T) {
 		t.Fatalf("examples = %q", h.examples)
 	}
 	md := renderHelp(h)
-	for _, want := range []string{"## Usage", "| `--search NAME` |", "## Examples", `line chats --search "Family" --show-ids`} {
+	for _, want := range []string{"## Usage", "\n## Options\n", "\n### Filter\n", "\n### Output\n", "| `--search NAME` |", "## Examples", `line chats --search "Family" --show-ids`} {
 		if !strings.Contains(md, want) {
 			t.Errorf("rendered help lacks %q:\n%s", want, md)
 		}
@@ -124,6 +124,19 @@ func TestParseHelp(t *testing.T) {
 	}
 	if len(h.notes) != 0 || strings.Contains(md, "example.invalid") {
 		t.Errorf("rendered help repeats its own docs link:\n%s", md)
+	}
+}
+
+func TestEscapeProseMarksOptions(t *testing.T) {
+	for in, want := range map[string]string{
+		"Use --require-e2ee to block it.":        "Use `--require-e2ee` to block it.",
+		"(UTF-16 offsets; --text or --stdin)":    "(UTF-16 offsets; `--text` or `--stdin`)",
+		"List recent chats (--unread, --search)": "List recent chats (`--unread`, `--search`)",
+		"a -- b, x--y, <FILE>":                   "a -- b, x--y, &lt;FILE&gt;",
+	} {
+		if got := escapeProse(in); got != want {
+			t.Errorf("escapeProse(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 
