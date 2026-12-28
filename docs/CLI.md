@@ -345,7 +345,7 @@ save that completed is still reported if a signal arrives afterwards.
 
 ### Interactive mode
 
-In a terminal, you can leave out the chat or message and pick it from a list:
+In a terminal, you can leave out the chat or message and pick it from a list.
 
 ```sh
 line messages
@@ -1418,7 +1418,7 @@ when storage is unavailable, then exit with the matching code.
 
 ## Troubleshooting
 
-Find out why an installation, a sign-in, or a send isn't working.
+Find out why installation, sign-in, or message delivery isn't working.
 
 Start with `line doctor`. It changes nothing and works signed out and in
 `--read-only` mode:
