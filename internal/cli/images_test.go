@@ -3,6 +3,10 @@ package cli
 import (
 	"bytes"
 	"context"
+	"crypto/ecdh"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"image"
@@ -14,6 +18,7 @@ import (
 
 	"github.com/kongesque/line-cli/internal/messaging"
 	"github.com/kongesque/line-cli/internal/session"
+	"github.com/kongesque/line-cli/pkg/line"
 )
 
 type imageSendAPI struct {
@@ -109,5 +114,70 @@ func TestPlainImageUploadFailurePreservesJSONReceipt(t *testing.T) {
 	}
 	if diagnostics.Len() != 0 || strings.Contains(string(body), "private raw body") || !strings.Contains(string(body), `"message_id":"message-id"`) || !strings.Contains(string(body), `"outcome":"confirmed"`) {
 		t.Fatal("missing or unsafe confirmed image receipt", string(body))
+	}
+}
+
+type encryptedImageAPI struct {
+	imageSendAPI
+	peerKey       string
+	full, preview []byte
+}
+
+func (f *encryptedImageAPI) DetermineMediaMessageFlowContext(context.Context, string) (*line.MediaMessageFlowResponse, error) {
+	return &line.MediaMessageFlowResponse{FlowMap: map[string]int{"1": 2}}, nil
+}
+
+func (f *encryptedImageAPI) NegotiateE2EEPublicKeyContext(context.Context, string) (*line.E2EEPublicKey, error) {
+	return &line.E2EEPublicKey{KeyID: "22", PublicKey: f.peerKey, SpecVersion: 2}, nil
+}
+
+func (f *encryptedImageAPI) UploadOBSWithSIDContext(_ context.Context, data []byte, _ string) (string, error) {
+	f.uploads++
+	f.full = append([]byte(nil), data...)
+	return "image-object", nil
+}
+
+func (f *encryptedImageAPI) UploadOBSWithOIDAndSIDContext(_ context.Context, data []byte, _, _ string) error {
+	f.uploads++
+	f.preview = append([]byte(nil), data...)
+	return nil
+}
+
+// legyKey returns a synthetic key pair as a saved LEGY key and a public key.
+func legyKey(t *testing.T, id uint32) (exported, public string) {
+	t.Helper()
+	key, err := ecdh.X25519().GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := binary.BigEndian.AppendUint32([]byte("LKEY"), 1)
+	data = binary.BigEndian.AppendUint32(data, id)
+	data = append(append(data, key.Bytes()...), key.PublicKey().Bytes()...)
+	return base64.StdEncoding.EncodeToString(data), base64.StdEncoding.EncodeToString(key.PublicKey().Bytes())
+}
+
+func TestEncryptedImageSend(t *testing.T) {
+	path := cliImageFixture(t)
+	own, _ := legyKey(t, 11)
+	_, peer := legyKey(t, 22)
+	for _, strict := range []bool{false, true} {
+		a, out, _ := testApp(nil)
+		api := &encryptedImageAPI{peerKey: peer}
+		a.Manager.Store = &testStore{state: &session.State{MID: "u-self", AccessToken: "synthetic", Transport: line.TransportLEGY, ExportedKeys: map[string]string{"11": own}}}
+		a.Manager.NewClient = func(string) session.API { return api }
+		args := []string{"send", "id:u-peer", "--image", path, "--json"}
+		if strict {
+			args = append(args, "--require-e2ee")
+		}
+		if err := a.Run(args); err != nil {
+			t.Fatal(err)
+		}
+		var result messaging.SendResult
+		if json.Unmarshal(out.Bytes(), &result) != nil || !result.Encrypted || api.sent == nil || len(api.sent.Chunks) != 5 {
+			t.Fatal("image was not sent encrypted", out.String())
+		}
+		if api.uploads != 2 || len(api.full) == 0 || !bytes.Equal(api.preview, api.full) {
+			t.Fatal("preview ciphertext differs from the full image ciphertext")
+		}
 	}
 }

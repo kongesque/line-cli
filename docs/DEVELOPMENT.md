@@ -252,10 +252,10 @@ Never add captured credentials or private LINE data as fixtures.
 
 Synthetic image tests cover decoded JPEG/PNG validation, compressed size and
 decoded-dimension limits, animation rejection, transparent backgrounds, EXIF
-orientation, metadata removal, normalized full/preview dimensions, DM/group/room
-envelopes, and synthetic encrypted-media authentication. Encrypted native-image
-sends remain disabled before remote mutations; fixture coverage does not enable
-that path or establish live interoperability. Transport tests assert the
+orientation, metadata removal, normalized dimensions, DM/group/room envelopes,
+and synthetic encrypted-media authentication. Encrypted sends must upload
+identical full and preview ciphertexts and never downgrade to plaintext. Fixture
+coverage does not establish live interoperability. Transport tests assert the
 media capability request, OBS SID/path/headers, and context cancellation.
 CLI tests verify pre-session input validation, explicit image-reply rejection,
 unchanged generic-file bytes, success JSON, and confirmed-message errors after

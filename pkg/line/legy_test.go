@@ -572,3 +572,61 @@ func TestGetPageInfoFailsClosedOnLEGY(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// Encrypted images must differ from encrypted files only in the OBS service and
+// the preview object name, all under one LEGY identity and OBS token.
+func TestLEGYEncryptedImageUploadsMatchFileUploads(t *testing.T) {
+	c := newLEGYTestClient(&legyRoundTrip{t: t, path: "/S4", method: "acquireEncryptedAccessToken", reply: func(args thrift.Struct) []thrift.Field {
+		return success(thrift.TypeString, "3600\x1eobs-token")
+	}})
+	var paths []string
+	var headers []http.Header
+	c.OBSClient = &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		if req.Method != http.MethodPost || req.URL.Scheme+"://"+req.URL.Host != OBSBaseURL {
+			t.Errorf("request = %s %s", req.Method, req.URL)
+		}
+		params, err := base64.StdEncoding.DecodeString(req.Header.Get("X-Obs-Params"))
+		if err != nil || !strings.Contains(string(params), `"type":"file"`) || !strings.Contains(string(params), `"ver":"2.0"`) {
+			t.Errorf("params = %s, %v", params, err)
+		}
+		h := req.Header.Clone()
+		h.Del("X-Obs-Params") // Contains a timestamp name.
+		paths, headers = append(paths, req.URL.Path), append(headers, h)
+		return &http.Response{StatusCode: 201, Header: http.Header{"X-Obs-Oid": []string{"oid"}}, Body: io.NopCloser(strings.NewReader(""))}, nil
+	})}
+	ctx := context.Background()
+	for _, sid := range []string{"emf", "emi"} {
+		if oid, err := c.UploadOBSWithSIDContext(ctx, []byte("x"), sid); err != nil || oid != "oid" {
+			t.Fatal(oid, err)
+		}
+	}
+	if err := c.UploadOBSWithOIDAndSIDContext(ctx, []byte("x"), "oid__ud-preview", "emi"); err != nil {
+		t.Fatal(err)
+	}
+	if len(paths) != 3 || !strings.HasPrefix(paths[0], "/r/talk/emf/reqid-") || !strings.HasPrefix(paths[1], "/r/talk/emi/reqid-") || paths[2] != "/r/talk/emi/oid__ud-preview" {
+		t.Fatalf("paths = %q", paths)
+	}
+	if headers[0].Get("x-line-access") != "obs-token" || headers[0].Get("x-line-application") != DeviceAndroidSecondary.ApplicationHeader() {
+		t.Fatalf("headers = %v", headers[0])
+	}
+	for _, h := range headers[1:] {
+		if !reflect.DeepEqual(h, headers[0]) {
+			t.Fatalf("image headers = %v, file headers = %v", h, headers[0])
+		}
+	}
+}
+
+func TestLEGYSendEncryptedImageMessage(t *testing.T) {
+	metadata := map[string]string{"OID": "oid", "SID": "emi", "FILE_SIZE": "1", "MEDIA_THUMB_INFO": `{"height":4,"width":8}`, "e2eeVersion": "2"}
+	c := newLEGYTestClient(&legyRoundTrip{t: t, path: "/S4", method: "sendMessage", reply: func(args thrift.Struct) []thrift.Field {
+		msg := args.Struct(2)
+		if msg.I32(15) != 1 || msg[14] != true || !reflect.DeepEqual(msg.StringMap(18), metadata) || len(msg.List(20)) != 5 {
+			t.Errorf("message = %#v", msg)
+		}
+		return success(thrift.TypeStruct, []thrift.Field{{ID: 4, Type: thrift.TypeString, Value: "900"}})
+	}})
+	chunk := base64.StdEncoding.EncodeToString([]byte{1})
+	if _, err := c.SendMessageContext(context.Background(), 1, &Message{To: "u-peer", ContentType: 1, HasContent: true, ContentMetadata: metadata, Chunks: []string{chunk, chunk, chunk, chunk, chunk}}); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -296,6 +296,16 @@ func (o SendOptions) checkPlaintext(plain bool, item string) error {
 	return nil
 }
 
+// checkNoLetterSealing applies the policy when key lookup reports no Letter
+// Sealing. Images get here only after LINE reported an encrypted image flow, so
+// they stop instead of being downgraded.
+func (o SendOptions) checkNoLetterSealing(image bool, item string) error {
+	if image {
+		return fault.New("encryption_required", "preparation", "LINE expects an encrypted image in this chat, but reports no Letter Sealing key for it. Nothing was sent.", nil)
+	}
+	return o.checkPlaintext(true, item)
+}
+
 // Send sends exactly once and requires encryption. Caller holds Lock.
 func (c *Client) Send(chat, text string) (*SendResult, error) {
 	return c.SendContext(context.Background(), chat, text)
@@ -417,9 +427,6 @@ func (c *Client) send(ctx context.Context, chat, text, replyTo string, file *Att
 	if err := options.checkPlaintext(plain, item); err != nil {
 		return nil, err
 	}
-	if image != nil && !plain {
-		return nil, encryptedImageUnavailable()
-	}
 	groupKeyRegistered := false
 	metadata := make(map[string]string)
 	if mentionMetadata != "" {
@@ -444,7 +451,7 @@ func (c *Client) send(ctx context.Context, chat, text, replyTo string, file *Att
 	if !plain && kind == 0 {
 		key, keyErr := c.negotiate(ctx, chat)
 		if errors.Is(keyErr, errNoLetterSealing) {
-			if err := options.checkPlaintext(true, item); err != nil {
+			if err := options.checkNoLetterSealing(image != nil, item); err != nil {
 				return nil, err
 			}
 			plain = true
@@ -503,7 +510,7 @@ func (c *Client) send(ctx context.Context, chat, text, replyTo string, file *Att
 			return nil, fault.New("invalid_session", "preparation", "saved Letter Sealing keys are out of date for this group; run line login", err)
 		}
 		if errors.Is(err, errNoLetterSealing) {
-			if err := options.checkPlaintext(true, item); err != nil {
+			if err := options.checkNoLetterSealing(image != nil, item); err != nil {
 				return nil, err
 			}
 			plain, err = true, nil

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"image"
 	"image/color"
@@ -11,9 +12,11 @@ import (
 	_ "image/png"
 	"math"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/kongesque/line-cli/internal/fault"
+	"github.com/kongesque/line-cli/internal/session"
 )
 
 // MaxImagePixels bounds decoding memory independently of the compressed file size.
@@ -24,14 +27,13 @@ const MaxImageDimension = 16384
 // prevent callers from bypassing PrepareImage's decoding and resource limits.
 type PreparedImage struct {
 	file          Attachment
-	preview       []byte
 	width, height int
 }
 
 // PrepareImage accepts JPEG and nonanimated PNG, regardless of filename suffix.
 // Match Chrome's ordinary image mode: white-backed JPEG, at most 1280² pixels,
-// quality 60, and a 384×384 bounding-box JPEG preview at quality 30. Encoders and
-// resampling differ from browser canvas; byte-for-byte parity is not intended.
+// quality 60. Encoders and resampling differ from browser canvas; byte-for-byte
+// parity is not intended.
 func PrepareImage(ctx context.Context, file Attachment) (*PreparedImage, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -72,18 +74,13 @@ func PrepareImage(ctx context.Context, file Attachment) (*PreparedImage, error) 
 		w, h = h, w
 	}
 	scale := math.Min(1, math.Sqrt(float64(1280*1280)/float64(w*h)))
-	full, err := imageJPEG(ctx, src, orientation, max(1, int(float64(w)*scale)), max(1, int(float64(h)*scale)), 60)
-	if err != nil {
-		return nil, err
-	}
-	scale = math.Min(1, math.Min(384/float64(w), 384/float64(h)))
-	pw, ph := max(1, int(math.Round(float64(w)*scale))), max(1, int(math.Round(float64(h)*scale)))
-	preview, err := imageJPEG(ctx, src, orientation, pw, ph, 30)
+	w, h = max(1, int(float64(w)*scale)), max(1, int(float64(h)*scale))
+	data, err := imageJPEG(ctx, src, orientation, w, h, 60)
 	if err != nil {
 		return nil, err
 	}
 	name := strings.TrimSuffix(file.Name, filepath.Ext(file.Name)) + ".jpg"
-	prepared := &PreparedImage{file: Attachment{Name: name, Data: full}, preview: preview, width: pw, height: ph}
+	prepared := &PreparedImage{file: Attachment{Name: name, Data: data}, width: w, height: h}
 	if err := prepared.file.Validate(); err != nil {
 		return nil, err
 	}
@@ -98,7 +95,7 @@ func (c *Client) SendImageWithOptionsContext(ctx context.Context, chat string, i
 	if replyTo != "" {
 		return nil, fault.New("invalid_arguments", "validation", "--image cannot be combined with --reply-to; image reply support is unverified", nil)
 	}
-	if len(img.file.Data) == 0 || len(img.preview) == 0 {
+	if len(img.file.Data) == 0 {
 		return nil, fault.New("invalid_arguments", "validation", "image must be prepared before sending", nil)
 	}
 	return c.send(ctx, chat, "", replyTo, &img.file, nil, &img, options)
@@ -108,11 +105,38 @@ func (c *Client) uploadAttachment(ctx context.Context, file *Attachment, img *Pr
 	if img == nil {
 		return c.uploadFile(ctx, file, metadata, op)
 	}
-	return nil, encryptedImageUnavailable()
+	return c.uploadImage(ctx, img, metadata, op)
 }
 
-func encryptedImageUnavailable() error {
-	return fault.New("encrypted_image_unavailable", "preparation", "Encrypted image sending isn't available yet. Nothing was sent.\nTry --file to send the original image instead.", nil)
+// uploadImage uploads one ciphertext as both the full image and its preview.
+// LINE derives the AES-CTR keystream from the image's key material alone, so
+// encrypting a smaller preview with the same key would reuse the keystream.
+func (c *Client) uploadImage(ctx context.Context, img *PreparedImage, metadata map[string]string, op *fault.Mutation) ([]byte, error) {
+	data, key, err := encryptFile(img.file.Data)
+	if err != nil {
+		return nil, err
+	}
+	var oid string
+	if err := c.attempt(ctx, op, "attachment_upload", false, func(api session.API) (err error) { oid, err = api.UploadOBSWithSIDContext(ctx, data, "emi"); return }); err != nil {
+		return nil, err
+	}
+	if oid == "" {
+		op.Steps[len(op.Steps)-1].Outcome = fault.Unknown
+		return nil, fault.New("remote_failed", "attachment_upload", "image upload returned no object ID; inspect LINE before retrying", nil)
+	}
+	if err := c.attempt(ctx, op, "preview_upload", false, func(api session.API) error {
+		return api.UploadOBSWithOIDAndSIDContext(ctx, data, oid+"__ud-preview", "emi")
+	}); err != nil {
+		return nil, err
+	}
+	thumb, err := json.Marshal(map[string]int{"width": img.width, "height": img.height})
+	if err != nil {
+		return nil, err
+	}
+	metadata["OID"], metadata["SID"], metadata["FILE_SIZE"] = oid, "emi", strconv.Itoa(len(img.file.Data))
+	metadata["MEDIA_THUMB_INFO"] = string(thumb)
+	// Chrome EL keeps the key and filename only in the authenticated payload.
+	return json.Marshal(map[string]string{"keyMaterial": key, "fileName": img.file.Name})
 }
 
 // Read EXIF orientation without copying metadata (including GPS) into output.

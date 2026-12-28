@@ -266,8 +266,7 @@ reports returned IDs before decryption without message text or encrypted data.
 | `encryption_failed` | Message encryption/key preparation failed. |
 | `group_member_mismatch` | Group membership changed during E2EE group key registration; nothing was sent; retry `line send`. |
 | `e2ee_receiver_key_rejected` | LINE rejected the recipient's Letter Sealing key (their device key may have changed); nothing was sent; retry `line send`. |
-| `encryption_required` | Explicit non-E2EE capability blocked by strict mode; no message action attempted. |
-| `encrypted_image_unavailable` | Encrypted native images disabled; no upload, group-key registration, or send attempted. |
+| `encryption_required` | Explicit non-E2EE capability blocked by strict mode, or no Letter Sealing key for an image LINE expects encrypted; no message action attempted. |
 | `remote_failed` | Remote request failed or a send receipt was missing. |
 | `cancelled` | Cancellation, including a signal. |
 | `deadline_exceeded` | Command timeout or the 30-second lookup budget expired; stage `lookup` identifies lookup. |
@@ -339,14 +338,14 @@ No mutation is retried for reporting failures.
 These contracts are covered with synthetic APIs and transports. They do not
 constitute a new live LINE compatibility validation.
 
-Encrypted native images currently stop at `preparation` with
-`encrypted_image_unavailable`, before upload, group-key registration, or send.
-The outcome schema retains `preview_upload` for compatibility; its presence in
-the schema does not mean encrypted image sending is enabled. Non-E2EE image upload
+An encrypted native image records `attachment_upload`, then `preview_upload`,
+then `send`. If either upload does not succeed, no message is created, but an
+uploaded object may remain. Non-E2EE image upload
 follows message creation, so its failure retains the confirmed message receipt
 just like a generic-file upload. Never infer safe retries from a transport error.
 
 `encryption_required` means Letter Sealing is unavailable and strict mode
 (`--require-e2ee`) stopped the message before sending. It can follow a rejected
-group-key registration. `encrypted_image_unavailable` is the image restriction
-described above. Both errors stop the send without prompting.
+group-key registration. It also stops an image, with or without strict mode, when
+LINE reports an encrypted image flow but no Letter Sealing key. The send stops
+without prompting.
