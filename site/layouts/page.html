@@ -3,8 +3,10 @@
 <div class="page">
   <article class="doc" data-pagefind-body>
     <div class="doc-top">
-      <span class="eyebrow" data-pagefind-ignore>
-        {{- $group -}}
+      <span data-pagefind-ignore>
+        {{- with index (dict "start" "start" "daily" "guides" "more" "guides" "ref" "reference") (.Params.group | default "") -}}
+          <a href="{{ printf "%s%s/" site.Home.RelPermalink . }}">{{ $group }}</a>
+        {{- else }}{{ $group }}{{ end -}}
         {{- if and .Parent (not .Parent.IsHome) .Parent.Content }} <span class="sep" aria-hidden="true">/</span> <a href="{{ .Parent.RelPermalink }}">{{ .Parent.Title }}</a>{{ end -}}
       </span>
       {{ partial "copy-page.html" . }}
@@ -24,7 +26,7 @@
     {{- end }}
   </article>
   {{- if .Fragments.Headings }}
-  <aside class="toc" aria-label="{{ i18n "onThisPage" }}">
+  <aside class="toc{{ if eq .Params.translationKey "changelog" }} toc-flat{{ end }}" aria-label="{{ i18n "onThisPage" }}">
     <h2>{{ i18n "onThisPage" }}</h2>
     {{ .TableOfContents }}
   </aside>

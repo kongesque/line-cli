@@ -189,7 +189,7 @@
   // Keep short flag/token inline code intact across line breaks while preserving pure ASCII copy
   document.querySelectorAll(".prose :not(pre) > code").forEach(function (c) {
     var t = c.textContent || "";
-    if (t.length <= 24 && !/\s/.test(t) && !c.closest("td")) c.style.whiteSpace = "nowrap";
+    if (t.length <= 24 && !/\s/.test(t)) c.style.whiteSpace = "nowrap";
   });
 
   // Code block copy buttons
@@ -200,10 +200,13 @@
       var code = block && (block.querySelector("pre code") || block.querySelector("pre"));
       if (!code) return;
       var text = code.textContent.replace(/\n$/, "");
-      copyText(text).then(
-        function () { flash(label, btn.dataset.copied || "✓"); },
-        function () { flash(label, btn.dataset.failed || "×"); }
-      );
+      var report = function (state) {
+        flash(label, btn.dataset[state]);
+        btn.dataset.state = state;
+        clearTimeout(btn._stateTimer);
+        btn._stateTimer = setTimeout(function () { delete btn.dataset.state; }, 1600);
+      };
+      copyText(text).then(function () { report("copied"); }, function () { report("failed"); });
     });
   });
 

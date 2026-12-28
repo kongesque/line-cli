@@ -2,9 +2,9 @@
 {{- $group := partial "group-title.html" . -}}
 <div class="page">
   <article class="doc" data-pagefind-body>
-    {{- if ne $group .Title }}
+    {{- if and .Content (ne $group .Title) }}
     <div class="doc-top">
-      <span class="eyebrow" data-pagefind-ignore>{{ $group }}</span>
+      <span data-pagefind-ignore><a href="{{ .Parent.RelPermalink }}">{{ $group }}</a></span>
       {{ partial "copy-page.html" . }}
     </div>
     <h1>{{ .Title }}</h1>
@@ -18,14 +18,20 @@
     <div class="prose">{{ .Content }}</div>
     {{ partial "pager.html" . }}
     {{- else }}
-    {{- $groups := partial "section-groups.html" . -}}
-    {{- range $idx, $g := $groups }}
+    {{- range $idx, $g := partial "section-groups.html" . }}
       {{- if gt $idx 0 }}<h2 class="section-title">{{ $g.title }}</h2>{{ end }}
-    <div class="cards">
+    <dl class="contents">
       {{- range $g.items }}
-      <a href="{{ .url }}"{{ if .fallback }} hreflang="en"{{ end }}><b><span>{{ .title }}</span>{{ if .fallback }}<small class="lang-hint">{{ i18n "englishOnly" }}</small>{{ end }}</b>{{ with .desc }}<span>{{ . }}</span>{{ end }}</a>
+      {{- $url := .url }}
+      <dt><a href="{{ $url }}"{{ if .fallback }} hreflang="en"{{ end }}>{{ .title }}</a>{{ if .fallback }} <small class="lang-hint">{{ i18n "englishOnly" }}</small>{{ end }}</dt>
+      <dd{{ if .fallback }} lang="en"{{ end }}>
+        {{- with .desc }}<p>{{ . }}</p>{{ end }}
+        {{- with .headings }}
+        <ul>{{ range . }}<li><a href="{{ $url }}#{{ .ID }}">{{ .Title | safeHTML }}</a></li>{{ end }}</ul>
+        {{- end -}}
+      </dd>
       {{- end }}
-    </div>
+    </dl>
     {{- end }}
     {{- end }}
   </article>

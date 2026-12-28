@@ -31,10 +31,10 @@
 {{- if or $prev $next }}
 <nav class="pager" aria-label="{{ i18n "previous" }} / {{ i18n "next" }}" data-pagefind-ignore>
   {{- with $prev }}
-  <a class="prev" href="{{ .url }}"><small>{{ i18n "previous" }}</small><b>← {{ .title }}</b></a>
+  <a class="prev" href="{{ .url }}"><small>{{ i18n "previous" }}</small><b>{{ .title }}</b></a>
   {{- end }}
   {{- with $next }}
-  <a class="next" href="{{ .url }}"><small>{{ i18n "next" }}</small><b>{{ .title }} →</b></a>
+  <a class="next" href="{{ .url }}"><small>{{ i18n "next" }}</small><b>{{ .title }}</b></a>
   {{- end }}
 </nav>
 {{- end }}
