@@ -137,6 +137,8 @@ Windowsでは、ユーザーの `PATH` から `%LOCALAPPDATA%\line-cli\bin` も�
 
 ### ログイン
 
+QRコードまたはメールアドレスで一度ログインし、スマートフォンで承認します。セッションは保存され、以降のコマンドで使われます。
+
 環境に合ったログインコマンドを実行します。
 
 | 環境 | コマンド |
@@ -171,6 +173,8 @@ line send
 <a id="login-options"></a>
 
 ### ログインのオプション
+
+デフォルトはQRログインです。別の方法でログインする場合や、保存済みのセッションを置き換える場合は、次のオプションを使います。
 
 | コマンド | 用途 |
 | --- | --- |
@@ -220,6 +224,8 @@ LINEは2027年1月26日にLINE for Chromeを終了します。`line login` は�
 <a id="timeouts-and-cancellation"></a>
 
 ### タイムアウトとキャンセル
+
+コマンドの制限時間の設定、安全な中止の方法、途中で止めた操作やログインの扱いを説明します。
 
 <a id="timeouts"></a>
 
@@ -284,6 +290,8 @@ line unsend
 
 ### トークと連絡先
 
+トークや相手を探し、スクリプトで使うIDを確認します。
+
 ```sh
 line chats
 line chats --search "Family"
@@ -342,6 +350,8 @@ MIDは必ず名前と一緒に表示されます。自分で設定した連絡�
 <a id="read-messages"></a>
 
 ### メッセージを読む
+
+トークの最近のメッセージを、ターミナルに、またはJSONで表示します。
 
 ```sh
 line messages "Alice"
@@ -410,6 +420,8 @@ line messages CHAT_ID --details --page --json --limit 50
 
 ### メンバーとメンション
 
+グループのメンバーを一覧表示し、メッセージで相手をメンションします。
+
 ```sh
 line members "Family group" --json
 line members "Family group" --timeout 30s
@@ -476,6 +488,8 @@ CLIが送るどのリクエストでも、LINEは招待者の情報を返さな�
 
 ### メッセージやファイルを送信する
 
+個人またはグループに、テキスト、ファイル、画像を送信します。
+
 ```sh
 line send "Alice" --text "Hello!"
 line send "Alice" --stdin < message.txt
@@ -540,6 +554,8 @@ GIF、アニメーションPNG、BMP、WebP、音声・動画メッセージ、�
 <a id="download-react-unsend"></a>
 
 ### ダウンロード・リアクション・送信取消
+
+添付ファイルの保存、メッセージへのリアクション、送信したメッセージの取り消しができます。
 
 メッセージIDは `line messages CHAT --show-ids` または `--json` で確認します。
 
@@ -626,6 +642,8 @@ line download CHAT_ID --message MESSAGE_ID --output - | consumer
 
 ### 既読にする
 
+メッセージを読んだことを、トークの相手に知らせます。
+
 メッセージの閲覧、イベントの受信、ダウンロードでは既読になりません。既読通知を送るには `line read` を実行します。トークの他のメンバーには **既読** と表示されます。
 
 ```sh
@@ -643,6 +661,8 @@ line read CHAT_ID --message MESSAGE_ID --json
 <a id="watch-events"></a>
 
 ### イベントの受信
+
+新着メッセージなどのLINEイベントを、届くたびに受信します。
 
 ```sh
 line watch
@@ -678,6 +698,8 @@ stdoutがターミナルでない場合（パイプやファイル）や `--json
 <a id="update"></a>
 
 ## アップデート
+
+新しいリリースを確認し、インストールします。
 
 ```sh
 line update --check
@@ -734,6 +756,8 @@ line update --check --json
 <a id="scripting"></a>
 
 ## スクリプト
+
+JSON出力、構造化エラー、読み取り専用モードを使って、スクリプトやエージェントからLINE CLIを実行します。
 
 <a id="json-output-and-exit-codes"></a>
 
@@ -835,6 +859,8 @@ LINEがすべてのプロフィールを返した場合、コマンドは終了�
 
 ## アカウントとセッション
 
+セッションの保存先と状態の確認方法、ログアウトの手順を説明します。
+
 <a id="where-your-session-is-stored"></a>
 <a id="storage-and-sign-out"></a>
 
@@ -890,6 +916,8 @@ line logout --local-only
 <a id="linux-servers"></a>
 
 ## Linuxサーバー
+
+デスクトップキーリングがないサーバーで、ログイン、コマンドの実行、watcherの常時稼働を行います。
 
 <a id="enroll-without-an-unlocked-keyring"></a>
 <a id="headless-sign-in"></a>
@@ -1048,6 +1076,8 @@ Linuxでは、これまでに確認したセッションのパスも `$HOME/.con
 
 ## トラブルシューティング
 
+インストール、ログイン、送信がうまくいかない原因を調べます。
+
 まずは `line doctor` を実行してください。何も変更せず、未ログイン状態や `--read-only` モードでも使えます。
 
 ```sh
@@ -1084,6 +1114,8 @@ LINE for Chromeのセッションでターミナルから `line doctor` を実�
 <a id="built-in-help"></a>
 
 ### 組み込みヘルプ
+
+ターミナルから離れずに、コマンドやオプションの使い方を調べられます。
 
 `line help` は、用途別のコマンド一覧に加え、グローバルオプションと、スクリプトやエージェント向けの注意事項を表示します。`line help COMMAND` は、そのコマンドのオプションを用途別にまとめ、使用例と、そのコマンドの解説ページへのリンク（[ドキュメントサイト](https://kongesque.github.io/line-cli/)）も表示します。
 
@@ -1160,6 +1192,8 @@ go build -trimpath -o .\bin\line.exe ./cmd/line
 <a id="limitations"></a>
 
 ### 制限事項
+
+LINE CLIが対応していない機能と、利用上の制限です。
 
 - LINEがE2EE非対応と報告した場合、送信にはHTTPS/TLSが使われ、LINEは内容を読めます。`--require-e2ee` を指定すると、このような送信を止められます。[LINE暗号化レポート2025（英語）](https://www.lycorp.co.jp/en/privacy-security/security/transparency/encryption-report/2025/)を参照してください。
 - 保存できるLINEアカウントは、OSのユーザーごとに1つです。

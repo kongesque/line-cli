@@ -155,6 +155,9 @@ LINE CLI.
 
 ### Sign in
 
+Sign in once with a QR code or your email address, and approve it on your phone.
+The session is saved for later commands.
+
 Run the login command for your setup:
 
 | Setup | Command |
@@ -189,6 +192,9 @@ line send
 <a id="login-options-and-qr-help"></a>
 
 ### Login options
+
+QR login is the default. Use these options to sign in another way or to replace a
+saved session.
 
 | Command | Use it to |
 | --- | --- |
@@ -284,6 +290,9 @@ for `line login`, and `--transport` overrides the variable.
 
 ### Timeouts and cancellation
 
+Set a deadline for a command, stop one safely, and see what happens to a change
+or a login you interrupt.
+
 #### Timeouts
 
 These commands accept `--timeout DURATION`:
@@ -355,6 +364,8 @@ and `--stdin` turn prompts off, so pass every required argument with them.
 <a id="find-chats-and-people"></a>
 
 ### Chats and contacts
+
+Find a conversation or a person, and get the ID that scripts need.
 
 ```sh
 line chats
@@ -439,6 +450,8 @@ leaves out an official or business account, `chats`, `contacts`,
 account's profile instead.
 
 ### Read messages
+
+Show a chat's recent messages in the terminal, or as JSON.
 
 ```sh
 line messages "Alice"
@@ -531,6 +544,8 @@ and limits.
 
 ### Members and mentions
 
+List who is in a group, and mention people in a message.
+
 ```sh
 line members "Family group" --json
 line members "Family group" --timeout 30s
@@ -611,6 +626,8 @@ isn't shown. If group names can't be loaded, invitations are still listed with
 `name: null` and `name_status: "unavailable"`.
 
 ### Send messages and files
+
+Send text, a file, or an image to a person or a group.
 
 ```sh
 line send "Alice" --text "Hello!"
@@ -701,6 +718,8 @@ haven't been checked; see the
 <a id="download-or-change-a-message"></a>
 
 ### Download, react, unsend
+
+Save an attachment, react to a message, or take back one you sent.
 
 Find a message ID with `line messages CHAT --show-ids` or `--json`:
 
@@ -815,6 +834,8 @@ can empty an existing file before the CLI runs.
 
 ### Mark as read
 
+Let the other people in a chat know that you have read it.
+
 Reading, watching, and downloading never mark messages as read. To send a read
 receipt, run `line read`. Others in the chat will see **Read**:
 
@@ -840,6 +861,8 @@ attempted once. If the outcome is unknown, check LINE before running it again.
 <a id="watch-new-events"></a>
 
 ### Watch events
+
+Follow new messages and other LINE events as they arrive.
 
 ```sh
 line watch
@@ -883,6 +906,8 @@ can run at a time.
 <a id="updating-line-cli"></a>
 
 ## Update
+
+Check for a new release and install it.
 
 ```sh
 line update --check
@@ -957,6 +982,9 @@ exit. Cancellation uses the usual signal exit codes.
 <a id="use-from-scripts"></a>
 
 ## Scripting
+
+Use JSON output, structured errors, and read-only mode to run LINE CLI from
+scripts and agents.
 
 ### JSON output and exit codes
 
@@ -1082,6 +1110,8 @@ error produces no array, even if an earlier batch succeeded.
 
 ## Account and session
 
+See where your session is stored, check it, and sign out.
+
 <a id="where-your-session-is-stored"></a>
 
 ### Storage and sign-out
@@ -1158,6 +1188,9 @@ For refresh timing, retry rules, and the evidence behind them, see the
 <a id="linux-servers-and-headless-storage"></a>
 
 ## Linux servers
+
+Sign in, run commands, and keep a watcher running on a server without a desktop
+keyring.
 
 <a id="enroll-without-an-unlocked-keyring"></a>
 
@@ -1385,6 +1418,8 @@ when storage is unavailable, then exit with the matching code.
 
 ## Troubleshooting
 
+Find out why an installation, a sign-in, or a send isn't working.
+
 Start with `line doctor`. It changes nothing and works signed out and in
 `--read-only` mode:
 
@@ -1436,6 +1471,8 @@ values, keys, or private messages.
 <a id="command-help"></a>
 
 ### Built-in help
+
+Look up any command or option without leaving the terminal.
 
 `line help` lists the commands by task, the global options, and notes for scripts
 and agents. `line help COMMAND` shows that command's options, grouped by
@@ -1521,6 +1558,8 @@ and fake APIs; live LINE tests need explicit authorization.
 <a id="current-limitations"></a>
 
 ### Limitations
+
+What LINE CLI doesn't do, and the limits it works within.
 
 - When LINE reports no E2EE support, sends use HTTPS/TLS and LINE can read the
   content. `--require-e2ee` blocks these sends. See
