@@ -1,5 +1,6 @@
 <div class="search-dialog" role="dialog" aria-modal="true" aria-label="{{ i18n "searchDocs" }}" data-search hidden
-     data-bundle="{{ "pagefind/" | relURL }}" data-base="{{ "" | relURL }}" data-empty="{{ i18n "searchEmpty" }}" data-failed="{{ i18n "searchFailed" }}">
+     {{- $index := resources.Get (printf "search/%s.json" site.Language.Lang) | fingerprint }}
+     data-index="{{ $index.RelPermalink }}" data-lang="{{ site.Language.Locale }}" data-base="{{ "" | relURL }}" data-english="{{ i18n "englishOnly" }}" data-empty="{{ i18n "searchEmpty" }}" data-failed="{{ i18n "searchFailed" }}">
   <div class="search-panel">
     <div class="search-field">
       {{ partial "icon.html" (dict "name" "search" "size" 18) }}
@@ -7,7 +8,7 @@
              role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" data-search-input>
       <button class="key" type="button" data-close-search aria-label="{{ i18n "close" }}">Esc</button>
     </div>
-    <ul class="search-results" id="search-results" role="listbox" data-search-results></ul>
+    <ul class="search-results" id="search-results" role="listbox" aria-label="{{ i18n "searchResults" }}" data-search-results></ul>
     <p class="search-status" role="status" aria-live="polite" data-search-status></p>
   </div>
 </div>

@@ -1,0 +1,5 @@
+<button class="copy-btn" type="button" title="{{ i18n "copy" }}" data-copy-code data-copied="{{ i18n "copied" }}" data-failed="{{ i18n "copyFailed" }}">
+  {{- partial "copy-icons.html" . -}}
+  {{- /* The label is the button's name; it changes to report the result. */ -}}
+  <span class="sr-only" aria-live="polite" data-copy-label>{{ i18n "copy" }}</span>
+</button>

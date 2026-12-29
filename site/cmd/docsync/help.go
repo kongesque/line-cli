@@ -31,7 +31,7 @@ type helpDoc struct {
 }
 
 var (
-	groupRE = regexp.MustCompile(`^([A-Z][A-Za-z ]*):$`)
+	groupRE = regexp.MustCompile(`^([A-Z][A-Za-z -]*):$`)
 	entryRE = regexp.MustCompile(`^ {2}(\S(?:.*?\S)?)(?: {2,}(\S.*))?$`)
 )
 
@@ -158,6 +158,8 @@ func (s *site) lineHelp(args ...string) (string, error) {
 	return string(out), nil
 }
 
+const commandsSummary = "Options, output, and examples for every line command."
+
 func (s *site) addCommandPages(l language) error {
 	top, err := s.lineHelp()
 	if err != nil {
@@ -192,7 +194,7 @@ func (s *site) addCommandPages(l language) error {
 		})
 	}
 	s.addPage(&page{lang: l, slug: "reference/commands", group: "ref", title: "Commands",
-		body: index.String(), desc: "Options, output, and examples for every line command.", generated: true, index: true})
+		body: index.String(), desc: commandsSummary, generated: true, index: true})
 	return nil
 }
 
@@ -206,19 +208,7 @@ func renderHelp(h *helpDoc) string {
 		b.WriteString(u + "\n")
 	}
 	b.WriteString("```\n")
-	for _, g := range h.groups {
-		if len(g.entries) == 0 {
-			continue
-		}
-		head := "Option"
-		if !strings.HasPrefix(g.entries[0].name, "-") {
-			head = "Name"
-		}
-		fmt.Fprintf(&b, "\n## %s\n\n| %s | Description |\n| --- | --- |\n", g.name, head)
-		for _, e := range g.entries {
-			fmt.Fprintf(&b, "| `%s` | %s |\n", strings.ReplaceAll(e.name, "|", `\|`), cell(e.desc))
-		}
-	}
+	writeGroups(&b, h.groups)
 	if len(h.examples) > 0 {
 		b.WriteString("\n## Examples\n\n```sh\n")
 		for _, e := range h.examples {
@@ -232,12 +222,49 @@ func renderHelp(h *helpDoc) string {
 	return b.String()
 }
 
+// writeGroups renders the option groups as one table, with a row naming each
+// group: most groups have a single option, too few for a heading and a table of
+// their own. Groups that list something else, such as subcommands, keep theirs.
+func writeGroups(b *strings.Builder, groups []helpGroup) {
+	var options []helpGroup
+	for _, g := range groups {
+		switch {
+		case len(g.entries) == 0:
+		case strings.HasPrefix(g.entries[0].name, "-"):
+			options = append(options, g)
+		default:
+			fmt.Fprintf(b, "\n## %s\n\n| Name | Description |\n| --- | --- |\n", g.name)
+			writeEntries(b, g.entries)
+		}
+	}
+	if len(options) == 0 {
+		return
+	}
+	b.WriteString("\n## Options\n\n| Option | Description |\n| --- | --- |\n")
+	for _, g := range options {
+		if len(options) > 1 {
+			fmt.Fprintf(b, "| **%s** | |\n", g.name)
+		}
+		writeEntries(b, g.entries)
+	}
+}
+
+func writeEntries(b *strings.Builder, entries []helpEntry) {
+	for _, e := range entries {
+		fmt.Fprintf(b, "| `%s` | %s |\n", strings.ReplaceAll(e.name, "|", `\|`), cell(e.desc))
+	}
+}
+
 func cell(s string) string {
 	return strings.ReplaceAll(escapeProse(s), "|", `\|`)
 }
 
-// escapeProse keeps help text literal when it is rendered as Markdown.
+// flagRE matches a long option in help prose, such as --require-e2ee.
+var flagRE = regexp.MustCompile(`(^|[\s(/,])(--[a-z][a-z0-9]*(?:-[a-z0-9]+)*)`)
+
+// escapeProse keeps help text literal when it is rendered as Markdown, and
+// sets the options it mentions as code.
 func escapeProse(s string) string {
-	r := strings.NewReplacer("<", "&lt;", ">", "&gt;", "*", `\*`, "_", `\_`, "[", `\[`)
-	return r.Replace(s)
+	r := strings.NewReplacer("<", "&lt;", ">", "&gt;", "*", `\*`, "_", `\_`, "[", `\[`, "`", "\\`")
+	return flagRE.ReplaceAllString(r.Replace(s), "$1`$2`")
 }

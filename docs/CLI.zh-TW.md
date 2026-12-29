@@ -145,6 +145,8 @@ line logout
 
 ### 登入
 
+使用 QR 碼或電子郵件登入一次，並在手機上核准。工作階段會儲存下來，供之後的指令使用。
+
 請依環境選用對應的登入指令：
 
 | 環境 | 指令 |
@@ -181,6 +183,8 @@ line send
 <a id="login-options"></a>
 
 ### 登入選項
+
+預設使用 QR 登入。若要改用其他方式登入，或取代已儲存的工作階段，請使用下列選項。
 
 | 指令 | 用途 |
 | --- | --- |
@@ -264,6 +268,8 @@ LINE 將於 2027 年 1 月 26 日終止 LINE for Chrome。`line login` 會透過
 
 ### 逾時與取消
 
+說明如何設定指令執行時限、安全地停止指令，以及變更或登入中斷後會發生什麼事。
+
 <a id="timeouts"></a>
 
 #### 逾時
@@ -319,7 +325,7 @@ CLI 結束前會恢復密碼輸入期間關閉的終端機回顯。舊版電子�
 
 ### 互動模式
 
-在終端機中，可以省略聊天室或訊息，改從清單中選擇：
+在終端機中，可以省略聊天室或訊息，改從清單中選擇。
 
 ```sh
 line messages
@@ -338,6 +344,8 @@ line unsend
 <a id="chats-and-contacts"></a>
 
 ### 聊天室與聯絡人
+
+尋找聊天室或聯絡人，並取得指令稿需要的 ID。
 
 ```sh
 line chats
@@ -420,6 +428,8 @@ line contacts unblock USER_MID --json
 <a id="read-messages"></a>
 
 ### 讀取訊息
+
+在終端機顯示聊天室的近期訊息，或輸出為 JSON。
 
 ```sh
 line messages "Alice"
@@ -506,6 +516,8 @@ line messages CHAT_ID --details --page --json --limit 50
 
 ### 成員與提及
 
+列出群組成員，並在訊息中提及對方。
+
 ```sh
 line members "Family group" --json
 line members "Family group" --timeout 30s
@@ -585,6 +597,8 @@ LINE 在 CLI 發出的任何請求中都不會傳回邀請人資訊，所以無�
 <a id="send-messages-and-files"></a>
 
 ### 傳送訊息與檔案
+
+傳送文字、檔案或圖片給個人或群組。
 
 ```sh
 line send "Alice" --text "Hello!"
@@ -669,6 +683,8 @@ line send CHAT_ID --image ./screenshot.png --json
 <a id="download-react-unsend"></a>
 
 ### 下載、表情回應與收回
+
+儲存附件、對訊息加上表情回應，或收回自己傳送的訊息。
 
 使用 `line messages CHAT --show-ids` 或 `--json` 找出訊息 ID：
 
@@ -779,6 +795,8 @@ line download CHAT_ID --message MESSAGE_ID --output - | consumer
 
 ### 標為已讀
 
+讓聊天室中的其他人知道你已讀取訊息。
+
 讀取、監看事件與下載都不會將訊息標為已讀。要傳送已讀回條，請執行 `line read`，
 聊天室裡的其他人就會看到 **已讀**：
 
@@ -802,6 +820,8 @@ line read CHAT_ID --message MESSAGE_ID --json
 <a id="watch-events"></a>
 
 ### 監看事件
+
+即時接收新訊息與其他 LINE 事件。
 
 ```sh
 line watch
@@ -842,6 +862,8 @@ line watch --json | your-program
 <a id="update"></a>
 
 ## 更新
+
+檢查是否有新版本並安裝。
 
 ```sh
 line update --check
@@ -913,6 +935,8 @@ line update --check --json
 <a id="scripting"></a>
 
 ## 指令稿
+
+透過 JSON 輸出、結構化錯誤與唯讀模式，從指令稿與代理程式執行 LINE CLI。
 
 <a id="json-output-and-exit-codes"></a>
 
@@ -1034,6 +1058,8 @@ line --read-only --error-format=json send CHAT_ID --text "hi"   # 會被拒絕
 
 ## 帳號與工作階段
 
+說明工作階段的儲存位置、檢查方式與登出方法。
+
 <a id="where-your-session-is-stored"></a>
 <a id="storage-and-sign-out"></a>
 
@@ -1103,6 +1129,8 @@ HTTP 401 或 403、更新遭拒或網路失敗都不會。使用 LEGY 時，若 
 <a id="linux-servers"></a>
 
 ## Linux 伺服器
+
+在沒有桌面金鑰圈的伺服器上登入、執行指令，並讓 watcher 持續執行。
 
 <a id="enroll-without-an-unlocked-keyring"></a>
 <a id="headless-sign-in"></a>
@@ -1306,6 +1334,8 @@ Secret Service 金鑰圈中只使用一把金鑰。
 
 ## 疑難排解
 
+找出安裝、登入或傳送無法正常運作的原因。
+
 請先執行 `line doctor`。此指令不會變更任何內容，未登入或在 `--read-only` 模式下也能使用：
 
 ```sh
@@ -1352,6 +1382,8 @@ line-cli 將更新權杖的時間（`refresh_due`）。在 LEGY 上，`next_acce
 <a id="built-in-help"></a>
 
 ### 內建說明
+
+不必離開終端機，就能查詢任何指令或選項的用法。
 
 `line help` 會依任務列出指令，並提供全域選項及供指令稿與代理程式參考的說明。`line help COMMAND`
 會依用途分組顯示該指令的選項，並附上範例及[說明文件網站](https://kongesque.github.io/line-cli/)上對應的指令頁面連結：
@@ -1435,6 +1467,8 @@ go build -trimpath -o .\bin\line.exe ./cmd/line
 <a id="limitations"></a>
 
 ### 使用限制
+
+LINE CLI 不支援的功能與使用上的限制。
 
 - LINE 回報不支援 E2EE 時，會透過 HTTPS/TLS 傳送，LINE 可以讀取內容。`--require-e2ee`
   會阻擋這類傳送。請見

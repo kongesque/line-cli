@@ -15,11 +15,18 @@
       {{- if .fallback -}}{{- $p = hugo.Sites.Default.GetPage $slug -}}{{- end -}}
       {{- $desc := "" -}}
       {{- $abs := absURL .url -}}
+      {{- $heads := slice -}}
       {{- with $p -}}
+        {{- range .Fragments.Headings -}}
+          {{- if eq .Level 2 -}}{{- $heads = $heads | append . -}}{{- end -}}
+          {{- range .Headings -}}{{- if eq .Level 2 -}}{{- $heads = $heads | append . -}}{{- end -}}{{- end -}}
+        {{- end -}}
+        {{- /* A long list, such as every release, says less than the summary. */ -}}
+        {{- if gt (len $heads) 8 -}}{{- $heads = slice -}}{{- end -}}
         {{- $desc = .Description -}}
         {{- $abs = .Permalink -}}
       {{- end -}}
-      {{- $items = $items | append (dict "title" (partial "nav-title.html" .) "url" (relURL .url) "absURL" $abs "desc" $desc "fallback" (or .fallback false)) -}}
+      {{- $items = $items | append (dict "title" (partial "nav-title.html" .) "url" (relURL .url) "absURL" $abs "desc" $desc "headings" $heads "fallback" (or .fallback false)) -}}
     {{- end -}}
     {{- if eq .key "ref" -}}
       {{- $chgPage := hugo.Sites.Default.GetPage "changelog" -}}

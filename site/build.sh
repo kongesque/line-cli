@@ -14,7 +14,6 @@ set -eu
 
 cd "$(dirname "$0")"
 HUGO=${HUGO:-hugo}
-PAGEFIND_VERSION=1.6.0
 
 if [ -z "${LINE_BIN:-}" ]; then
   mkdir -p .build
@@ -35,12 +34,3 @@ fi
 
 rm -rf public
 "$HUGO" --gc --minify $base
-
-if python3 -c 'import pagefind' 2>/dev/null; then
-  python3 -m pagefind --site public
-elif command -v uvx >/dev/null 2>&1; then
-  uvx --from "pagefind[extended]==$PAGEFIND_VERSION" python -I -m pagefind --site public
-else
-  echo "build.sh: Pagefind not found; the site was built without search." >&2
-  echo "          pip install 'pagefind[extended]==$PAGEFIND_VERSION'" >&2
-fi

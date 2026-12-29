@@ -1,0 +1,6 @@
+{{- /* One icon shows at a time, chosen by the button's data-state. */ -}}
+<span class="copy-icons">
+  {{- partial "icon.html" (dict "name" "copy" "size" 16 "class" "on-idle") -}}
+  {{- partial "icon.html" (dict "name" "check" "size" 16 "class" "on-copied") -}}
+  {{- partial "icon.html" (dict "name" "close" "size" 16 "class" "on-failed") -}}
+</span>

@@ -190,6 +190,9 @@ func (s *site) run() error {
 			return err
 		}
 	}
+	if err := s.writeSearch(); err != nil {
+		return err
+	}
 	return s.writeData()
 }
 
@@ -587,16 +590,24 @@ func (s *site) writeContent(l language, rel string, fm map[string]any, body stri
 	return os.WriteFile(file, []byte(string(head)+"\n\n"+body), 0o644)
 }
 
+// writeHome writes a home page's front matter and task table. Its title and
+// lead come from the theme's strings. The README's sign-in note is split so the
+// page can put each part where it applies.
 func (s *site) writeHome(l language) error {
 	d := s.docs[l.readme]
 	home := &page{lang: l, slug: "", src: d}
-	lead, note, table := readmeParts(d)
+	notes, table := readmeParts(d)
 	fm := map[string]any{
 		"title":          "LINE CLI",
-		"description":    plainText(lead),
-		"lead":           plainText(lead),
-		"note":           s.rewriteLinks(home, note),
 		"translationKey": "home",
+	}
+	for i, key := range []string{"signInNote", "upgradeNote"} {
+		if i < len(notes) {
+			fm[key] = s.rewriteLinks(home, notes[i])
+		} else {
+			s.warnf("%s: the first alert has %d paragraph(s), want 2", d.path, len(notes))
+			break
+		}
 	}
 	var body []string
 	for _, line := range table {
@@ -605,29 +616,32 @@ func (s *site) writeHome(l language) error {
 	return s.writeContent(l, "_index.md", fm, strings.Join(body, "\n")+"\n")
 }
 
-// readmeParts returns the README's opening paragraph, its first alert
-// (without the marker line), and its first table.
-func readmeParts(d *doc) (lead, note string, table []string) {
-	var leadLines, noteLines []string
-	inLead := false
+// readmeParts returns the paragraphs of the README's first alert (without the
+// marker line) and the README's first table.
+func readmeParts(d *doc) (notes, table []string) {
+	var para []string
+	inNote, noteDone := false, false
 	tableStart := -1
+	flush := func() {
+		if len(para) > 0 {
+			notes = append(notes, joinLines(para))
+			para = nil
+		}
+	}
 	for i, line := range d.lines {
 		t := strings.TrimSpace(line)
 		switch {
-		case lead == "" && strings.HasPrefix(t, "**LINE CLI**"):
-			inLead = true
-			leadLines = append(leadLines, plainText(t))
-		case inLead && t != "":
-			leadLines = append(leadLines, plainText(t))
-		case inLead && t == "":
-			inLead = false
-			lead = joinLines(leadLines)
-		case note == "" && noteLines == nil && strings.HasPrefix(t, "> [!"):
-			noteLines = []string{}
-		case noteLines != nil && note == "" && strings.HasPrefix(t, ">"):
-			noteLines = append(noteLines, strings.TrimSpace(strings.TrimPrefix(t, ">")))
-		case noteLines != nil && note == "":
-			note = joinLines(noteLines)
+		case !noteDone && !inNote && strings.HasPrefix(t, "> [!"):
+			inNote = true
+		case inNote && strings.HasPrefix(t, ">"):
+			if t = strings.TrimSpace(strings.TrimPrefix(t, ">")); t == "" {
+				flush()
+			} else {
+				para = append(para, t)
+			}
+		case inNote:
+			flush()
+			inNote, noteDone = false, true
 		}
 		if d.fence[i] || !strings.HasPrefix(t, "|") {
 			continue
@@ -640,7 +654,8 @@ func readmeParts(d *doc) (lead, note string, table []string) {
 			table = append(table, line)
 		}
 	}
-	return lead, note, table
+	flush()
+	return notes, table
 }
 
 func (s *site) pageFor(l language, slug string) *page {

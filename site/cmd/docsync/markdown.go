@@ -190,6 +190,9 @@ func firstParagraph(lines []string, fence []bool, limit int) string {
 	out := joinLines(parts)
 	if limit > 0 && len([]rune(out)) > limit {
 		rs := []rune(out)
+		if end := lastSentenceEnd(rs[:limit+1]); end >= limit/5 {
+			return string(rs[:end])
+		}
 		cut := limit
 		for cut > limit/2 && rs[cut] != ' ' {
 			cut--
@@ -202,15 +205,27 @@ func firstParagraph(lines []string, fence []bool, limit int) string {
 	return out
 }
 
-// joinLines joins wrapped source lines. Japanese and Chinese text is wrapped
-// without word spaces, so no space is added next to a CJK character.
+// lastSentenceEnd returns the length of the longest prefix of rs that ends with
+// a complete sentence, or 0. A period counts only before a space, so "v0.9.1"
+// and "file.txt" don't end one.
+func lastSentenceEnd(rs []rune) int {
+	for i := len(rs) - 2; i >= 0; i-- {
+		if rs[i] == '。' || rs[i+1] == ' ' && strings.ContainsRune(".!?", rs[i]) {
+			return i + 1
+		}
+	}
+	return 0
+}
+
+// joinLines joins wrapped source lines, with a space only where the rendered
+// page has one; see continuesCJK.
 func joinLines(lines []string) string {
 	var b strings.Builder
 	for i, l := range lines {
 		if i > 0 {
 			prev, _ := utf8.DecodeLastRuneInString(b.String())
 			next, _ := utf8.DecodeRuneInString(l)
-			if !isCJK(prev) && !isCJK(next) {
+			if !(isCJK(prev) && isCJK(next) || isCJKPunct(prev) || isCJKPunct(next)) {
 				b.WriteByte(' ')
 			}
 		}

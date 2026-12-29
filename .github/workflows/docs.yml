@@ -24,7 +24,6 @@ concurrency:
 
 env:
   HUGO_VERSION: v0.170.1
-  PAGEFIND_VERSION: 1.6.0
 
 jobs:
   build:
@@ -41,16 +40,11 @@ jobs:
         with:
           go-version: '1.27.5'
           cache: true
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - name: Verify toolchain
         shell: bash
         run: ./scripts/check-toolchain.sh
-      - name: Install Hugo and Pagefind
-        run: |
-          go install "github.com/gohugoio/hugo@${HUGO_VERSION}"
-          python -m pip install "pagefind[extended]==${PAGEFIND_VERSION}"
+      - name: Install Hugo
+        run: go install "github.com/gohugoio/hugo@${HUGO_VERSION}"
       - name: Test the docs converter
         working-directory: site
         run: |
