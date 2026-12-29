@@ -675,8 +675,8 @@ line send CHAT_ID --image ./screenshot.png --json
 再轉成品質 60 的 JPEG，同時維持長寬比，總像素不超過 1280×1280。
 
 不支援 GIF、動態 PNG、BMP、WebP、原生音訊與影片，以及圖片回覆。圖片不能與文字、stdin、
-檔案或提及併用。加密圖片已在一個實際的 LINE 一對一聊天室中驗證，
-並直接顯示在傳送者手機的聊天室中。接收者的手機與加密群組聊天室尚未確認；請見
+檔案或提及併用。加密圖片已在實際的 LINE 一對一聊天室與群組聊天室各一個中驗證，
+並直接顯示在接收者手機的聊天室中；請見
 [協定證據](protocol/endpoints/image-send.md)。
 
 <a id="download-or-change-a-message"></a>

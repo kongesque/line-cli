@@ -28,7 +28,7 @@ plaintext media capabilities; establish preparation, upload ordering, preview,
 metadata, receipts, and reply behavior. Static source resolved these questions,
 so no live login, message, or capture was performed for that investigation.
 Synthetic tests verify the implementation against this contract. Later live
-results are recorded under [live validation](#live-validation-2026-12-23).
+results are recorded under [live validation](#live-validation).
 
 ## Preparation and limits
 
@@ -127,7 +127,9 @@ objects are equal. The cost is that the preview is as large as the full image.
 A failed preview upload stops the send. Do not add a smaller preview unless it
 has its own key or nonce and recipients are shown to accept it.
 
-## Live validation (2026-12-23)
+## Live validation
+
+### 2026-12-23
 
 One authorized send in an encrypted 1:1 chat over LEGY, using a v0.9.0 test build
 with the upload and message layout described here:
@@ -139,4 +141,15 @@ with the upload and message layout described here:
   and downloaded intact, but did not appear inline on that phone. It is not
   implemented.
 
-Not checked: the recipient's phone and encrypted group or room chats.
+### 2026-12-26
+
+Reported by the author of [#60](https://github.com/kongesque/line-cli/pull/60),
+over LEGY with a build of that branch and `--require-e2ee`:
+
+- Encrypted 1:1 chat: LINE accepted the image, and it appeared inline on the
+  recipient's phone.
+- Encrypted group: LINE accepted the image, and it appeared inline on the
+  sender's phone and on another member's phone.
+- Both images downloaded back intact.
+
+Not checked: encrypted room chats.
