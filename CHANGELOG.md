@@ -6,6 +6,11 @@ and the documentation at your installed version's tag.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-31
+
+Pictures sent with `--image` now work in end-to-end encrypted chats and appear
+inline. Saved sessions keep working, so you don't need to sign in again.
+
 ### Added
 
 - `line send CHAT --image PATH` works in end-to-end encrypted chats. The same
@@ -403,7 +408,8 @@ agents a read-only switch.
 
 For earlier versions, see [GitHub Releases](https://github.com/kongesque/line-cli/releases).
 
-[Unreleased]: https://github.com/kongesque/line-cli/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/kongesque/line-cli/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/kongesque/line-cli/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/kongesque/line-cli/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/kongesque/line-cli/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/kongesque/line-cli/compare/v0.7.0...v0.8.0
