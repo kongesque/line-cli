@@ -90,8 +90,10 @@ func operation(rev, opType int, msg *line.Message) string {
 	return string(data)
 }
 
-func watchFrames() []string {
-	created := json.Number(fmt.Sprint(time.Now().UnixMilli()))
+func watchFrames() []string { return watchFramesAt(time.Now()) }
+
+func watchFramesAt(at time.Time) []string {
+	created := json.Number(fmt.Sprint(at.UnixMilli()))
 	return []string{
 		operation(2, 26, &line.Message{ID: "1", From: "u-alice", To: "u-self", CreatedTime: created, Text: "hello\nthere"}),
 		operation(3, 40, nil), // read receipt from another session: hidden by default
@@ -141,13 +143,14 @@ func TestWatchPipedAndJSONStayNDJSON(t *testing.T) {
 }
 
 func TestWatchReadableInTerminal(t *testing.T) {
-	f := &streamAPI{frames: watchFrames()}
+	sent := time.Now()
+	f := &streamAPI{frames: watchFramesAt(sent)}
 	a, out, store := watchApp(t, true, f)
 	if err := a.Run([]string{"watch", "--timeout", "200ms"}); err != nil {
 		t.Fatal(err)
 	}
 	got := out.String()
-	clock := time.Now().Format("15:04")
+	clock := sent.Format("15:04")
 	for _, want := range []string{
 		clock + "  Alice: hello ↵ there\n",
 		clock + "  Family · Bob [2J: hi all\n",

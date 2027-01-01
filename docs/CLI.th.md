@@ -54,10 +54,15 @@ brew install kongesque/tap/line-cli
 irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex
 ```
 
-คำสั่งนี้จะติดตั้ง `line.exe` ลงใน `%LOCALAPPDATA%\line-cli\bin` และเพิ่มโฟลเดอร์นั้นลงใน `PATH` ของผู้ใช้
+คำสั่งนี้จะตรวจ checksum ของรีลีส แล้วติดตั้ง `line.exe` ลงใน `%LOCALAPPDATA%\line-cli\bin` และเพิ่มโฟลเดอร์นั้นลงใน `PATH` ของผู้ใช้
 เปิด PowerShell ใหม่หากจำเป็น
 
-ถ้า Windows ขึ้นว่า "An Application Control policy has blocked this file" แปลว่า Smart App Control บล็อก `line.exe` เพราะไม่มีลายเซ็นดิจิทัล ให้ปิด Smart App Control (ปิดแล้วเปิดกลับไม่ได้บน Windows ชุดนั้น) หรือ[บิลด์จากซอร์สโค้ด](#build-from-source)เอง
+ถ้า Windows ขึ้นข้อความ "An Application Control policy has blocked this file"
+น่าจะเป็นเพราะ Smart App Control บล็อก `line.exe` เนื่องจากไฟล์ไม่มีลายเซ็นดิจิทัล
+Smart App Control ตั้งข้อยกเว้นให้แอปใดแอปหนึ่งไม่ได้ และไฟล์ที่คุณบิลด์เองก็ไม่มีลายเซ็นเช่นกัน จึงอาจถูกบล็อกด้วย
+เท่าที่เราทราบ วิธีเดียวที่จะรัน LINE CLI บนเครื่องนั้นได้คือการปิด Smart App Control
+ซึ่งจะทำให้ทุกแอปไม่ได้รับการป้องกันนี้อีก ถ้าคุณไม่สบายใจที่จะปิด ก็อย่าติดตั้ง LINE CLI บนเครื่องนั้น
+ดูรายละเอียดได้ที่[คำถามที่พบบ่อยเกี่ยวกับ Smart App Control ของ Microsoft](https://support.microsoft.com/th-th/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions)
 
 <a id="check-the-install"></a>
 
@@ -117,6 +122,8 @@ tar -xzf line-linux-amd64.tar.gz
 
 จากนั้นย้าย `line` ไปไว้ในโฟลเดอร์ที่อยู่ใน `PATH` บน Windows ให้เทียบผลของ `Get-FileHash line-windows-amd64.tar.gz` กับบรรทัดที่ตรงกันใน `SHA256SUMS.txt` แล้วแตก `line.exe` ออกมาด้วย `tar -xzf`
 ถ้า macOS บล็อกไฟล์ที่ดาวน์โหลดผ่านเบราว์เซอร์ ให้ดาวน์โหลดด้วย `curl` ตามตัวอย่างข้างบน หรือใช้ตัวติดตั้งหรือ Homebrew แทน
+
+checksum ใช้ตรวจได้ว่าไฟล์ที่ดาวน์โหลดเสียหายหรือไม่ แต่ไม่ได้พิสูจน์ว่าใครเป็นคนบิลด์ไฟล์นั้น
 
 การติดตั้งด้วยวิธีนี้ไม่มีไฟล์บันทึกการติดตั้ง `.line-cli-install` `line update` จึงแสดงหน้ารีลีสให้แทนการแทนที่ไฟล์เอง ถ้าต้องการให้อัปเดตตัวเองได้ ให้รันตัวติดตั้งแทน
 
@@ -1461,6 +1468,6 @@ go build -trimpath -o .\bin\line.exe ./cmd/line
 - การดาวน์โหลดรองรับรูปภาพ วิดีโอ เสียง และไฟล์ขนาดไม่เกิน 20 MiB หรือไม่เกิน 1 GiB เมื่อใช้ `--max-size` กับ `--output PATH` ส่วน URL สื่อภายนอกจะดาวน์โหลดให้เฉพาะข้อความที่ไม่ได้เข้ารหัสเท่านั้น
 - การอ่านข้อความไม่ส่งสถานะอ่านแล้ว ให้ใช้ `line read` แทน
 - ไบนารีของรีลีสยังไม่ได้ลงลายเซ็นดิจิทัลและยังไม่ผ่าน notarization
-- การเปลี่ยนแปลงโปรโตคอลของ LINE อาจส่งผลต่อความเข้ากันได้
+- การเปลี่ยนแปลงโปรโตคอลของ LINE อาจส่งผลต่อความเข้ากันได้ และโปรโตคอลบางส่วนยังต้องทดสอบกับ LINE จริงให้ครอบคลุมกว่านี้
 
 LINE CLI เป็นโปรเจกต์อิสระที่พัฒนาต่อจาก `beeper/line` ไม่ใช่ผลิตภัณฑ์ทางการของ LINE และไม่ต้องพึ่ง Beeper หรือ Matrix homeserver

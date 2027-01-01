@@ -162,7 +162,7 @@ Session:
 }
 
 func TestReadmeParts(t *testing.T) {
-	d := parseDoc("ja", "README.ja.md", strings.Join([]string{
+	d := parseDoc("ja", "docs/i18n/README.ja.md", strings.Join([]string{
 		"> [!IMPORTANT]",
 		"> 追加の端末として",
 		"> 扱います。",
@@ -298,7 +298,7 @@ func TestResolveLinks(t *testing.T) {
 
 	for target, want := range map[string]string{
 		"#send":                        "site:ja/guides/send/",
-		"../README.ja.md#quick":        "site:ja/",
+		"i18n/README.ja.md#quick":      "site:ja/",
 		"README.md":                    "site:",
 		"https://example.com/a#b":      "https://example.com/a#b",
 		"protocol/endpoints/x.md#frag": githubBase + "/blob/main/docs/protocol/endpoints/x.md#frag",

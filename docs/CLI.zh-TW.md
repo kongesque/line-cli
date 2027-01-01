@@ -54,10 +54,15 @@ brew install kongesque/tap/line-cli
 irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex
 ```
 
-安裝程式會將 `line.exe` 安裝到 `%LOCALAPPDATA%\line-cli\bin`，並將該資料夾加入
+安裝程式會驗證發行檔的檢查碼，將 `line.exe` 安裝到 `%LOCALAPPDATA%\line-cli\bin`，並將該資料夾加入
 使用者的 `PATH`。必要時請重新開啟 PowerShell。
 
-若 Windows 顯示「應用程式控制原則已封鎖此檔案」，表示「智慧型應用程式控制」拒絕了未簽署的 `line.exe`。請關閉此功能（關閉後在這套 Windows 上無法再開啟），或[從原始碼建置](#build-from-source)。
+如果 Windows 顯示「應用程式控制原則已封鎖此檔案」，
+很可能是因為 `line.exe` 未經簽署，而被智慧型應用程式控制（Smart App Control）封鎖。
+智慧型應用程式控制無法只為單一應用程式設定例外；你自行建置的執行檔同樣未經簽署，
+因此也可能被封鎖。就我們所知，要在該電腦上執行 LINE CLI，只能關閉智慧型應用程式控制，
+而這會讓所有應用程式都失去這項保護。如果你無法接受，請不要在該電腦上安裝 LINE CLI。
+詳情請參閱 [Microsoft 的智慧型應用程式控制常見問題](https://support.microsoft.com/zh-tw/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions)。
 
 <a id="check-the-install"></a>
 
@@ -115,6 +120,8 @@ tar -xzf line-linux-amd64.tar.gz
 ```
 
 接著將 `line` 移到 `PATH` 內的資料夾。在 Windows 上，請將 `Get-FileHash line-windows-amd64.tar.gz` 的結果與 `SHA256SUMS.txt` 中對應的那一行比對，再用 `tar -xzf` 解出 `line.exe`。若 macOS 封鎖了用瀏覽器下載的檔案，請改用上面的 `curl` 下載，或使用安裝程式或 Homebrew。
+
+檢查碼只能偵測下載的檔案是否損毀，無法證明該檔案是由誰建置的。
 
 以這種方式安裝的執行檔沒有 `.line-cli-install` 安裝紀錄，因此 `line update` 只會顯示發行版頁面，不會替換檔案。若想使用自動更新，請改用安裝程式安裝。
 
@@ -1483,7 +1490,7 @@ LINE CLI 不支援的功能與使用上的限制。
   1 GiB。外部媒體 URL 僅限非加密訊息可下載。
 - 讀取不會傳送已讀回條；請使用 `line read`。
 - 發行版執行檔尚未經過數位簽署或公證。
-- LINE 通訊協定的變更可能影響相容性。
+- LINE 通訊協定的變更可能影響相容性；部分協定流程也還需要在更多實際環境中驗證。
 
 LINE CLI 是衍生自 `beeper/line` 的獨立專案，並非 LINE 官方產品，
 也不需要 Beeper 或 Matrix homeserver。
