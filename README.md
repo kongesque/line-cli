@@ -1,6 +1,6 @@
 # LINE CLI: command-line client for personal LINE accounts
 
-English | [繁體中文（台灣）](README.zh-TW.md) | [日本語](README.ja.md) | [ภาษาไทย](README.th.md)
+English | [繁體中文（台灣）](docs/i18n/README.zh-TW.md) | [日本語](docs/i18n/README.ja.md) | [ภาษาไทย](docs/i18n/README.th.md)
 
 [![CI](https://github.com/kongesque/line-cli/actions/workflows/cli.yml/badge.svg)](https://github.com/kongesque/line-cli/actions/workflows/cli.yml)
 [![Release](https://img.shields.io/github/v/release/kongesque/line-cli?filter=v*&label=release)](https://github.com/kongesque/line-cli/releases/latest)
@@ -11,7 +11,7 @@ send messages and files, download attachments, and stream events from a terminal
 or script on **macOS, Linux, and Windows**. You don't need a bot account or the
 LINE Messaging API. [Read the documentation](https://kongesque.github.io/line-cli/).
 
-![LINE CLI: personal LINE messages, files, and automation from the terminal](banner.png)
+![LINE CLI: personal LINE messages, files, and automation from the terminal](docs/assets/banner.png)
 
 ## Install LINE CLI
 

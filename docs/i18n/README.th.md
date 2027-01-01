@@ -1,16 +1,16 @@
 # LINE CLI: ไคลเอนต์บรรทัดคำสั่งสำหรับบัญชี LINE ส่วนตัว
 
-[English](README.md) | [繁體中文（台灣）](README.zh-TW.md) | [日本語](README.ja.md) | ภาษาไทย
+[English](../../README.md) | [繁體中文（台灣）](README.zh-TW.md) | [日本語](README.ja.md) | ภาษาไทย
 
 [![CI](https://github.com/kongesque/line-cli/actions/workflows/cli.yml/badge.svg)](https://github.com/kongesque/line-cli/actions/workflows/cli.yml)
 [![Release](https://img.shields.io/github/v/release/kongesque/line-cli?filter=v*&label=release)](https://github.com/kongesque/line-cli/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
 
 **LINE CLI** เป็น CLI ที่เขียนด้วย Go (ไม่เป็นทางการ) สำหรับใช้บัญชี LINE ส่วนตัว อ่านแชท ส่งข้อความและไฟล์ ดาวน์โหลดไฟล์แนบ และรับเหตุการณ์แบบเรียลไทม์ได้จากเทอร์มินัลหรือสคริปต์
 รองรับ **macOS, Linux และ Windows** ไม่ต้องมีบัญชีบอตหรือ LINE Messaging API
 [อ่านเอกสาร](https://kongesque.github.io/line-cli/th/)
 
-![LINE CLI: ส่งข้อความ LINE ส่วนตัว แชร์ไฟล์ และทำงานอัตโนมัติผ่านเทอร์มินัล](banner.png)
+![LINE CLI: ส่งข้อความ LINE ส่วนตัว แชร์ไฟล์ และทำงานอัตโนมัติผ่านเทอร์มินัล](../assets/banner.png)
 
 <a id="install-line-cli"></a>
 
@@ -116,7 +116,7 @@ line --read-only messages CHAT_ID --json
 
 `--read-only` จะบล็อกการส่งและการเปลี่ยนแปลงอื่น ๆ เหมาะกับการให้เอเจนต์ใช้ คำสั่งส่งจะไม่ถูกลองซ้ำอัตโนมัติ
 ถ้าส่งแล้วไม่ทราบผลแน่ชัด ให้เช็กใน LINE ก่อนส่งซ้ำ ดู[การใช้ในสคริปต์](https://kongesque.github.io/line-cli/th/guides/scripts/)
-และ[ข้อมูลอ้างอิง JSON](docs/JSON.md)
+และ[ข้อมูลอ้างอิง JSON](../JSON.md)
 
 ## การเข้ารหัสและข้อจำกัด
 
@@ -132,10 +132,10 @@ line --read-only messages CHAT_ID --json
 ## อัปเดต ความช่วยเหลือ และการร่วมพัฒนา
 
 - **อัปเดต:** หยุดคำสั่ง `line` และ watcher ที่กำลังรันอยู่ก่อน แล้วรัน `line update`
-  หรือ `brew upgrade line-cli` ถ้าติดตั้งด้วย Homebrew ดู[บันทึกการเปลี่ยนแปลง](CHANGELOG.md)
+  หรือ `brew upgrade line-cli` ถ้าติดตั้งด้วย Homebrew ดู[บันทึกการเปลี่ยนแปลง](../../CHANGELOG.md)
 - **แจ้งบั๊ก:** [เปิด issue](https://github.com/kongesque/line-cli/issues) พร้อมแนบผลของ `line doctor`
-  อย่าแนบรหัสผ่าน โทเค็น QR code หรือข้อความส่วนตัว ส่วนปัญหาด้านความปลอดภัยให้[แจ้งเป็นการส่วนตัว](SECURITY.md)
-- **ร่วมพัฒนา:** ดู[คู่มือร่วมพัฒนา](CONTRIBUTING.md) (ภาษาอังกฤษ)
+  อย่าแนบรหัสผ่าน โทเค็น QR code หรือข้อความส่วนตัว ส่วนปัญหาด้านความปลอดภัยให้[แจ้งเป็นการส่วนตัว](../../SECURITY.md)
+- **ร่วมพัฒนา:** ดู[คู่มือร่วมพัฒนา](../../CONTRIBUTING.md) (ภาษาอังกฤษ)
   และ[การบิลด์จากซอร์สโค้ด](https://kongesque.github.io/line-cli/th/reference/build/)
 
 ## สัญญาอนุญาตและที่มา
@@ -144,4 +144,4 @@ LINE CLI ไม่มีส่วนเกี่ยวข้องกับ LINE
 [beeper/line](https://github.com/beeper/line) โดยโค้ดโปรโตคอลและการเข้ารหัสส่วนที่ใช้ร่วมกัน
 ยังคงประกาศลิขสิทธิ์และที่มาของโปรเจกต์ต้นทางไว้
 
-เผยแพร่ภายใต้ [สัญญาอนุญาต MIT](LICENSE)
+เผยแพร่ภายใต้ [สัญญาอนุญาต MIT](../../LICENSE)

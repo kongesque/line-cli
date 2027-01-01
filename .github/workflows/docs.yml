@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: &docs-paths
       - 'docs/**'
-      - 'README*.md'
+      - 'README.md'
       - 'CHANGELOG.md'
       - 'site/**'
       - 'cmd/line/**'

@@ -1,17 +1,17 @@
 # LINE CLI：個人のLINEアカウント向けコマンドラインクライアント
 
-[English](README.md) | [繁體中文（台灣）](README.zh-TW.md) | 日本語 | [ภาษาไทย](README.th.md)
+[English](../../README.md) | [繁體中文（台灣）](README.zh-TW.md) | 日本語 | [ภาษาไทย](README.th.md)
 
 [![CI](https://github.com/kongesque/line-cli/actions/workflows/cli.yml/badge.svg)](https://github.com/kongesque/line-cli/actions/workflows/cli.yml)
 [![Release](https://img.shields.io/github/v/release/kongesque/line-cli?filter=v*&label=release)](https://github.com/kongesque/line-cli/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
 
 **LINE CLI** は、個人のLINEアカウントを使うためのGo製の非公式CLIです。
 ターミナルやスクリプトから、トークの閲覧、メッセージやファイルの送信、添付ファイルのダウンロード、イベントの受信ができます。
 **macOS、Linux、Windows**に対応し、ボットアカウントやLINE Messaging APIは不要です。
 [ドキュメントを読む](https://kongesque.github.io/line-cli/ja/)
 
-![LINE CLI：ターミナルから個人のLINEでメッセージ送信、ファイル共有、自動化](banner.png)
+![LINE CLI：ターミナルから個人のLINEでメッセージ送信、ファイル共有、自動化](../assets/banner.png)
 
 <a id="install-line-cli"></a>
 
@@ -117,7 +117,7 @@ line --read-only messages CHAT_ID --json
 
 `--read-only` は送信などの変更操作を拒否するので、エージェントに使わせる場合に便利です。
 送信は自動で再試行されません。結果がはっきりしない場合は、繰り返す前にLINEで確認してください。
-[スクリプト](https://kongesque.github.io/line-cli/ja/guides/scripts/)と[JSONリファレンス](docs/JSON.md)も参照してください。
+[スクリプト](https://kongesque.github.io/line-cli/ja/guides/scripts/)と[JSONリファレンス](../JSON.md)も参照してください。
 
 ## 暗号化と制限事項
 
@@ -132,10 +132,10 @@ line --read-only messages CHAT_ID --json
 ## 更新、サポート、開発への参加
 
 - **更新：** 実行中の `line` コマンドとイベント監視を停止してから `line update` を実行します。
-  Homebrewでは `brew upgrade line-cli` を使います。[変更履歴](CHANGELOG.md)も参照してください。
+  Homebrewでは `brew upgrade line-cli` を使います。[変更履歴](../../CHANGELOG.md)も参照してください。
 - **不具合の報告：** `line doctor` の出力を添えて[Issueを作成](https://github.com/kongesque/line-cli/issues)してください。
-  パスワード、トークン、QRコード、私的なメッセージは含めないでください。セキュリティの問題は[非公開で報告](SECURITY.md)してください。
-- **開発への参加：** [開発への参加](CONTRIBUTING.md)（英語）と
+  パスワード、トークン、QRコード、私的なメッセージは含めないでください。セキュリティの問題は[非公開で報告](../../SECURITY.md)してください。
+- **開発への参加：** [開発への参加](../../CONTRIBUTING.md)（英語）と
   [ソースからのビルド](https://kongesque.github.io/line-cli/ja/reference/build/)を参照してください。
 
 ## ライセンスと由来
@@ -144,4 +144,4 @@ LINE CLIはLINEと提携しておらず、LINEの承認を受けたものでも�
 [beeper/line](https://github.com/beeper/line)をもとに開発されており、共有するプロトコルと
 暗号化コードには、アップストリームの著作権表示と由来を保持しています。
 
-[MIT License](LICENSE)のもとで配布されています。
+[MIT License](../../LICENSE)のもとで配布されています。

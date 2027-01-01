@@ -31,9 +31,9 @@ func (l language) prefix() string {
 
 var languages = []language{
 	{"en", "docs/CLI.md", "README.md", "More guides"},
-	{"ja", "docs/CLI.ja.md", "README.ja.md", "その他のガイド"},
-	{"th", "docs/CLI.th.md", "README.th.md", "คู่มือเพิ่มเติม"},
-	{"zh-tw", "docs/CLI.zh-TW.md", "README.zh-TW.md", "更多指南"},
+	{"ja", "docs/CLI.ja.md", "docs/i18n/README.ja.md", "その他のガイド"},
+	{"th", "docs/CLI.th.md", "docs/i18n/README.th.md", "คู่มือเพิ่มเติม"},
+	{"zh-tw", "docs/CLI.zh-TW.md", "docs/i18n/README.zh-TW.md", "更多指南"},
 }
 
 // pageSpec places part of the CLI guide on its own page. Positions, not

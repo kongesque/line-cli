@@ -1,17 +1,17 @@
 # LINE CLI：個人 LINE 帳號的指令列用戶端
 
-[English](README.md) | 繁體中文（台灣） | [日本語](README.ja.md) | [ภาษาไทย](README.th.md)
+[English](../../README.md) | 繁體中文（台灣） | [日本語](README.ja.md) | [ภาษาไทย](README.th.md)
 
 [![CI](https://github.com/kongesque/line-cli/actions/workflows/cli.yml/badge.svg)](https://github.com/kongesque/line-cli/actions/workflows/cli.yml)
 [![Release](https://img.shields.io/github/v/release/kongesque/line-cli?filter=v*&label=release)](https://github.com/kongesque/line-cli/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../../LICENSE)
 
 **LINE CLI** 是以 Go 撰寫的非官方工具，讓你使用個人 LINE 帳號，
 從終端機或指令稿讀取聊天室、傳送訊息與檔案、下載附件，並接收即時事件。
 支援 **macOS、Linux 與 Windows**，不需要機器人帳號或 LINE Messaging API。
 [閱讀文件](https://kongesque.github.io/line-cli/zh-tw/)。
 
-![LINE CLI：在終端機傳送個人 LINE 訊息、分享檔案與自動化](banner.png)
+![LINE CLI：在終端機傳送個人 LINE 訊息、分享檔案與自動化](../assets/banner.png)
 
 <a id="install-line-cli"></a>
 
@@ -115,7 +115,7 @@ line --read-only messages CHAT_ID --json
 
 `--read-only` 會阻擋傳送與其他變更，適合搭配代理程式使用。傳送不會自動重試；
 如果結果不明確，請先到 LINE 確認，再決定要不要重做。請見[指令稿](https://kongesque.github.io/line-cli/zh-tw/guides/scripts/)
-與 [JSON 參考](docs/JSON.md)。
+與 [JSON 參考](../JSON.md)。
 
 ## 加密與使用限制
 
@@ -131,10 +131,10 @@ line --read-only messages CHAT_ID --json
 ## 更新、協助與參與開發
 
 - **更新：** 先停止執行中的 `line` 指令與 watcher，再執行 `line update`；
-  Homebrew 請使用 `brew upgrade line-cli`。另請參閱[變更紀錄](CHANGELOG.md)。
+  Homebrew 請使用 `brew upgrade line-cli`。另請參閱[變更紀錄](../../CHANGELOG.md)。
 - **回報錯誤：** [建立 issue](https://github.com/kongesque/line-cli/issues) 並附上 `line doctor` 的輸出。
-  請勿提供密碼、權杖、QR 碼或私人訊息。安全性問題請[私下回報](SECURITY.md)。
-- **參與開發：** 請見[參與開發指南](CONTRIBUTING.md)（英文）與
+  請勿提供密碼、權杖、QR 碼或私人訊息。安全性問題請[私下回報](../../SECURITY.md)。
+- **參與開發：** 請見[參與開發指南](../../CONTRIBUTING.md)（英文）與
   [原始碼建置](https://kongesque.github.io/line-cli/zh-tw/reference/build/)。
 
 ## 授權與來源
@@ -143,4 +143,4 @@ LINE CLI 與 LINE 無關，也未獲 LINE 背書。本專案衍生自
 [beeper/line](https://github.com/beeper/line)；共用的協定與加密程式碼保留
 上游著作權聲明與來源資訊。
 
-以 [MIT 授權條款](LICENSE)發布。
+以 [MIT 授權條款](../../LICENSE)發布。

@@ -15,6 +15,8 @@
 *.swo
 
 /docs/*
+!/docs/assets/
+!/docs/i18n/
 !/docs/CLI*.md
 !/docs/JSON.md
 !/docs/SESSION.md
