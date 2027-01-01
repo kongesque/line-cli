@@ -42,8 +42,8 @@ irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-re
 Windowsに「An Application Control policy has blocked this file」と表示された場合は、セキュリティ設定を変更する前に
 [Smart App Controlについての説明](https://kongesque.github.io/line-cli/ja/start/install/#windows)を読んでください。
 Smart App Controlをオフにすると、すべてのアプリに対する保護がなくなります。
-手動でのダウンロード、インストール先の変更、アンインストールは
-[インストールガイド](https://kongesque.github.io/line-cli/ja/start/install/)にあります。
+[インストールガイド](https://kongesque.github.io/line-cli/ja/start/install/)では、
+手動でのダウンロード、インストール先の変更、アンインストールについても説明しています。
 
 <a id="quick-start-send-your-first-line-message"></a>
 
@@ -64,7 +64,7 @@ line login
 **Session saved securely** と表示されるまで待ってください。
 
 - **QRログインがうまくいかない場合：** `line login --email you@example.com` で
-  [メールアドレスとパスワード](https://kongesque.github.io/line-cli/ja/start/login-options/)を使えます。パスワードは保存されません。
+  [メールアドレスとパスワード](https://kongesque.github.io/line-cli/ja/start/login-options/)を使ってログインできます。パスワードは保存されません。
 - **サーバーやSSHで使う場合：** [ヘッドレス環境でのログイン](https://kongesque.github.io/line-cli/ja/guides/linux-servers/)を参照してください。
 
 トークが対応していれば、メッセージにはLINEのエンドツーエンド暗号化「Letter Sealing」が使われます。

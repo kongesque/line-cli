@@ -63,7 +63,7 @@ line login
 
 用手機上的 LINE 掃描 QR 碼並核准登入，若出現提示再輸入 PIN。請等到出現 **Session saved securely**。
 
-- **QR 碼登入失敗？** 使用[電子郵件與密碼](https://kongesque.github.io/line-cli/zh-tw/start/login-options/)，
+- **QR 碼登入失敗？** 改用[電子郵件與密碼](https://kongesque.github.io/line-cli/zh-tw/start/login-options/)登入，
   執行 `line login --email you@example.com`。密碼不會儲存。
 - **在伺服器或透過 SSH 使用？** 請見[無頭環境登入](https://kongesque.github.io/line-cli/zh-tw/guides/linux-servers/)。
 
@@ -119,13 +119,13 @@ line --read-only messages CHAT_ID --json
 
 ## 加密與使用限制
 
-- **加密：** 傳送結果會顯示是否使用了 Letter Sealing。缺少金鑰或發生網路錯誤時會停止傳送，不會降低加密等級。
+- **加密：** 傳送結果會顯示是否使用了 Letter Sealing。缺少金鑰或發生網路錯誤時會停止傳送，不會改在沒有 Letter Sealing 的情況下送出。
   請見[傳送與加密](https://kongesque.github.io/line-cli/zh-tw/guides/send/)。
 - **工作階段：** 每位作業系統使用者只能保存一個 LINE 帳號，
   工作階段會[儲存](https://kongesque.github.io/line-cli/zh-tw/guides/account/#儲存位置與登出)在系統的憑證儲存區或加密檔案中。
   `line logout` 會撤銷工作階段。
 - **相容性：** LINE CLI 使用 LINE 的非官方用戶端協定，LINE 端的變更可能導致無法使用。
-- **不支援：** 不保證完整歷史紀錄；傳送檔案上限為 20 MiB；無法傳送貼圖與原生音訊或影片。
+- **不支援：** 不保證完整歷史紀錄；傳送檔案上限為 20 MiB；無法傳送貼圖、原生音訊與影片。
   請見[所有使用限制](https://kongesque.github.io/line-cli/zh-tw/reference/limitations/)。
 
 ## 更新、協助與參與開發
