@@ -51,7 +51,13 @@ irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-re
 
 `line.exe` を `%LOCALAPPDATA%\line-cli\bin` にインストールし、そのフォルダーをユーザーの `PATH` に追加します。必要に応じてPowerShellを開き直してください。
 
-「アプリケーション制御ポリシーによってこのファイルがブロックされました」と表示された場合は、スマート アプリ コントロールが署名のない `line.exe` を拒否しています。スマート アプリ コントロールをオフにする（そのWindows環境では元に戻せません）か、[ソースからビルド](#build-from-source)してください。
+Windowsに「アプリケーション制御ポリシーによってこのファイルがブロックされました」と表示される場合は、
+署名されていないことが原因で、スマート アプリ コントロールが `line.exe` をブロックしていると考えられます。
+特定のアプリだけを例外にすることはできません。自分でビルドした実行ファイルも署名されていないため、
+同じようにブロックされる可能性があります。そのPCでLINE CLIを実行する方法として分かっているのは、
+スマート アプリ コントロールをオフにすることだけです。オフにすると、すべてのアプリに対する保護がなくなります。
+それを受け入れられない場合は、そのPCにLINE CLIをインストールしないでください。詳しくは
+[Microsoftのスマート アプリ コントロールに関するFAQ](https://support.microsoft.com/ja-jp/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions)を参照してください。
 
 <a id="check-the-install"></a>
 
@@ -107,6 +113,8 @@ tar -xzf line-linux-amd64.tar.gz
 ```
 
 `line` を `PATH` の通ったフォルダーに移動してください。Windowsでは、`Get-FileHash line-windows-amd64.tar.gz` の結果を `SHA256SUMS.txt` の該当行と照合してから、`tar -xzf` で `line.exe` を取り出します。ブラウザーでダウンロードしたファイルをmacOSがブロックする場合は、上のように `curl` でダウンロードするか、インストーラーかHomebrewを使ってください。
+
+チェックサムで分かるのはダウンロードの破損です。誰がそのファイルをビルドしたかは証明できません。
 
 この方法でインストールすると記録ファイル `.line-cli-install` が作られないため、`line update` は実行ファイルを置き換えず、リリースページを表示します。自動更新を使うには、インストーラーを実行してください。
 

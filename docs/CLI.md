@@ -56,8 +56,12 @@ It installs `line.exe` in `%LOCALAPPDATA%\line-cli\bin` and adds that folder to
 your user `PATH`. Reopen PowerShell if needed.
 
 If Windows reports "An Application Control policy has blocked this file", Smart
-App Control is rejecting the unsigned `line.exe`. Turn it off (this is permanent
-for that Windows install) or [build from source](#build-from-source).
+App Control is probably blocking `line.exe` because it is unsigned. It can't make
+an exception for one app, and a copy you build yourself is also unsigned, so it
+may be blocked too. The only way we know to run LINE CLI on that PC is to turn
+Smart App Control off, which removes that protection for every app. If you're not
+comfortable with that, don't install LINE CLI there. See
+[Microsoft's Smart App Control FAQ](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions).
 
 #### Check the install
 
@@ -119,6 +123,8 @@ Move `line` into a folder on your `PATH`. On Windows, compare
 `SHA256SUMS.txt`, then extract `line.exe` with `tar -xzf`. If macOS blocks a
 copy downloaded in a browser, download it with `curl` as above, or use the
 installer or Homebrew.
+
+The checksum detects a damaged download. It does not prove who built the file.
 
 A copy installed this way has no `.line-cli-install` receipt, so `line update`
 shows the release page instead of replacing it. Run the installer to switch to

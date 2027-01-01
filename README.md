@@ -64,8 +64,12 @@ or [build from source](#build-and-contribute). Release binaries are unsigned and
 not notarized.
 
 If Windows reports "An Application Control policy has blocked this file", Smart
-App Control is rejecting the unsigned `line.exe`. Turn it off (this is permanent
-for that Windows install) or [build from source](#build-and-contribute).
+App Control is probably blocking `line.exe` because it is unsigned. It can't make
+an exception for one app, and a copy you build yourself is also unsigned, so it
+may be blocked too. The only way we know to run LINE CLI on that PC is to turn
+Smart App Control off, which removes that protection for every app. If you're not
+comfortable with that, don't install LINE CLI there. See
+[Microsoft's Smart App Control FAQ](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions).
 
 Check your installation:
 

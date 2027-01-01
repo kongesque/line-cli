@@ -63,9 +63,11 @@ irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-re
 或[從原始碼建置](#build-and-contribute)。發行檔尚未經過數位簽署或公證。
 
 如果 Windows 顯示「An Application Control policy has blocked this file」，
-表示 Smart App Control 拒絕執行未經簽署的 `line.exe`。請關閉 Smart App Control
-（關閉後，該 Windows 安裝將無法再次開啟此功能），或
-[從原始碼建置](#build-and-contribute)。
+很可能是 Smart App Control 因為 `line.exe` 未經簽署而封鎖它。
+Smart App Control 無法只為單一應用程式設定例外；你自行建置的執行檔同樣未經簽署，
+因此也可能被封鎖。就我們所知，要在該電腦上執行 LINE CLI，只能關閉 Smart App Control，
+而這會讓所有應用程式都失去這項保護。如果你無法接受，請不要在該電腦上安裝 LINE CLI。
+詳情請參閱 [Microsoft 的 Smart App Control 常見問題](https://support.microsoft.com/zh-tw/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions)。
 
 確認安裝結果：
 

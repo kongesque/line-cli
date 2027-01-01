@@ -62,9 +62,11 @@ Windows ไม่ต้องติดตั้งแพ็กเกจ keyring 
 และยังไม่ผ่าน notarization
 
 ถ้า Windows ขึ้นข้อความ "An Application Control policy has blocked this file"
-แปลว่า Smart App Control บล็อก `line.exe` เพราะไม่มีลายเซ็น
-ให้ปิด Smart App Control (ปิดแล้วเปิดกลับไม่ได้บน Windows ชุดนั้น) หรือ
-[บิลด์จากซอร์สโค้ด](#build-and-contribute)แทน
+น่าจะเป็นเพราะ Smart App Control บล็อก `line.exe` เนื่องจากไฟล์ไม่มีลายเซ็นดิจิทัล
+Smart App Control ไม่มีการยกเว้นให้เฉพาะบางแอป และไฟล์ที่คุณบิลด์เองก็ไม่มีลายเซ็นเช่นกัน
+จึงอาจถูกบล็อกด้วย วิธีเดียวที่เราทราบว่าจะรัน LINE CLI บนเครื่องนั้นได้คือปิด Smart App Control
+ซึ่งจะทำให้ทุกแอปไม่ได้รับการป้องกันนี้อีก ถ้าคุณรับความเสี่ยงนี้ไม่ได้ ก็ไม่ควรติดตั้ง LINE CLI บนเครื่องนั้น
+ดูรายละเอียดได้ที่[คำถามที่พบบ่อยเกี่ยวกับ Smart App Control ของ Microsoft](https://support.microsoft.com/th-th/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions)
 
 ตรวจสอบการติดตั้ง:
 

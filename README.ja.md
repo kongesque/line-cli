@@ -66,9 +66,12 @@ Windowsでは追加のキーリング用パッケージは不要です。
 署名・公証されていません。
 
 Windowsに「An Application Control policy has blocked this file」と表示される場合は、
-Smart App Controlが署名されていない `line.exe` の実行を拒否しています。
-Smart App Controlをオフにする（一度オフにすると、そのWindowsでは再びオンにできません）か、
-[ソースからビルド](#build-and-contribute)してください。
+署名されていないことが原因で、Smart App Controlが `line.exe` をブロックしていると考えられます。
+特定のアプリだけを例外にすることはできません。自分でビルドした実行ファイルも署名されていないため、
+同じようにブロックされる可能性があります。そのPCでLINE CLIを実行する方法として分かっているのは、
+Smart App Controlをオフにすることだけです。オフにすると、すべてのアプリに対する保護がなくなります。
+それを受け入れられない場合は、そのPCにLINE CLIをインストールしないでください。詳しくは
+[MicrosoftのSmart App Controlに関するFAQ](https://support.microsoft.com/ja-jp/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions)を参照してください。
 
 インストールを確認します。
 

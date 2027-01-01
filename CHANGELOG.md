@@ -6,6 +6,13 @@ and the documentation at your installed version's tag.
 
 ## [Unreleased]
 
+### Changed
+
+- The install guides no longer say that turning Smart App Control off is
+  permanent, or suggest building from source to avoid the block. They now say
+  what turning it off costs, and that the release checksum does not prove who
+  built a file.
+
 ## [0.9.2] - 2026-12-31
 
 Pictures sent with `--image` now work in end-to-end encrypted chats and appear
