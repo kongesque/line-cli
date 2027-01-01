@@ -4,13 +4,12 @@
 
 Start with:
 
-- `AGENTS.md` / `CLAUDE.md`
+- `AGENTS.md`
 - `.agents/commands/line-capture.md`
 - `.agents/commands/line-analyze.md`
 - `.agents/commands/line-implement.md`
-- `docs/protocol/README.md`
-- `docs/protocol/endpoints/README.md`
-- `docs/protocol/gap-analysis.md`
+- the files in `docs/protocol/endpoints/` for the feature; each states its evidence
+  and what is still unverified (there is no index)
 - `pkg/line/methods.go`, `pkg/line/client.go`, `pkg/line/sse.go`
 - likely `internal/cli`, `internal/messaging`, or `internal/events` files for the feature
 
