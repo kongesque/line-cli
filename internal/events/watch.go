@@ -332,10 +332,6 @@ func wait(ctx context.Context, delay time.Duration) error {
 	}
 }
 
-func decodeEvent(kind, data string, current int64, decoder *messaging.Client) (*Event, int64, error) {
-	return decodeEventContext(context.Background(), kind, data, current, decoder)
-}
-
 func decodeEventContext(ctx context.Context, kind, data string, current int64, decoder *messaging.Client) (*Event, int64, error) {
 	if kind == "fullSync" {
 		var payload struct {

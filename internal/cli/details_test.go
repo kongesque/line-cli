@@ -147,11 +147,11 @@ func (*failingDetailStore) Load() (*session.State, error) { return nil, session.
 
 func TestDecodedPreviewDoesNotUseOuterFileName(t *testing.T) {
 	m := messaging.Message{ContentType: 14, FileName: "untrusted", Content: messaging.Content{Kind: "file", Status: "ok", Attachment: &messaging.AttachmentInfo{Type: "file"}}}
-	if got := messagePreview(m); got != "[File: (name unavailable)]" {
+	if got := strings.Join(messageLines(m), "\n"); got != "[File: (name unavailable)]" {
 		t.Fatalf("untrusted filename fallback: %s", got)
 	}
 	m = messaging.Message{ContentType: 17, Content: messaging.Content{Kind: "rich", Status: "unsupported", Rich: &messaging.RichContent{}}}
-	if got := messagePreview(m); got == "" {
+	if got := strings.Join(messageLines(m), "\n"); got == "" {
 		t.Fatal("unsupported rich message disappeared")
 	}
 }

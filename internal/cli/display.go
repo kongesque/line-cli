@@ -11,10 +11,6 @@ import (
 	"github.com/kongesque/line-cli/pkg/line"
 )
 
-func messagePreview(m messaging.Message) string {
-	return strings.Join(messageLines(m), "\n")
-}
-
 func messageLines(m messaging.Message) []string {
 	raw := messageRawPreview(m)
 	lines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
