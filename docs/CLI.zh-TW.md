@@ -58,7 +58,7 @@ irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-re
 使用者的 `PATH`。必要時請重新開啟 PowerShell。
 
 如果 Windows 顯示「應用程式控制原則已封鎖此檔案」，
-很可能是智慧型應用程式控制因為 `line.exe` 未經簽署而封鎖它。
+很可能是因為 `line.exe` 未經簽署，而被智慧型應用程式控制（Smart App Control）封鎖。
 智慧型應用程式控制無法只為單一應用程式設定例外；你自行建置的執行檔同樣未經簽署，
 因此也可能被封鎖。就我們所知，要在該電腦上執行 LINE CLI，只能關閉智慧型應用程式控制，
 而這會讓所有應用程式都失去這項保護。如果你無法接受，請不要在該電腦上安裝 LINE CLI。

@@ -9,7 +9,7 @@
 **LINE CLI** 是以 Go 撰寫的非官方工具，讓你使用個人 LINE 帳號，
 從終端機或指令稿讀取聊天室、傳送訊息與檔案、下載附件，並接收即時事件。
 支援 **macOS、Linux 與 Windows**，不需要機器人帳號或 LINE Messaging API。
-[閱讀文件](https://kongesque.github.io/line-cli/zh-tw/)
+[閱讀文件](https://kongesque.github.io/line-cli/zh-tw/)。
 
 ![LINE CLI：在終端機傳送個人 LINE 訊息、分享檔案與自動化](banner.png)
 
@@ -61,7 +61,7 @@ irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-re
 line login
 ```
 
-用手機上的 LINE 掃描 QR 碼並核准登入，依提示輸入 PIN。請等到出現 **Session saved securely**。
+用手機上的 LINE 掃描 QR 碼並核准登入，若出現提示再輸入 PIN。請等到出現 **Session saved securely**。
 
 - **QR 碼登入失敗？** 使用[電子郵件與密碼](https://kongesque.github.io/line-cli/zh-tw/start/login-options/)，
   執行 `line login --email you@example.com`。密碼不會儲存。
@@ -105,7 +105,7 @@ line send       # 選擇收件人並輸入訊息
 
 ## 使用 JSON 與 shell 指令稿自動化 LINE
 
-加入 `--json` 可取得結構化輸出。此選項會停用互動式提示，請提供所有參數；
+加入 `--json` 可取得結構化輸出。此選項會停用互動式提示，請提供所有必要參數；
 名稱可能變動，因此請使用聊天室 ID：
 
 ```sh
@@ -113,7 +113,7 @@ line chats --search "Family" --json
 line --read-only messages CHAT_ID --json
 ```
 
-`--read-only` 會阻擋傳送與其他變更，適合交給代理程式使用。傳送不會自動重試：
+`--read-only` 會阻擋傳送與其他變更，適合搭配代理程式使用。傳送不會自動重試；
 如果結果不明確，請先到 LINE 確認，再決定要不要重做。請見[指令稿](https://kongesque.github.io/line-cli/zh-tw/guides/scripts/)
 與 [JSON 參考](docs/JSON.md)。
 
@@ -122,7 +122,7 @@ line --read-only messages CHAT_ID --json
 - **加密：** 傳送結果會顯示是否使用了 Letter Sealing。缺少金鑰或發生網路錯誤時會停止傳送，不會降低加密等級。
   請見[傳送與加密](https://kongesque.github.io/line-cli/zh-tw/guides/send/)。
 - **工作階段：** 每位作業系統使用者只能保存一個 LINE 帳號，
-  [儲存](https://kongesque.github.io/line-cli/zh-tw/guides/account/#儲存位置與登出)在系統的憑證儲存區或加密檔案中。
+  工作階段會[儲存](https://kongesque.github.io/line-cli/zh-tw/guides/account/#儲存位置與登出)在系統的憑證儲存區或加密檔案中。
   `line logout` 會撤銷工作階段。
 - **相容性：** LINE CLI 使用 LINE 的非官方用戶端協定，LINE 端的變更可能導致無法使用。
 - **不支援：** 不保證完整歷史紀錄；傳送檔案上限為 20 MiB；無法傳送貼圖與原生音訊或影片。
