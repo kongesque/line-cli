@@ -1,7 +1,10 @@
 # Headless-storage Phase 0 probe
 
-This directory preserves the synthetic experiment that informed the production
-headless storage backend. Maintainers can use it to reproduce the experiment.
+This directory keeps the record of the synthetic experiment that informed the
+production headless storage backend. The experiment is finished, and its Go code
+was removed after v0.9.2; the production engine and its tests in
+`internal/session` replaced it. Maintainers can still reproduce the experiment
+from the [last revision with the code](https://github.com/kongesque/line-cli/tree/081fbfd846447c22987633072825d6aec8f47365/scripts/systemd-probe).
 For setup, see the [CLI guide](../../docs/CLI.md#linux-servers-and-headless-storage).
 The [engine document](../../docs/SESSION.md#headless-storage-engine) describes
 the production design.
@@ -26,7 +29,7 @@ without separately arranging an appropriate test environment.
 | Layer | Status |
 | --- | --- |
 | Upstream credential format and user broker source | Inspected v257 format and v259 client; source links below |
-| Bounded header parser and helper subprocess | Implemented as experimental probe code |
+| Bounded header parser and helper subprocess | Implemented as experimental probe code (removed; see the pinned revision above) |
 | Linux native user-scope round trip | Passed on Debian 13 and Ubuntu 26.04; Ubuntu 24.04 rejected |
 | Wrong-user and broker-isolation runtime checks | Passed on Debian 13 and Ubuntu 26.04, including readable wrong-UID fixtures |
 | Reboot with the same enrolled blob | Passed on both candidates from a system unit and real cron; Debian VM cold start also passed |
@@ -45,9 +48,12 @@ subprocess regression test for both stdout and stderr limits.
 
 ## Local validation and cross-build
 
-From the repository root:
+Check out the pinned revision, which still has the code, and run the commands from
+its root. The code there is the same as in the 2026-09-13 experiment (`20c3573`):
 
 ```sh
+git worktree add ../line-systemd-probe 081fbfd846447c22987633072825d6aec8f47365
+cd ../line-systemd-probe
 go test -race ./scripts/systemd-probe
 go test ./scripts/systemd-probe -run '^$' -fuzz FuzzCredential -fuzztime 10s
 go vet ./scripts/systemd-probe
@@ -193,4 +199,4 @@ separation between unprivileged enrollment and administrator-sealed TPM fixtures
 The production engine is documented in
 [docs/SESSION.md](../../docs/SESSION.md#headless-storage-engine). The CLI now
 supports explicit host-only enrollment, local status and native-to-headless
-migration. This directory contains the separate evidence probe.
+migration. This directory contains only the experiment's record.

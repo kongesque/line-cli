@@ -65,9 +65,8 @@ deploys `main` to GitHub Pages.
 | --- | --- | --- |
 | CLI, sessions, messaging, events, input, updates, protocol, Thrift codec, and E2EE manager | `internal`, `cmd/line`, `pkg/line`, `pkg/thrift`, `pkg/e2ee` | Default contributor checks and the three-platform CI matrix |
 | Shared signing and crypto runtime | `pkg`, `pkg/ltsm` | Separate command and dedicated Linux CI job; includes slow stress tests |
-| Standalone systemd investigation tool | `scripts/systemd-probe` | Separate local command; ordinary tests use synthetic credentials and subprocess helpers |
 | Native credential storage | OS-specific session tests | Linux requires an isolated private D-Bus session; Windows uses temporary DPAPI files |
-| Boot, systemd, and migration integration | Linux session tests and systemd probe | Explicitly enabled inside a disposable, booted Linux VM |
+| Boot, systemd, and migration integration | Linux session tests | Explicitly enabled inside a disposable, booted Linux VM |
 | Live LINE history and watching | `internal/messaging/live_test.go`, `internal/events/live_test.go` | Explicit authorization and opt-in with a saved session |
 
 Content tests cover authenticated payload precedence for text/location/filenames,
@@ -170,17 +169,6 @@ coverage includes `TestGetSignatureFromRunner`, `TestSignFullFlow`,
 `TestAesKeyEncryptDecrypt`, `TestCurve25519KeyGenerateAndDestroy`, and the V1/V2
 message encryption and vector tests.
 
-### Standalone probe tests
-
-```sh
-go test ./scripts/systemd-probe
-```
-
-These tests exercise credential parsing, helper-process limits, redaction, and
-synthetic fixture handling. Real systemd/TPM observations have a separate
-[probe guide](https://github.com/kongesque/line-cli/blob/main/scripts/systemd-probe/README.md) and
-[runtime record](https://github.com/kongesque/line-cli/blob/main/scripts/systemd-probe/RUNTIME.md).
-
 ## Platform integration
 
 The default suite includes fake storage and failure-path tests. Actual native
@@ -197,9 +185,11 @@ storage and boot-time checks have additional requirements:
 - **Linux systemd/headless integration:** `LINE_CLI_TEST_SYSTEMD_CREDS=1` is
   reserved for a disposable booted VM. Persistent headless checks additionally
   require `LINE_CLI_TEST_HEADLESS_FIXTURE` and `LINE_CLI_TEST_HEADLESS_MODE`.
-  Follow [the headless storage documentation](SESSION.md#headless-storage-engine)
-  and the probe guide; never reuse a real profile or production keyring as a
-  fixture. VM fixtures and disks remain outside Git.
+  Follow [the headless storage documentation](SESSION.md#headless-storage-engine);
+  never reuse a real profile or production keyring as a fixture. VM fixtures and
+  disks remain outside Git. Earlier systemd and software-TPM observations are in
+  the [Phase 0 record](https://github.com/kongesque/line-cli/blob/main/scripts/systemd-probe/README.md),
+  which also says how to get the retired probe.
 
 ## Live LINE checks
 

@@ -11,7 +11,7 @@ Support LINE group avatar changes by matching LINE Chrome Extension traffic.
 ## What to do
 
 1. **Understand the goal and the current CLI first.**
-   - Read `AGENTS.md`/`CLAUDE.md`, `docs/protocol/README.md`, relevant endpoint docs, and `docs/protocol/gap-analysis.md`.
+   - Read `AGENTS.md` and the relevant files in `docs/protocol/endpoints/`. Each file states its evidence and what is still unverified; there is no index.
    - Inspect the likely implementation surface in `pkg/line/`, `internal/messaging/`, and existing tests.
    - If existing protocol docs already answer the feature, implement from docs and code without a new capture.
 

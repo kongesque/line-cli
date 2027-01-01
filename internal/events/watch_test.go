@@ -483,7 +483,7 @@ func TestWatchBoundsConsecutiveAuthRecovery(t *testing.T) {
 }
 
 func TestEventDecoderSharesSafeLocationModel(t *testing.T) {
-	event, _, err := decodeEvent("operation", `{"revision":"2","type":26,"message":{"id":"9007199254740993","from":"u-peer","to":"u-self","contentType":15,"location":{"title":"Park","latitude":25,"longitude":121}}}`, 1, &messaging.Client{})
+	event, _, err := decodeEventContext(context.Background(), "operation", `{"revision":"2","type":26,"message":{"id":"9007199254740993","from":"u-peer","to":"u-self","contentType":15,"location":{"title":"Park","latitude":25,"longitude":121}}}`, 1, &messaging.Client{})
 	if err != nil || event == nil || event.Message == nil || event.Message.Content.Location == nil || event.Message.ChatID != "u-peer" {
 		t.Fatalf("location model not shared: %v", err)
 	}

@@ -18,7 +18,8 @@ release evidence.
 - Test account `lineprobe` UID 1001; comparison account `otherprobe` UID 1002.
   Neither account had a desktop, login session, or lingering user manager.
   `user@1001.service` remained inactive, including after reboot.
-- Helper environment contained only the allowlisted values in `helper.go`.
+- Helper environment contained only the allowlisted values in
+  [`helper.go`](https://github.com/kongesque/line-cli/blob/081fbfd846447c22987633072825d6aec8f47365/scripts/systemd-probe/helper.go).
   The account had no direct access to `/dev/tpmrm0` and no sudo permission.
 
 | Check | Observed result |
@@ -96,7 +97,8 @@ hypervisor, not a physical machine power cycle.
 
 ## Reproduction boundaries
 
-Build and run the probe as described in `README.md`. A normal probe run never
+Build and run the probe from the pinned revision, as described in
+[README.md](README.md#local-validation-and-cross-build). A normal probe run never
 persists a key or blob. `--enroll PATH` exclusively creates a 0600 synthetic fixture
 containing the sealed blob, enrollment boot ID, and SHA-256 digest of a freshly
 random 32-byte key. The plaintext key is never persisted. `--verify PATH` decrypts
