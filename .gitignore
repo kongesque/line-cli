@@ -1,5 +1,6 @@
 *.yaml
 !.pre-commit-config.yaml
+!/.github/**/*.yaml
 
 *.db*
 *.log*
@@ -21,6 +22,12 @@
 !/docs/SECURITY.md
 !/docs/DEVELOPMENT.md
 !/docs/README.md
+# Protocol notes: only Markdown under endpoints/; anything else stays local
+!/docs/protocol/
+/docs/protocol/*
+!/docs/protocol/endpoints/
+/docs/protocol/endpoints/*
+!/docs/protocol/endpoints/*.md
 
 /test
 
