@@ -54,7 +54,7 @@ brew install kongesque/tap/line-cli
 irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex
 ```
 
-คำสั่งนี้จะติดตั้ง `line.exe` ลงใน `%LOCALAPPDATA%\line-cli\bin` และเพิ่มโฟลเดอร์นั้นลงใน `PATH` ของผู้ใช้
+คำสั่งนี้จะตรวจ checksum ของรีลีส แล้วติดตั้ง `line.exe` ลงใน `%LOCALAPPDATA%\line-cli\bin` และเพิ่มโฟลเดอร์นั้นลงใน `PATH` ของผู้ใช้
 เปิด PowerShell ใหม่หากจำเป็น
 
 ถ้า Windows ขึ้นข้อความ "An Application Control policy has blocked this file"
@@ -1468,6 +1468,6 @@ go build -trimpath -o .\bin\line.exe ./cmd/line
 - การดาวน์โหลดรองรับรูปภาพ วิดีโอ เสียง และไฟล์ขนาดไม่เกิน 20 MiB หรือไม่เกิน 1 GiB เมื่อใช้ `--max-size` กับ `--output PATH` ส่วน URL สื่อภายนอกจะดาวน์โหลดให้เฉพาะข้อความที่ไม่ได้เข้ารหัสเท่านั้น
 - การอ่านข้อความไม่ส่งสถานะอ่านแล้ว ให้ใช้ `line read` แทน
 - ไบนารีของรีลีสยังไม่ได้ลงลายเซ็นดิจิทัลและยังไม่ผ่าน notarization
-- การเปลี่ยนแปลงโปรโตคอลของ LINE อาจส่งผลต่อความเข้ากันได้
+- การเปลี่ยนแปลงโปรโตคอลของ LINE อาจส่งผลต่อความเข้ากันได้ และบางส่วนของการทำงานยังต้องทดสอบกับระบบจริงเพิ่ม
 
 LINE CLI เป็นโปรเจกต์อิสระที่พัฒนาต่อจาก `beeper/line` ไม่ใช่ผลิตภัณฑ์ทางการของ LINE และไม่ต้องพึ่ง Beeper หรือ Matrix homeserver

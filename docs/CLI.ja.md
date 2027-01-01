@@ -49,7 +49,7 @@ PowerShellで次を実行します。
 irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex
 ```
 
-`line.exe` を `%LOCALAPPDATA%\line-cli\bin` にインストールし、そのフォルダーをユーザーの `PATH` に追加します。必要に応じてPowerShellを開き直してください。
+リリースのチェックサムを検証してから `line.exe` を `%LOCALAPPDATA%\line-cli\bin` にインストールし、そのフォルダーをユーザーの `PATH` に追加します。必要に応じてPowerShellを開き直してください。
 
 Windowsに「アプリケーション制御ポリシーによってこのファイルがブロックされました」と表示される場合は、
 署名されていないことが原因で、スマート アプリ コントロールが `line.exe` をブロックしていると考えられます。
@@ -1211,6 +1211,6 @@ LINE CLIが対応していない機能と、利用上の制限です。
 - ダウンロードは、20 MiBまで（`--max-size` と `--output PATH` を使う場合は1 GiBまで）の画像、動画、音声、ファイルに対応しています。外部メディアのURLからダウンロードするのは、非暗号化メッセージの場合だけです。
 - メッセージを読んでも既読通知は送られません。既読にするには `line read` を使います。
 - リリース版バイナリは署名も公証もされていません。
-- LINEのプロトコルが変更されると、互換性に影響する場合があります。
+- LINEのプロトコルが変更されると、互換性に影響する場合があります。一部の処理には、より幅広い実環境での検証が必要です。
 
 LINE CLIは `beeper/line` から派生した独立プロジェクトです。LINEの公式製品ではなく、BeeperやMatrixホームサーバーも不要です。

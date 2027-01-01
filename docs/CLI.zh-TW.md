@@ -54,7 +54,7 @@ brew install kongesque/tap/line-cli
 irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex
 ```
 
-安裝程式會將 `line.exe` 安裝到 `%LOCALAPPDATA%\line-cli\bin`，並將該資料夾加入
+安裝程式會驗證發行檔的檢查碼，將 `line.exe` 安裝到 `%LOCALAPPDATA%\line-cli\bin`，並將該資料夾加入
 使用者的 `PATH`。必要時請重新開啟 PowerShell。
 
 如果 Windows 顯示「應用程式控制原則已封鎖此檔案」，
@@ -1490,7 +1490,7 @@ LINE CLI 不支援的功能與使用上的限制。
   1 GiB。外部媒體 URL 僅限非加密訊息可下載。
 - 讀取不會傳送已讀回條；請使用 `line read`。
 - 發行版執行檔尚未經過數位簽署或公證。
-- LINE 通訊協定的變更可能影響相容性。
+- LINE 通訊協定的變更可能影響相容性；部分協定流程也還需要在更多實際環境中驗證。
 
 LINE CLI 是衍生自 `beeper/line` 的獨立專案，並非 LINE 官方產品，
 也不需要 Beeper 或 Matrix homeserver。

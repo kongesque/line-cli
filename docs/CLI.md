@@ -52,7 +52,7 @@ Run this in PowerShell:
 irm https://raw.githubusercontent.com/kongesque/line-cli/main/scripts/install-release.ps1 | iex
 ```
 
-It installs `line.exe` in `%LOCALAPPDATA%\line-cli\bin` and adds that folder to
+It verifies the release checksum, installs `line.exe` in `%LOCALAPPDATA%\line-cli\bin` and adds that folder to
 your user `PATH`. Reopen PowerShell if needed.
 
 If Windows reports "An Application Control policy has blocked this file", Smart
@@ -1582,7 +1582,8 @@ What LINE CLI doesn't do, and the limits it works within.
   downloaded only for non-encrypted messages.
 - Reading never sends read receipts; use `line read`.
 - Release binaries are not signed or notarized.
-- Changes to LINE's protocol may affect compatibility.
+- Changes to LINE's protocol may affect compatibility, and some protocol paths
+  need broader live validation.
 
 LINE CLI is an independent project derived from `beeper/line`. It is not an
 official LINE product and doesn't need Beeper or a Matrix homeserver.
